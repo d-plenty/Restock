@@ -46,6 +46,8 @@ import { WidgetSettings } from './WidgetSettings';
 import { tilesFor, tileStatus } from './Setup';
 import { startTour } from '../Tour';
 import { type StoreChain } from '../../lib/health';
+import { CardsFile } from './CardsFile';
+import { elsewhereFor, matchesSearch } from '../../lib/settingsSearch';
 import { useNav } from '../nav';
 import { betaOn, LOCKED_WORDS, usesExtras } from '../../lib/extras';
 import { betaLock, setBeta } from '../../lib/extrasState';
@@ -66,10 +68,13 @@ const SHOP_AROUND_MINS = [0, 0.5, 1, 2, 5, 10];
  * that matches shows its whole section). Returns how many settings matched.
  */
 function filterSettings(root: HTMLElement, query: string): number {
-  const words = cleanSearch(query).toLowerCase().split(/\s+/).filter(Boolean);
+  const typed = cleanSearch(query);
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  // 0.20.2: a word that means the same finds it too ("internet" finds "online"), and a row's own extra
+  // words count (data-search, on it or inside it), as do the labels of what's in it (lib/settingsSearch.ts).
   const hits = (el: Element) => {
-    const t = (el.textContent ?? '').toLowerCase() + ' ' + ((el as HTMLElement).getAttribute?.('aria-label') ?? '').toLowerCase();
-    return words.every((w) => t.includes(w));
+    const extra = [el, ...el.querySelectorAll('[data-search], [aria-label]')].map((x) => `${x.getAttribute('data-search') ?? ''} ${x.getAttribute('aria-label') ?? ''}`).join(' ');
+    return matchesSearch(`${el.textContent ?? ''} ${extra}`, typed);
   };
   const all = [...root.children] as HTMLElement[];
   for (const el of root.querySelectorAll<HTMLElement>('[data-hide]')) delete el.dataset.hide;
@@ -353,7 +358,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
           </div>
           {query.trim() && matches === 0 && (
             <p className="small" data-keep="1">
-              No settings match "{query.trim()}". Try another word, like "alerts", "colour" or "backup".
+              No settings match "{query.trim()}". Try another word for it, like "alerts", "colour", "backup" or "online".
             </p>
           )}
         </>
@@ -393,6 +398,25 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
           </div>
         </>
       )}
+      {/* 0.20.2: settings that live somewhere else (a shop's own sheet, the list's View options, Resync): found by the search, and a tap opens the place */}
+      {all &&
+        ((found) =>
+          found.length > 0 && (
+            <>
+              <div className="eyebrow">Elsewhere in Restock</div>
+              <div className="card flush">
+                {found.map((e) => (
+                  <button key={e.id} className="row" data-search={e.words} onClick={() => ('tab' in e.go ? nav.setTab(e.go.tab) : nav.push(e.go))}>
+                    <span className="grow">
+                      <span className="title">{e.title}</span>
+                      <span className="small">{e.sub}</span>
+                    </span>
+                    <Icon name="chevron" size={18} />
+                  </button>
+                ))}
+              </div>
+            </>
+          ))(elsewhereFor(query, { beta: betaOn(settings), household: !!syncShown?.paired }))}
       {/* 0.9.13: everything else is a row that opens its own page. */}
       {!page && !query.trim() && (
         <>
@@ -598,6 +622,8 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
             </button>
           </div>
           <AutoBackupSettings settings={settings} />
+          {/* 0.20.2: Move your cards (it was at the bottom of the Cards screen) */}
+          <CardsFile />
           <div className="card flush">
             <button
               className="row"
@@ -750,7 +776,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
           </Fold>
         </>
       )}
-      {(page === 'advanced' || (all && betaOn(settings))) && (
+      {(page === 'advanced' || all) && (
         <BetaGate settings={settings} searching={all}>
           <div className="eyebrow" id="s-diag">
             Diagnostics
@@ -938,10 +964,11 @@ function BetaGate({ settings, searching, children }: { settings: Settings; searc
     if (!r.ok) return setWhy(LOCKED_WORDS[r.locked]);
     nav.toast(enabled ? 'Beta features are on. Create a custom tab from More; the other shops are in Settings, Your shops.' : 'Beta features are off. Nothing was deleted.');
   };
-  if (searching) return <>{on ? children : null}</>;
   return (
     <>
-      <div className="card flush">
+      {/* 0.20.2: the switch itself comes up in a search too (it was left out, so "beta" found nothing while it was off) */}
+      {searching && <div className="eyebrow">Advanced</div>}
+      <div className="card flush" data-search="beta testing experimental custom tabs other shops costco iga bunnings chemist bottle shop baby pets add a shop diagnostics">
         <label className="check">
           <input type="checkbox" className="switch" checked={on} aria-describedby="beta-about" onChange={(e) => void set(e.target.checked)} />
           <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>

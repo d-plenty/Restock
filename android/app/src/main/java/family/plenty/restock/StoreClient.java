@@ -400,6 +400,25 @@ final class StoreClient {
         return mapWoolworths(p != null ? p : data);
     }
 
+    /** 0.20.2: does any text inside these parts say "online only" or "online exclusive" (stores/shelfPrice.ts saysOnlineOnly)? */
+    static boolean saysOnlineOnly(Object... parts) {
+        for (Object p : parts) if (saysOnlineOnly(p, 0)) return true;
+        return false;
+    }
+
+    private static boolean saysOnlineOnly(Object v, int depth) {
+        if (v instanceof String) return ONLINE_ONLY.matcher((String) v).find();
+        if (v == null || depth > 5) return false;
+        if (v instanceof JSONObject) {
+            JSONObject o = (JSONObject) v;
+            for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) if (saysOnlineOnly(o.opt(it.next()), depth + 1)) return true;
+        } else if (v instanceof org.json.JSONArray) {
+            org.json.JSONArray a = (org.json.JSONArray) v;
+            for (int i = 0; i < a.length(); i++) if (saysOnlineOnly(a.opt(i), depth + 1)) return true;
+        }
+        return false;
+    }
+
     /** The shelf's price, with the online price beside it when that's lower (stores/shelfPrice.ts shelfAndOnline). */
     static final class Shelf {
         Double price;
@@ -408,7 +427,7 @@ final class StoreClient {
         Double online;
     }
 
-    private static final java.util.regex.Pattern ONLINE_ONLY = java.util.regex.Pattern.compile("online\\s*only", java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern ONLINE_ONLY = java.util.regex.Pattern.compile("online[\\s_-]*(only|exclusive)", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     private static boolean lower(double a, double b) {
         return a < b - 0.005;
@@ -443,7 +462,9 @@ final class StoreClient {
         Shelf two = shelfAndOnline(
             positive(num(p.opt("Price"))), num(p.opt("WasPrice")), p.optBoolean("IsOnSpecial") || p.optBoolean("IsHalfPrice"),
             positive(num(p.opt("InstorePrice"))), num(p.opt("InstoreWasPrice")), p.optBoolean("InstoreIsOnSpecial"),
-            ONLINE_ONLY.matcher(words).find());
+            // 0.20.2: Woolworths' own flag, or its badges saying so (woolworths.ts).
+            p.optBoolean("IsOnlineOnly") || ONLINE_ONLY.matcher(words).find()
+                || saysOnlineOnly(p.opt("CentreTag"), p.opt("ImageTag"), p.opt("HeaderTag"), p.opt("FooterTag"), p.opt("Tags")));
         if (two.price == null) return null;
         double price = two.price;
         Quote q = new Quote();
@@ -569,7 +590,9 @@ final class StoreClient {
             || (promo != null && MEMBER_TEXT.matcher(promo).find())
             || (str(pricing, "promotionType") != null && MEMBER_TEXT.matcher(str(pricing, "promotionType")).find());
         // 0.20.0: Coles flags a special that's only for ordering online: its "was" price is the shelf's (coles.ts).
-        Shelf two = shelfAndOnline(price, was, false, null, null, false, pricing.optBoolean("onlineSpecial"));
+        Shelf two = shelfAndOnline(price, was, false, null, null, false,
+            // 0.20.2: or its words saying so (coles.ts)
+            pricing.optBoolean("onlineSpecial") || saysOnlineOnly(pricing, p.opt("badges"), p.opt("promotionBadges"), p.opt("merchandiseBadges")));
         if (two.online != null) {
             q.price = two.price;
             q.was = null;

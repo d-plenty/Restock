@@ -1,33 +1,18 @@
 // The Cards screen (0.9.6: was "Loyalty cards"): loyalty cards and gift cards, with each card's
-// barcode drawn big for the till. The same screen on the phone and the web; `store` says where the
-// cards live (lib/cardStore.ts: the phone's database, or on the web this browser only).
+// barcode drawn big for the till. `store` says where the cards live (lib/cardStore.ts: the phone's
+// database). 0.20.2: Move your cards is in Settings → Backups (CardsFile.tsx).
 import { useResetOn } from '../useResetOn';
-import { isLocked, lockBackup, unlockBackup } from '../../lib/backupLock';
 import JsBarcode from 'jsbarcode';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { scheduleCardReminders } from '../../lib/cardReminders';
 import { phoneCards, type CardStore } from '../../lib/cardStore';
-import { askPassword, confirmAction } from '../../lib/confirm';
-import {
-  cardsCount,
-  cardsFileName,
-  CARDS_FILE_PRIVATE,
-  colourOf,
-  expiryState,
-  makeCardsFile,
-  masked,
-  money,
-  readCardsFile,
-  spendLines,
-} from '../../lib/giftCards';
-import { shareTextFile } from '../../lib/shareFile';
-import { localDay } from '../../lib/verdict';
+import { confirmAction } from '../../lib/confirm';
+import { colourOf, expiryState, masked, money, spendLines } from '../../lib/giftCards';
 import type { GiftBarcodeType, GiftCard, LoyaltyCard } from '../../types';
 import { brandOf, loyaltyCodeType } from '../../lib/cardBrands';
 import { Icon, LoadingBar, Sheet, TopBar, ScreenWaiting } from '../components';
-import { useNav } from '../nav';
 import { CardCode } from './CardCode';
-import { AddCardSheet, BalanceSheet, EditGiftSheet, keptText, PROGRAMS } from './CardForm';
+import { AddCardSheet, BalanceSheet, EditGiftSheet, PROGRAMS } from './CardForm';
 import '../cards.css';
 
 export { PROGRAMS };
@@ -101,14 +86,11 @@ export function CardsScreen({
   back?: boolean;
 }) {
   const data = useCards(store);
-  const nav = useNav();
   const [picked, setPicked] = useState<Pick>();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<GiftCard>();
   const [balanceOf, setBalanceOf] = useState<GiftCard>();
   const [showUsed, setShowUsed] = useState(false);
-  const [msg, setMsg] = useState<string>();
-  const fileInput = useRef<HTMLInputElement>(null);
 
   // The phone: reminders follow the cards (after an Undo or a restore, too), once each time Cards opens.
   const rescheduled = useRef(false);
@@ -127,7 +109,6 @@ export function CardsScreen({
   // Nothing picked (or it's gone): the first loyalty card, else the first gift card.
   const shownLoyalty = selLoyalty ?? (!selGift ? loyalty[0] : undefined);
   const shownGift = selGift ?? (!shownLoyalty ? active[0] : undefined);
-  const say = (m: string) => (store.undoable ? nav.toast(m) : setMsg(m));
 
   const removeLoyalty = async (c: LoyaltyCard) => {
     if (!store.undoable && !(await confirmAction(`Delete ${loyaltyName(c)}?`, { detail: 'It goes from this browser.', action: 'Delete' }))) return;
@@ -150,86 +131,20 @@ export function CardsScreen({
     if (usedUp) setPicked(undefined);
   };
 
-  // ---------- the cards file ----------
-  const saveFile = async () => {
-    if (!loyalty.length && !gifts.length) return say('No cards to save yet.');
-    // 0.11.0: the file is locked with a passphrase (it was plain text: anyone who got the file had
-    // every card number and PIN). The same lock as a backup's (backupLock.ts).
-    const pw = await askPassword('Passphrase for this cards file', {
-      detail: `${CARDS_FILE_PRIVATE} You'll need this passphrase to open the file, here or on another phone. At least 8 characters.`,
-      action: 'Next',
-    });
-    if (pw === undefined) return;
-    if (pw.length < 8) return say('Use at least 8 characters. Nothing was saved.');
-    const again = await askPassword('Type it again', { action: 'Save the file' });
-    if (again === undefined) return;
-    if (again !== pw) return say("Those didn't match. Nothing was saved.");
-    const photos: Record<string, string> = {};
-    for (const g of gifts)
-      for (const side of ['front', 'back'] as const) {
-        const data = await store.readPhoto(side === 'front' ? g.photoFront : g.photoBack);
-        if (data) photos[`${g.id}:${side}`] = data;
-      }
-    const name = cardsFileName(localDay(new Date().toISOString()));
-    await shareTextFile(name, await lockBackup(makeCardsFile(loyalty, gifts, photos), pw), 'application/json', 'Restock cards (private)');
-    say(`Saved ${cardsCount(loyalty.length, gifts.length)}: ${name}, locked with your passphrase.`);
-  };
-  const openFile = async (file?: File) => {
-    if (fileInput.current) fileInput.current.value = '';
-    if (!file) return;
-    try {
-      let text = await file.text();
-      // 0.11.0: a locked file asks for its passphrase (a file saved before 0.11.0 isn't locked, and still opens)
-      if (isLocked(text)) {
-        const pw = await askPassword('Passphrase for this cards file', { detail: 'The one typed in when the file was saved.', action: 'Open the file' });
-        if (pw === undefined) return;
-        try {
-          text = await unlockBackup(text, pw);
-        } catch (e) {
-          return say(e instanceof Error && /isn.t one Restock made/.test(e.message) ? e.message : "That passphrase didn't open the file.");
-        }
-      }
-      const got = readCardsFile(text);
-      // Already here (same card, or the same loyalty number): passed over.
-      const haveL = new Set(loyalty.flatMap((c) => [c.id, `${c.program}|${c.number}`]));
-      const newL = got.loyalty.filter((c) => !haveL.has(c.id) && !haveL.has(`${c.program}|${c.number}`));
-      const haveG = new Map(gifts.map((g) => [g.id, g]));
-      if (!newL.length && !got.gift.length) return say(got.skipped ? "None of the cards in that file could be read." : 'Those cards are already here.');
-      const ok = await confirmAction(`Add ${cardsCount(newL.length, got.gift.length)}?`, {
-        detail: `${got.gift.some((g) => haveG.has(g.id)) ? 'A gift card that is already here is replaced by the one in the file. ' : ''}No card here is removed. ${keptText(store, 'gift')}`,
-        action: 'Add them',
-        danger: false,
-      });
-      if (!ok) return;
-      for (const c of newL) await store.addLoyalty(c);
-      for (const g of got.gift) {
-        const had = haveG.get(g.id);
-        const next: GiftCard = { ...g, photoFront: had?.photoFront, photoBack: had?.photoBack };
-        for (const side of ['front', 'back'] as const) {
-          const p = got.photos[`${g.id}:${side}`];
-          if (p) next[side === 'front' ? 'photoFront' : 'photoBack'] = await store.writePhoto(g.id, side, p);
-        }
-        await store.saveGift(next, `${g.name} added from a file`);
-      }
-      say(`Added ${cardsCount(newL.length, got.gift.length)}.${got.skipped ? ` ${got.skipped} couldn't be read.` : ''} You can delete the file now.`);
-    } catch (e) {
-      say(e instanceof Error ? e.message : String(e));
-    }
-  };
-
-  const listRow = (key: string, kind: Pick['kind'], title: string, sub: string, swatch: ReactNode, on: boolean) => (
+  // 0.20.2: a card that runs out within a month, or has, says so on its row (ExpiryTag), loyalty and gift alike.
+  const listRow = (key: string, kind: Pick['kind'], title: string, sub: string, swatch: ReactNode, on: boolean, card?: { expiry?: string }) => (
     <button key={key} className={`card cc-row${on ? ' on' : ''}`} onClick={() => setPicked({ kind, id: key })} aria-current={on ? 'true' : undefined}>
       {swatch}
       <span className="cc-row-text">
         <span className="title">{title}</span>
         <span className="small">{sub}</span>
+        {card && <ExpiryTag card={card} />}
       </span>
       {on ? <span className="small cc-showing">Showing</span> : <Icon name="chevron" size={18} />}
     </button>
   );
   const giftSub = (g: GiftCard) => {
-    const e = expiryState(g);
-    return [g.balance !== undefined ? `${money(g.balance)} left` : 'Gift card', e.kind === 'expired' || e.kind === 'soon' ? e.text : ''].filter(Boolean).join(' · ');
+    return g.balance !== undefined ? `${money(g.balance)} left` : 'Gift card';
   };
   const giftSwatch = (g: GiftCard) => <span className="swatch" style={{ background: colourOf(g.colour).bg }} aria-hidden="true" />;
 
@@ -261,10 +176,10 @@ export function CardsScreen({
 
       {loyalty.length > 0 && <div className="eyebrow">Loyalty cards</div>}
       {loyalty.map((c) =>
-        listRow(c.id, 'loyalty', loyaltyName(c), loyaltyUse(c), loyaltySwatch(c), c.id === shownLoyalty?.id),
+        listRow(c.id, 'loyalty', loyaltyName(c), loyaltyUse(c), loyaltySwatch(c), c.id === shownLoyalty?.id, c),
       )}
       {active.length > 0 && <div className="eyebrow">Gift cards</div>}
-      {active.map((g) => listRow(g.id, 'gift', g.name, giftSub(g), giftSwatch(g), g.id === shownGift?.id))}
+      {active.map((g) => listRow(g.id, 'gift', g.name, giftSub(g), giftSwatch(g), g.id === shownGift?.id, g))}
 
       <button className="btn add" onClick={() => setAdding(true)}>
         <Icon name="plus" size={18} /> Add a card
@@ -289,31 +204,6 @@ export function CardsScreen({
 
       <div className="banner grey" style={{ fontSize: 13 }}>
         Without a linked loyalty card, member-only prices are shown but never count as your best price.
-      </div>
-
-      <div className="card">
-        <h2 className="cc-h2">Move your cards</h2>
-        <p className="small" style={{ margin: 0 }}>
-          {store.where === 'browser'
-            ? 'Save them to a private file, then open it in Restock on your phone (Cards → Open a cards file), or the other way round.'
-            : 'Save them to a private file, then open it in the Restock web page or on another phone, or the other way round.'}{' '}
-          The file has your card numbers and PINs, so it's locked with a passphrase you choose.
-        </p>
-        {/* 0.12.6: one under the other (side by side their words wrapped to two and three lines) */}
-        <div className="stack-btns">
-          <button className="btn" onClick={() => void saveFile()}>
-            <Icon name="download" size={18} /> Save cards to a file
-          </button>
-          <button className="btn" onClick={() => fileInput.current?.click()}>
-            <Icon name="folder" size={18} /> Open a cards file
-          </button>
-        </div>
-        <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={(e) => void openFile(e.target.files?.[0])} />
-        {msg && (
-          <p className="small" role="status">
-            {msg}
-          </p>
-        )}
       </div>
 
       {extra}
@@ -352,6 +242,8 @@ function LoyaltyView({ store, card }: { store: CardStore; card: LoyaltyCard }) {
         <div className="cc-name">{loyaltyName(card)}</div>
         <div style={{ fontSize: 12 }}>{loyaltyUse(card).split(',')[0]}</div>
       </div>
+      {/* 0.20.2: expiring soon, or expired: said on the card itself. It still scans. */}
+      <ExpiryTag card={card} onCard />
       <div className="barcode-panel">
         {types ? <CardCode value={card.number} type={loyaltyCodeType(card, types)} cache={store.codeCache} /> : <LoadingBar seconds={1} />}
         <button className="num cc-reveal" onClick={() => setReveal((v) => !v)} aria-label={reveal ? 'Hide card number' : 'Show card number'}>
@@ -363,17 +255,35 @@ function LoyaltyView({ store, card }: { store: CardStore; card: LoyaltyCard }) {
   );
 }
 
-/** 0.14.0: a loyalty card's expiry date: shown, and set or changed here. */
+/**
+ * 0.14.0: a loyalty card's expiry date: shown, and set or changed here. 0.20.2: with no date set it's
+ * an "Add a date" button (the empty date box drew as a blank circle with an arrow); the date box
+ * shows once there's a date, or one is being added.
+ */
 function LoyaltyExpiry({ store, card }: { store: CardStore; card: LoyaltyCard }) {
   const [value, setValue] = useState(card.expiry ?? '');
+  const [adding, setAdding] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
   const e = expiryState(card);
   const save = (v: string) => {
     setValue(v);
+    if (v === '') setAdding(false);
     if (v !== (card.expiry ?? '') && (v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v))) void store.setLoyaltyExpiry(card.id, v || undefined);
   };
+  // The date box opens its calendar as it appears, where the phone allows that.
+  useEffect(() => {
+    if (!adding) return;
+    box.current?.focus();
+    try {
+      box.current?.showPicker?.();
+    } catch {
+      // not allowed without a tap here: the box is there to tap
+    }
+  }, [adding]);
+  const shown = !!value || adding;
   return (
     <div className="card flush">
-      <label className="check">
+      <div className="check">
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
           <span className="title" style={{ fontSize: 15 }}>
             Expiry date
@@ -382,8 +292,14 @@ function LoyaltyExpiry({ store, card }: { store: CardStore; card: LoyaltyCard })
             {e.kind === 'none' ? 'Optional. Restock tells you a month before the card runs out.' : e.text}
           </span>
         </span>
-        <input className="input" style={{ width: 'auto' }} type="date" value={value} aria-label="Expiry date" onChange={(ev) => save(ev.target.value)} />
-      </label>
+        {shown ? (
+          <input ref={box} className="input" style={{ width: 'auto' }} type="date" value={value} aria-label="Expiry date" onChange={(ev) => save(ev.target.value)} onBlur={() => !value && setAdding(false)} />
+        ) : (
+          <button className="btn small" onClick={() => setAdding(true)}>
+            Add a date
+          </button>
+        )}
+      </div>
       {card.expiry && (
         <button className="row" onClick={() => save('')}>
           <span className="grow">
@@ -394,6 +310,21 @@ function LoyaltyExpiry({ store, card }: { store: CardStore; card: LoyaltyCard })
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * 0.20.2: "Expires soon" (within a month, with when) or "Expired", on a card's row in the list and on
+ * the card itself, loyalty and gift cards alike. Nothing otherwise. The card works as before either
+ * way: it opens and its barcode scans.
+ */
+export function ExpiryTag({ card, onCard }: { card: { expiry?: string }; onCard?: boolean }) {
+  const e = expiryState(card);
+  if (e.kind !== 'soon' && e.kind !== 'expired') return null;
+  return (
+    <span className={`cc-expiry ${e.kind}${onCard ? ' on-card' : ''}`}>
+      <Icon name="alert" size={14} /> {e.kind === 'expired' ? e.text : `Expires soon · ${e.text.replace(/^Expires /, '')}`}
+    </span>
   );
 }
 
@@ -418,6 +349,7 @@ function GiftView({ store, card }: { store: CardStore; card: GiftCard }) {
         <div className="cc-name">{card.name}</div>
         <div style={{ fontSize: 12 }}>{card.usedUp ? 'Gift card · used up' : 'Gift card'}</div>
       </div>
+      <ExpiryTag card={card} onCard />
       {(code || card.number) && (
         <div className="barcode-panel">
           {code && <CardCode value={code} type={card.barcodeType} cache={store.codeCache} />}

@@ -4,6 +4,7 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { cachedSettings, getSettings, reapplyHouseholdSettings } from './db';
 import { keepBetaRight } from './extrasState';
+import { keepGiftCardsShared } from './giftShare';
 import { changed, onChange } from './live';
 import { RestockNative, type SyncInfo, type SyncNowResult } from './sql/native';
 import { quiet } from './quietErrors';
@@ -177,7 +178,7 @@ export function wireSync(): void {
   if (wired || !syncAvailable() || !Capacitor.isNativePlatform()) return;
   wired = true;
   // 0.20.1: and Beta testing features on when the household's server has them on (lib/extrasState.ts)
-  void reapplyHouseholdSettings().catch(quiet('sync')).then(() => keepBetaRight());
+  void reapplyHouseholdSettings().catch(quiet('sync')).then(() => keepBetaRight()).then(() => keepGiftCardsShared());
   // 0.13.2: an iPhone or iPad has no background sync, so it syncs as soon as Restock opens.
   // 0.18.1: once the screens are up (lib/screensFirst.ts).
   if (isIos())
@@ -192,6 +193,8 @@ export function wireSync(): void {
     changed();
     setTimeout(() => (applying = false), 0);
     void keepBetaRight();
+    // 0.20.2: gift cards the household shares, when this phone has that on (lib/giftShare.ts)
+    void keepGiftCardsShared().then(() => undefined);
     // 0.9.3: the household turned recall alerts on or off: schedule (or stop) the daily check here.
     void getSettings()
       .then((s) => (before !== undefined && s.recalls.enabled !== before ? RestockNative.scheduleRecalls({ enabled: s.recalls.enabled }) : undefined))

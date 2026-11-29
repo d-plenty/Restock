@@ -107,7 +107,10 @@ async function doCheck(onProgress?: (done: number, total: number) => void, opts?
   }
   const handle = await RestockNative.addListener('checkProgress', (e) => onProgress?.(e.done, e.total));
   try {
-    const r = await RestockNative.checkNow(opts?.slot ? { slot: true } : undefined);
+    // 0.20.2: byHand tells Android this is a Check now someone pressed: that one reads everything. Any
+    // other check (the first on a new phone, a catch-up) leaves out what another phone in the household
+    // read today, as on iPhone (0.20.0 only did so for the scheduled check and its catch-up).
+    const r = await RestockNative.checkNow({ ...(opts?.slot ? { slot: true } : {}), byHand: !!opts?.byHand });
     const extra = await refreshPagelessProducts().catch(() => ({ checked: 0, updated: 0 }));
     for (const [chain, msg] of Object.entries(r.errors ?? {})) if (msg) void logProblem(chain as StoreChain, 'price check', String(msg));
     return { checked: r.checked + extra.checked, updated: r.updated + extra.updated, errors: r.errors as CheckResult['errors'], nativeOnly: false };

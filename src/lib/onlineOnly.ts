@@ -37,6 +37,10 @@ export function withOnline(readings: PriceReading[], on: boolean): PriceReading[
   return [...readings.slice(0, -1), shown];
 }
 
+/** 0.20.2: the line under a shop's name on the Shops screen, so the switch (in Edit) can be found. */
+export const onlineLine = (settings: Pick<Settings, 'onlineSpecials'> | undefined, chain: string): string =>
+  showsOnline(settings, chain) ? 'Online-only specials: shown, marked "Online only"' : 'Online-only specials: not shown (change in Edit)';
+
 /** "12 items on special, 3 online only" (the second part only when there are any). */
 export function specialsWords(total: number, online: number): string {
   const items = `${total} item${total === 1 ? '' : 's'} on special`;

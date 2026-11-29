@@ -26,7 +26,7 @@ interface RestockNativePlugin {
    * Run a price check now, in native code, and wait for it. `slot`: this is the catch-up for a
    * missed set time (counts that time as done). A plain check never moves the schedule.
    */
-  checkNow(opts?: { slot?: boolean }): Promise<{ checked: number; updated: number; errors: Record<string, string> }>;
+  checkNow(opts?: { slot?: boolean; byHand?: boolean }): Promise<{ checked: number; updated: number; errors: Record<string, string> }>;
   addListener(event: 'checkProgress', fn: (e: { done: number; total: number }) => void): Promise<PluginListenerHandle>;
   /** 0.10.0: this phone's earlier spending (spend_log rows) to the server, which adds the ones it hasn't got. */
   serverSpend(opts: { rows: Record<string, unknown>[] }): Promise<{ added: number; skipped: number }>;

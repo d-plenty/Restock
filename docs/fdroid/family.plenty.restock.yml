@@ -469,10 +469,13 @@ Builds:
   - versionName: 0.20.0
     versionCode: 119
     commit: v0.20.0
-  # 0.20.1: Restock no longer updates itself, so there's no REQUEST_INSTALL_PACKAGES to take out.
   - versionName: 0.20.1
     versionCode: 120
     commit: v0.20.1
+  # From 0.20.1 Restock no longer updates itself, so there's no REQUEST_INSTALL_PACKAGES to take out.
+  - versionName: 0.20.2
+    versionCode: 121
+    commit: v0.20.2
     subdir: android/app
     sudo:
       - apt-get update
@@ -487,5 +490,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.20.1
-CurrentVersionCode: 120
+CurrentVersion: 0.20.2
+CurrentVersionCode: 121

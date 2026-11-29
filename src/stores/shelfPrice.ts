@@ -23,6 +23,24 @@ export interface ShelfPrice {
   onlinePrice?: number;
 }
 
+/**
+ * 0.20.2: does anything in what the shop sent say the special is only for ordering online? "Online
+ * only" or "online exclusive", wherever the shop put it: a line of text, a badge's fallback text, or
+ * the badge picture's own name ("onlineonlyhalfprice-200x200.png"). Looked for in every piece of text
+ * inside the parts given (a few levels deep), because the shops move it about: Woolworths' is in
+ * ImageTag.FallbackText and Tags[].Content.Attributes, neither of which 0.20.0 read, so its
+ * online-only half price specials still counted. Mirrored in StoreClient.java (saysOnlineOnly).
+ */
+const ONLINE_ONLY = /online[\s_-]*(only|exclusive)/i;
+export function saysOnlineOnly(...parts: unknown[]): boolean {
+  const look = (v: unknown, depth: number): boolean => {
+    if (typeof v === 'string') return ONLINE_ONLY.test(v);
+    if (!v || typeof v !== 'object' || depth > 5) return false;
+    return (Array.isArray(v) ? v : Object.values(v)).some((x) => look(x, depth + 1));
+  };
+  return parts.some((p) => look(p, 0));
+}
+
 /** A cent or less apart is the same price. */
 const lower = (a: number, b: number) => a < b - 0.005;
 

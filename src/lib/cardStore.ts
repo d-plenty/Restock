@@ -1,7 +1,8 @@
 // 0.9.6 (cards): where the Cards screen keeps its cards. One screen (ui/screens/Cards.tsx) for the
 // phone and the web; this says where the cards live:
 // - the phone: its database (loyalty cards in `cards`, synced only if the person shares them;
-//   gift cards in `gift_cards`, never synced) and its own private storage for card photos;
+//   gift cards in `gift_cards`, shared only when that's turned on, 0.20.2 lib/giftShare.ts) and its
+//   own private storage for card photos;
 // - the web: none since 0.18.3 (the server's page looks after the server only); never the server.
 import type { GiftBarcodeType, GiftCard, LoyaltyCard } from '../types';
 import { addCard, allCards, allGiftCards, deleteCard, deleteGiftCard, getKV, putKV, saveGiftCard, setCardExpiry } from './db';
@@ -9,6 +10,7 @@ import { onChange } from './live';
 import { act } from './undo';
 import { cardPhotoPath, deleteCardPhoto, readCardPhoto, writeCardPhoto } from './cardPhotos';
 import { scheduleCardReminders } from './cardReminders';
+import { forgetSharedGift, keepGiftCardsShared, noteGiftMadeHere } from './giftShare';
 
 export interface CardStore {
   /** Where the cards are kept, for the words on the screen. */
@@ -63,7 +65,11 @@ export const phoneCards: CardStore = {
   },
   gifts: allGiftCards,
   async saveGift(g, label) {
+    const isNew = !(await allGiftCards()).some((x) => x.id === g.id);
     await act(label, () => saveGiftCard(g));
+    // 0.20.2: shared with the household when that's turned on (lib/giftShare.ts); a card first made here is this phone's own
+    if (isNew) await noteGiftMadeHere(g.id);
+    await keepGiftCardsShared();
     await reschedule();
   },
   async removeGift(g) {
@@ -78,6 +84,8 @@ export const phoneCards: CardStore = {
       ctx.onUndo(async () => {
         for (const [p, data] of kept) await writeCardPhoto(p, data).catch(() => undefined);
       });
+      // 0.20.2: a shared gift card is deleted for the household too (lib/giftShare.ts)
+      await forgetSharedGift(g.id);
       await deleteGiftCard(g.id);
     });
     await reschedule();

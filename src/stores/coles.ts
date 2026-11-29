@@ -1,4 +1,4 @@
-import { shelfAndOnline } from './shelfPrice';
+import { saysOnlineOnly, shelfAndOnline } from './shelfPrice';
 import {
   BlockedError,
   clearCookies,
@@ -123,7 +123,8 @@ export function mapColes(p: Raw): StoreProduct | undefined {
     onlineWas: was,
     onlineSpecial: false,
     shelfSpecial: false,
-    saysOnlineOnly: pricing.onlineSpecial === true,
+    // 0.20.2: or its words saying so, wherever in the pricing or the product's badges (not yet seen on a real one)
+    saysOnlineOnly: pricing.onlineSpecial === true || saysOnlineOnly(pricing, p.badges, p.promotionBadges, p.merchandiseBadges),
   });
   const onlineOnly = two.onlinePrice !== undefined;
   const images = p.imageUris as { uri?: string }[] | undefined;

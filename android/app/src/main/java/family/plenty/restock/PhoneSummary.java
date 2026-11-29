@@ -36,7 +36,8 @@ final class PhoneSummary {
         JSONObject last = kv(e, "lastCheckInfo");
         int cards = 0;
         try {
-            cards = e.db.query("SELECT COUNT(*) AS n FROM cards").get(0).optInt("n", 0);
+            // 0.20.2: loyalty cards only (a household's shared gift cards ride in this table as "gift:<id>" rows, lib/giftShare.ts)
+            cards = e.db.query("SELECT COUNT(*) AS n FROM cards WHERE id NOT LIKE 'gift:%'").get(0).optInt("n", 0);
         } catch (Exception ignored) {
             // no cards table yet
         }

@@ -1,0 +1,112 @@
+{
+ "_about": "Woolworths' real answer for an online-only half price special (30 November 2026, product 648359), the fields Restock reads. In-store it was $8.50; Restock 0.20.0 showed it as a $4.25 special.",
+ "Product": {
+  "Stockcode": 648359,
+  "Barcode": "8445291159983",
+  "CupString": "$0.43 / 1EA",
+  "Price": 4.25,
+  "InstorePrice": 4.25,
+  "Name": "Nescafe Farmers Origins South Asia Coffee Capsules",
+  "DisplayName": "Nescafe Farmers Origins South Asia Coffee Capsules 10 pack",
+  "LargeImageFile": "https://cdn0.woolworths.media/content/wowproductimages/large/648359.jpg",
+  "IsNew": false,
+  "IsHalfPrice": true,
+  "IsOnlineOnly": true,
+  "IsOnSpecial": true,
+  "InstoreIsOnSpecial": true,
+  "IsEdrSpecial": false,
+  "SavingsAmount": 4.25,
+  "InstoreSavingsAmount": 4.25,
+  "WasPrice": 8.5,
+  "InstoreWasPrice": 8.5,
+  "Unit": "Each",
+  "IsInStock": true,
+  "PackageSize": "10 pack",
+  "CentreTag": {
+   "TagContent": null,
+   "TagLink": null,
+   "FallbackText": null,
+   "TagType": "None",
+   "MultibuyData": null,
+   "MemberPriceData": null,
+   "FFPVMemberPriceData": null,
+   "TagContentText": null,
+   "DualImageTagContent": null,
+   "Promotion": null,
+   "PromotionType": "NOT_SET",
+   "IsRegisteredRewardCardPromotion": false
+  },
+  "ImageTag": {
+   "TagContent": "/content/promotiontags/onlineonlyhalfprice-200x200.png",
+   "TagLink": "",
+   "FallbackText": "Online Only Half Price",
+   "TagType": "Image",
+   "MultibuyData": null,
+   "MemberPriceData": null,
+   "FFPVMemberPriceData": null,
+   "TagContentText": null,
+   "DualImageTagContent": null,
+   "Promotion": null,
+   "PromotionType": "NOT_SET",
+   "IsRegisteredRewardCardPromotion": false
+  },
+  "HeaderTag": {
+   "BackgroundColor": "#fd0",
+   "BorderColor": "#fd0",
+   "TextColor": "#000",
+   "Content": "Save $4.25",
+   "PromotionName": null,
+   "TagLink": null,
+   "Promotion": "Special",
+   "IncrementalSavingsAmount": null
+  },
+  "FooterTag": {
+   "TagContent": null,
+   "TagLink": null,
+   "FallbackText": null,
+   "TagType": "None",
+   "MultibuyData": null,
+   "MemberPriceData": null,
+   "FFPVMemberPriceData": null,
+   "TagContentText": null,
+   "DualImageTagContent": null,
+   "Promotion": null,
+   "PromotionType": "NOT_SET",
+   "IsRegisteredRewardCardPromotion": false
+  },
+  "IsAvailable": true,
+  "InstoreIsAvailable": true,
+  "Brand": "Nescafe",
+  "Tags": [
+   {
+    "Content": {
+     "Type": "Label",
+     "Position": "Top",
+     "Attributes": {
+      "Text": "Save $4.25",
+      "Promotion": "Special",
+      "BackgroundColor": "#fd0",
+      "BorderColor": "#fd0",
+      "TextColor": "#000"
+     },
+     "FFPVAttributes": null
+    },
+    "TemplateId": null,
+    "Metadata": null
+   },
+   {
+    "Content": {
+     "Type": "Roundel",
+     "Position": "Top",
+     "Attributes": {
+      "ImagePath": "/content/promotiontags/onlineonlyhalfprice-200x200.png",
+      "FallbackText": "Online Only Half Price"
+     },
+     "FFPVAttributes": null
+    },
+    "TemplateId": null,
+    "Metadata": null
+   }
+  ]
+ }
+}

@@ -428,6 +428,11 @@ export interface Settings {
    * tells and points to Settings → About; Restock doesn't download or install updates any more.
    */
   updates?: import('./lib/updates').UpdateNotes;
+  /**
+   * 0.20.2: gift cards shared with the household (lib/giftShare.ts). Off unless turned on; this
+   * phone's own choice. Only does anything while loyalty cards are shared too.
+   */
+  shareGiftCards?: boolean;
   /** 0.20.1: ticked lines clear themselves 24 hours after they were ticked (lib/listAutoClear.ts). On unless false. This phone's own. */
   listAutoClear?: boolean;
   /** Shopping around is only recommended over one store with everything when it saves at least this much (0.9.0). */

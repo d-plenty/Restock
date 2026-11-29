@@ -23,8 +23,9 @@ export interface ResyncPlan {
 }
 
 /** The tables a kind's records are in, with the WHERE that picks them (a tab: its items and list lines, by section). */
-function tablesOf(kind: ShareKind): { table: string; where: string; params: string[] }[] {
-  if (kind === 'cards') return [{ table: 'cards', where: '1 = 1', params: [] }];
+export function tablesOf(kind: ShareKind): { table: string; where: string; params: string[] }[] {
+  // 0.20.2: loyalty cards only; the gift cards a household shares ("gift:<id>" rows, lib/giftShare.ts) are never replaced or wiped here
+  if (kind === 'cards') return [{ table: 'cards', where: "id NOT LIKE 'gift:%'", params: [] }];
   if (kind === 'receipts') return [{ table: 'receipts', where: '1 = 1', params: [] }];
   // A tab's categories stay as they are: they're its shelves, not its contents, and the tab still needs them.
   return ['items', 'list_entries'].map((table) => ({ table, where: 'section = ?', params: [kind] }));

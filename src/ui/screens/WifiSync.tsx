@@ -318,7 +318,7 @@ export function WifiSyncScreen({ apple }: { apple?: boolean }) {
                 <Toggle
                   on={st.cards}
                   label="Loyalty cards"
-                  detail="Your loyalty cards go to the household's other phones. Gift cards never do."
+                  detail="Your loyalty cards go to the household's other phones. Gift cards only if you turn that on too (Resync)."
                   disabled={!!busy}
                   onChange={(on) => {
                     void wifi.setShares({ cards: on }).then(load, load);

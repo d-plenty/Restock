@@ -66,7 +66,7 @@ const ROWS: { kind: Kind; title: string; sub: string }[] = [
   { kind: 'keg', get title() { return SECTION_NAMES.keg; }, sub: 'Off unless you want the house to see it' },
   { kind: 'pharmacy', get title() { return SECTION_NAMES.pharmacy; }, sub: 'Off unless you want the house to see it' },
   { kind: 'receipts', title: 'Receipts', sub: 'What you spent, and the photos. Off unless you want the house to see them' },
-  { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone in the house can scan them. Gift cards never leave this phone.' },
+  { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone in the house can scan them. Gift cards stay on this phone unless you turn on sharing them too (Settings → Sync → Resync).' },
 ];
 
 const THINGS: Record<Kind, string> = { pantry: 'groceries', keg: 'Bottle shop', pharmacy: 'Chemist', receipts: 'receipts', cards: 'loyalty cards' };

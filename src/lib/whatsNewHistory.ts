@@ -6,6 +6,18 @@ import type { VersionNotes } from './whatsNew';
 
 export const EARLIER: VersionNotes[] = [
   {
+    version: '0.20.1',
+    about: 'Getting ready for 1.0: Restock no longer updates itself, custom tabs and the other shops move behind Beta testing features, and ticked items clear themselves after a day.',
+    changes: [
+      'Android: Restock no longer installs its own updates, ready for the app stores, where an app can’t. It still tells you when a new version is out (you can turn that off), and the notification opens Settings → About, which has the ways to get it: F-Droid (a button, and a QR code for its repository), Obtainium and the APK from GitHub.',
+      'Custom tabs (bottle shop, chemist, baby, pets and your own) and every shop besides Coles, Woolworths and Aldi are now beta features, behind one switch: Settings → Advanced → Beta testing features. It’s turned on for you if you already use any of them, so nothing you have changes; on a new phone it starts off.',
+      'A Restock server has the same switch for the whole household (its web page, or Server admin on an admin phone). While the server or your household uses beta features, a phone can’t turn them off.',
+      'Export, import and Send to another phone have a Beta features tick of their own: leave it out and only the Pantry and the three supermarkets go.',
+      'Ticked items come off the shopping list by themselves 24 hours after you tick them, if you haven’t pressed Clear. The switch is in the list’s View options.',
+      'Tidying: the last of the old web app and the server’s shop search are gone, and so are steps that only mattered when updating from versions before 0.14.0.',
+    ],
+  },
+  {
     version: '0.20.0',
     about: 'Shelf prices not online-only specials, one price check for the whole household, a shopping trip everyone can see, Resync, and a repair for a damaged database.',
     changes: [

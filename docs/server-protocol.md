@@ -540,7 +540,7 @@ All within the shapes above; the server (P2) already answers them.
   table at a time (joined with what their tab comes from), not a query a record. The phone keeps its own copy:
   it never takes in a delete by itself of a record it's taking back. Turning the kind on again clears it.
 - **Leaving with take-back**: `syncStopServer({ bringBack, takeBack })`. The Leave sheet offers a box for each
-  personal kind the phone shares (Keg, Health, receipts, loyalty cards; never groceries; gift cards are never shared), all unticked. Ticked
+  personal kind the phone shares (Keg, Health, receipts, loyalty cards; never groceries; gift cards ride with loyalty cards, below), all unticked. Ticked
   ones are turned off and taken back as above, then one round puts the phone's file with the deletes on the
   server, then it leaves; if that round can't reach the server it doesn't leave (the error starts "Couldn't take
   those things off the server"), and the sheet offers leaving without taking them back.
@@ -851,7 +851,7 @@ plain JSON.
 
 - **No new record kinds.** Move to another list is ordinary list changes: between Groceries and General the line is updated in place; across tabs it is a new line plus a delete of the old one. A 0.9.5 phone or server needs nothing.
 - **Costco** (0.9.6 only; see 0.9.7 below): a 0.9.6 phone never sends Costco products, prices, list-line details or item picks that point at Costco products.
-- **Gift cards and Cards in the web page:** never sent. Gift cards live in a phone-only table; the browser keeps cards in its own storage.
+- **Gift cards and Cards in the web page:** never sent to a browser. Gift cards live in a phone-only table (`gift_cards`); from 0.20.2 a phone that shares them mirrors each into `cards` (below).
 - **Import:** see the "Data: Import" section above and [restock-import.md](restock-import.md).
 - **Price checks at a set time** are per phone (`checkTime`), not a shared setting.
 
@@ -1010,6 +1010,15 @@ versions pass along without reading.
 - **0.20.1** `household_settings` `beta`: `true` when the server's **Beta testing features** switch is on. Written
   by the server (through the triggers, like `ha:phone`), read by phones on 0.20.1: each turns its own switch on
   and can't turn it off. `false` or no row: each phone chooses.
+- **0.20.2** shared gift cards, with no change to the tables or the file format. A phone with **Gift cards**
+  on (Resync; only while it shares loyalty cards) mirrors each gift card as a `cards` row: `id` =
+  `gift:<gift card id>`, `program` = `gift`, `label` = `Gift card: <name>`, `expiry`, and `number` = JSON
+  `{ v: 1, card }` (the whole card without photos or the reminder; `card.updatedAt` decides which copy is newer).
+  The server strips `number` from `cards` rows as always, so its database holds the name and expiry only. A
+  phone never shows a `gift:` row as a loyalty card (0.20.2 on); older phones do, as "Gift card: <name>".
+  Deleting the row deletes the gift card on every phone that shares them.
+- **0.20.2** Android `RestockNative.checkNow({ slot, byHand })`: `byHand` (a pressed Check now) is the only check
+  that doesn't leave out what another phone read today. Inside the app; nothing on the wire.
 - **0.20.1** `GET /api/v3/settings` adds `beta` (the switch, or `betaInUse`) and `betaInUse` (the household's
   rows hold a `tab:<section>` that's `true`, or a `shop:<chain>` with `on: true` for a shop besides `coles`,
   `woolworths` and `aldi`). `PUT /api/v3/settings { beta: true | false }`: anything but a boolean is 400 `beta`;

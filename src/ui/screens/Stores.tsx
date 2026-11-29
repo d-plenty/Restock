@@ -1,7 +1,7 @@
 import { betaOn } from '../../lib/extras';
 import { canOpenShop } from '../../stores/http';
 import { isIos } from '../../lib/platform';
-import { canShowOnline, showsOnline } from '../../lib/onlineOnly';
+import { canShowOnline, onlineLine, showsOnline } from '../../lib/onlineOnly';
 /** iPhone app: what a button for the shop's own page says where that page can't open. */
 const notHere = () => (isIos() ? 'Not on iPhone yet' : 'Works in the Android app');
 import { useState, type ReactNode } from 'react';
@@ -1445,6 +1445,8 @@ function ShopEdit({ settings, chain }: { settings: Settings; chain: StoreChain }
         </span>
       )}
       <span className="small">{shopStatus(settings, chain)}</span>
+      {/* 0.20.2: the online-only switch lives in Edit; say here which way it is, so it can be found. */}
+      {canShowOnline(chain) && <span className="small">{onlineLine(settings, chain)}</span>}
       <button className="btn small" onClick={() => setOpen(true)} aria-label={`Edit ${chainName(chain)}`}>
         <Icon name="pencil" size={16} /> Edit {chainName(chain)}
       </button>

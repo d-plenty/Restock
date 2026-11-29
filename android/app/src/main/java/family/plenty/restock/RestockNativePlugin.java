@@ -304,11 +304,20 @@ public class RestockNativePlugin extends Plugin {
 
     // ---------- check now ----------
 
+    /** Is a check asked for by the app shared with the household? Every one but a Check now pressed by hand (check.ts). */
+    static boolean sharedCheck(boolean slot, boolean byHand) {
+        return slot || !byHand;
+    }
+
     @PluginMethod
     public void checkNow(final PluginCall call) {
         // 0.9.6: slot = this is the catch-up for a missed set time; it counts that time as done. A plain
         // "Check now" never touches the schedule.
         final boolean slot = Boolean.TRUE.equals(call.getBoolean("slot", false));
+        // 0.20.2: byHand = someone pressed Check now: it reads every product. Any other check from the app
+        // (a new phone's first, a catch-up) is shared with the household: what another phone read today is
+        // left out (PriceChecker.run's `shared`), as on iPhone. 0.20.0 only shared the catch-up.
+        final boolean shared = sharedCheck(slot, Boolean.TRUE.equals(call.getBoolean("byHand", false)));
         checkThread.execute(() -> {
             try {
                 final java.time.Instant owed = slot ? PriceCheckWorker.owedSlot(getContext()) : null;
@@ -319,7 +328,7 @@ public class RestockNativePlugin extends Plugin {
                     e.put("done", done);
                     e.put("total", total);
                     notifyListeners("checkProgress", e);
-                }, false, slot);
+                }, false, shared);
                 if (owed != null) PriceCheckWorker.markServedNow(getContext(), owed);
                 // 0.11.1: done here, so the safety net has nothing to do; and say so with a notification.
                 PriceCheckWorker.manualFinished(getContext());

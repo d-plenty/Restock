@@ -273,6 +273,7 @@ export function checkSettings(raw: unknown, opts: { strict?: boolean } = {}): Se
       : undefined,
     theme: oneOf(s.theme, ['system', 'light', 'dark'] as const, D.theme),
     listCompare: oneOf(s.listCompare, ['unit', 'price'] as const, D.listCompare),
+    ...(s.shareGiftCards === true ? { shareGiftCards: true } : {}),
     // 0.20.1: only written when turned off
     ...(s.listAutoClear === false ? { listAutoClear: false } : {}),
     shopAroundMin: number(s.shopAroundMin, D.shopAroundMin, 0, 1000),

@@ -270,6 +270,35 @@ public class SyncTest093 {
             ok &= ShelfWatch.watched("coles") && ShelfWatch.watched("aldi") && ShelfWatch.watched("woolworths") && !ShelfWatch.watched("costco") && !ShelfWatch.watched("bws") && !ShelfWatch.watched("bunnings");
             check(ok, "shelf watch 0.11.3: not found counted once a day, wiped when found, another size remembered");
 
+            // 0.20.2: Woolworths' real online-only half price special (src/stores/real/woolworthsOnlineOnly.json):
+            // the in-store fields say the same $4.25, so only IsOnlineOnly and the badges tell.
+            {
+                String real = "{\"Stockcode\":648359,\"Price\":4.25,\"InstorePrice\":4.25,\"DisplayName\":\"Nescafe Farmers Origins South Asia Coffee Capsules 10 pack\",\"IsHalfPrice\":true,\"IsOnlineOnly\":true,\"IsOnSpecial\":true,\"InstoreIsOnSpecial\":true,\"WasPrice\":8.5,\"InstoreWasPrice\":8.5,\"PackageSize\":\"10 pack\","
+                    + "\"CentreTag\":{\"TagContent\":null,\"TagType\":\"None\"},\"ImageTag\":{\"TagContent\":\"/content/promotiontags/onlineonlyhalfprice-200x200.png\",\"FallbackText\":\"Online Only Half Price\",\"TagType\":\"Image\"},"
+                    + "\"Tags\":[{\"Content\":{\"Type\":\"Roundel\",\"Attributes\":{\"ImagePath\":\"/content/promotiontags/onlineonlyhalfprice-200x200.png\",\"FallbackText\":\"Online Only Half Price\"}}}]}";
+                StoreClient.Quote oq = StoreClient.mapWoolworths(new JSONObject(real));
+                boolean oo = oq.price == 8.5 && oq.was == null && !oq.special && oq.online != null && oq.online == 4.25 && oq.promo == null;
+                JSONObject badges = new JSONObject(real);
+                badges.remove("IsOnlineOnly");
+                StoreClient.Quote bq = StoreClient.mapWoolworths(badges);
+                oo &= bq.price == 8.5 && !bq.special && bq.online != null;
+                JSONObject flag = new JSONObject(real);
+                flag.remove("ImageTag");
+                flag.remove("Tags");
+                oo &= StoreClient.mapWoolworths(flag).price == 8.5;
+                JSONObject ordinary = new JSONObject(real).put("IsOnlineOnly", false);
+                ordinary.remove("ImageTag");
+                ordinary.remove("Tags");
+                StoreClient.Quote hq = StoreClient.mapWoolworths(ordinary);
+                oo &= hq.price == 4.25 && hq.special && hq.online == null && hq.was != null && hq.was == 8.5;
+                JSONObject coles = new JSONObject().put("name", "Pods").put("pricing", new JSONObject().put("now", 5).put("was", 9).put("promotionType", "SPECIAL"));
+                oo &= StoreClient.mapColes(coles).special && StoreClient.mapColes(coles).online == null;
+                StoreClient.Quote cb = StoreClient.mapColes(new JSONObject(coles.toString()).put("badges", new org.json.JSONArray().put(new JSONObject().put("label", "Online Exclusive"))));
+                oo &= cb.price == 9 && !cb.special && cb.online != null && cb.online == 5;
+                oo &= StoreClient.saysOnlineOnly("online_only") && !StoreClient.saysOnlineOnly("Half Price", null, new JSONObject().put("a", "Shop online"));
+                check(oo, "0.20.2: an online-only special (Woolworths' flag or badges, Coles' flag or words) is the shelf's price, not a special");
+            }
+
             StoreClient.Quote wq = StoreClient.mapWoolworths(new JSONObject().put("Price", 9.5).put("PackageSize", "450g").put("DisplayName", "Nestle Milo 450g").put("Name", "Milo"));
             StoreClient.Quote cq = StoreClient.mapColes(new JSONObject().put("name", "Milo Choc Malt").put("brand", "Nestle").put("size", "450g").put("pricing", new JSONObject().put("now", 9.5)));
             StoreClient.Quote aq = StoreClient.mapAldi(new JSONObject().put("name", "Choc Malt 450g").put("sellingSize", "0.45 kg").put("price", new JSONObject().put("amountRelevant", 499)));

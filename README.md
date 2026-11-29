@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Release candidate 0.20.1" src="https://img.shields.io/badge/status-release%20candidate%200.20.1-ffcd00">
+  <img alt="Release candidate 0.20.2" src="https://img.shields.io/badge/status-release%20candidate%200.20.2-ffcd00">
   <img alt="Android 8.0 or newer" src="https://img.shields.io/badge/Android-8.0%2B-00843d">
   <img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-012169">
   <img alt="No account, no ads, no tracking" src="https://img.shields.io/badge/no%20account%20·%20no%20ads%20·%20no%20tracking-grey">
@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="#get-it">Get it</a> ·
-  <a href="#new-in-0201">New in 0.20.1</a> ·
+  <a href="#new-in-0202">New in 0.20.2</a> ·
   <a href="#accessibility">Accessibility</a> ·
   <a href="#your-own-restock-server">Restock server</a> ·
   <a href="#iphone-and-ipad">On iPhone</a> ·
@@ -122,7 +122,7 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 - **Diagnostics**: what went wrong lately, shop by shop, **Send search details** to capture exactly what a shop sent back, and a recording of what a shop's website does when you add something to its trolley yourself (sign-in and personal details left out), so connections can be fixed.
 - **Receipts** (optional): finds the receipt's edges, straightens it, makes it crisp black and white, and reads the shop, date and total with PaddleOCR on the phone. The photo reader (about 21 MB) is downloaded the first time you use it, after asking, and then works offline; Settings can remove it or get it again. The same reader reads a product's name from a photo when you add something without a barcode. Photos stay inside Restock, not in your gallery.
 - **Recall alerts**: on by default, checked every 24 hours separately from price checks, matched against your Pantry, Keg, Health, lists and kept receipts, with the official notice one tap away.
-- **Cards**: loyalty cards (member prices only count if you've added the card) and gift cards, with the barcode, card number, a PIN that stays hidden until you tap it, the balance and what you spent, an expiry reminder and photos. Cards stay on your phone.
+- **Cards**: loyalty cards (member prices only count if you've added the card) and gift cards, with the barcode, card number, a PIN that stays hidden until you tap it, the balance and what you spent, an expiry reminder and photos. In a household, loyalty cards are shared unless you turn that off, and gift cards only if you turn that on (Settings → Sync → Resync).
 - **Your shops**: a button on Home for every shop you use. Each opens your own things on special there this week (items you track, and one-off lines on your list), with the shop's whole catalogue and its website one tap away.
 - **Home screen widgets**: Deals, Shopping list and Quick actions, with your choice of background, transparency and text colour.
 - **App icon shortcuts** (Scan, List, Receipt) and **Share to Restock** from any app.
@@ -144,6 +144,17 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 
 Restock runs on iPhone and iPad (one app for both), with the same screens as Android. It is not on the App Store or TestFlight yet, so for now it's installed from a computer, and with a free Apple Account it has to be installed again every 7 days (your data stays). It syncs with a Restock server, with an Android phone over your Wi-Fi, and with other iPhones and iPads through a shared iCloud Drive folder or a Nextcloud or WebDAV folder. Prices are checked in the background too: a little at a time, and a longer check from your set time while the iPhone is charging and on Wi-Fi (iOS picks the exact moment). One thing isn't possible because of Apple's restrictions: the app updating itself. Still to come there: the App Store, and home screen widgets. **[How to install it, the warnings, and what's different](docs/IPHONE.md).** The file is `restock-<version>-unsigned.ipa` on the [releases page](https://github.com/d-plenty/Restock/releases).
 
+## New in 0.20.2
+
+Fixes from the first week of 0.20: online-only specials at Woolworths, a new phone's first price check, the Cards screen and Settings search.
+
+- **Woolworths online-only specials are caught.** Some still showed as ordinary specials (coffee pods at half price that the shelf sold for $8.50). Woolworths gives the same price for the website and the shop on these, and marks them only with an "Online Only" badge; Restock reads the badge now, at Woolworths and Coles, in the Android app and on iPhone and iPad alike. The next price check corrects the ones you have. Each shop's line on the Shops screen says whether online-only specials are shown, and the switch is in Edit.
+- **A new phone doesn't check every price again (Android).** Only the scheduled check left out what another phone in the household had already read today. Now every check does, except a **Check now** you press yourself, as on iPhone and iPad.
+- **Cards say when they're running out.** A loyalty or gift card with less than a month left says **Expires soon**, and after the date **Expired**, on the list and on the card. It still opens and scans. The expiry date is an **Add a date** button until there is one.
+- **Move your cards** is in Settings → Backups now, not on the Cards screen.
+- **Share gift cards, if you want.** Most households share a loyalty card and not their gift cards, so this is a switch of its own beside loyalty cards (Settings → Sync → Resync), off unless you turn it on, and only while loyalty cards are shared. Everyone sharing then sees each card's number, PIN and balance; photos and reminders stay on the phone they're on. Every phone needs 0.20.2. On a Restock server the cards pass through in the phone's sealed file, as loyalty card numbers do; the server's database keeps only a gift card's name and expiry date, never its number or PIN.
+- **Settings search finds what you mean.** It knows other words for things ("internet" for online-only specials, "theme" for colours, "upgrade" for updates, "wipe" for delete), and settings kept on other screens (a shop's switches, the list's View options, Resync, a card's expiry) come up as **Elsewhere in Restock**, with where to find them.
+
 ## New in 0.20.1
 
 Getting ready for 1.0, the official version for the App Store and Google Play: Restock no longer updates itself, everything that isn't ready for 1.0 moves behind one switch, and ticked items clear themselves.
@@ -163,7 +174,7 @@ Shelf prices instead of online-only specials, one price check for the whole hous
 - **One price check for the household.** Phones that share their prices each checked every product: three phones, three checks of the same 400 things. Now an automatic check syncs first and leaves out whatever another phone has read from the shop today, and swaps again every 40 products, so two phones checking at the same hour meet in the middle. An iPhone opened at lunchtime uses the prices the Android phone read at 4 am. **Check now** by hand still checks everything.
 - **A shopping trip the household can see.** While you shop, the other phones' lists say who is shopping and where. If your phone is put away mid-shop, whoever opens the list next gets **Resume shopping** or **Start fresh**; while you're still at it they can **Join the shop**. Ticks sync as they always did.
 - **Resync** (Settings → Sync → Resync…). What this phone shares (Bottle shop, Chemist, receipts on a server, loyalty cards), changed in one place, then everything compared again, both ways. Starting to share something never mixes two copies: **Use the household's** (the default; this phone's copy is replaced, and a backup of this phone is kept first) or **Keep mine** (the household's is replaced, for everyone, after a second yes). If the household turns out to have none, this phone's is kept and shared. Stopping asks: **Delete from this phone** (the default) or **Keep what's here**. The same on a Restock server and between phones.
-- **Loyalty cards are shared in a household unless you say no** when you start or join one. Gift cards still never leave the phone. The privacy policy says so.
+- **Loyalty cards are shared in a household unless you say no** when you start or join one. Gift cards stayed on the phone (from 0.20.2 they can be shared too, with a switch of their own). The privacy policy says so.
 - **A damaged database is found and mended.** One iPhone's database file was damaged ("database disk image is malformed"), which is why its Home, Pantry and list never loaded, and Erase everything failed too. Restock now notices (at the first failed read, and with a daily check), shows a plain screen, and offers **Repair now**: a fresh database with everything that can still be read, which is often all of it. Erase everything deletes the file if emptying it fails. The one place that could write an old copy over the live database at start-up is gone.
 
 ## New in 0.19.0

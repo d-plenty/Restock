@@ -4,7 +4,9 @@
 // goes (the default) or stays. The same screen on a Restock server and between phones.
 import { useEffect, useState } from 'react';
 import { saveCopyInApp } from '../../lib/backup';
-import { confirmAction } from '../../lib/confirm';
+import { askChoice, confirmAction } from '../../lib/confirm';
+import { GIFT_SHARE_ABOUT, startSharingGiftCards, stopSharingGiftCards } from '../../lib/giftShare';
+import { useLive } from '../../lib/useLive';
 import { getSettings, updateSettings } from '../../lib/db';
 import { resyncWords, runResync, type ResyncPlan, type Use } from '../../lib/resync';
 import { RestockNative, type SyncInfo, type TakeBack } from '../../lib/sql/native';
@@ -33,6 +35,36 @@ export function ResyncScreen() {
   const [doing, setDoing] = useState<string>();
   const [done, setDone] = useState<string>();
   const [error, setError] = useState<string>();
+  // 0.20.2: gift cards have a switch of their own (lib/giftShare.ts): off unless turned on, and only with loyalty cards shared.
+  const giftOn = !!useLive(getSettings, [])?.shareGiftCards;
+  const [giftSaid, setGiftSaid] = useState<string>();
+  const setGift = async (on: boolean) => {
+    setGiftSaid(undefined);
+    try {
+      if (on) {
+        const ok = await confirmAction('Share your gift cards with the household?', {
+          detail:
+            'Everyone in your household will see each gift card with its number, PIN and balance, and can spend it. Your gift cards are added to the household’s; nobody’s are replaced. Deleting a shared gift card deletes it for everyone. Every phone needs Restock 0.20.2 or newer: on an older version a shared gift card shows up as an odd loyalty card.',
+          action: 'Share gift cards',
+          danger: false,
+        });
+        if (!ok) return;
+        const r = await startSharingGiftCards();
+        void RestockNative.syncNow().catch(() => undefined);
+        setGiftSaid(`Gift cards are shared now. ${r.sent} of yours went to the household${r.taken ? `, and ${r.taken} of theirs came here` : ''}. The rest arrive as the phones sync.`);
+      } else {
+        const pick = await askChoice('Stop sharing gift cards?', 'This is about this phone only. The household keeps the gift cards that were shared, yours among them. Gift cards you added on this phone stay on it either way.', [
+          { id: 'remove', label: 'Delete the others’ from this phone', kind: 'primary' },
+          { id: 'keep', label: 'Keep what’s here' },
+        ]);
+        if (!pick) return;
+        const n = await stopSharingGiftCards(pick === 'remove');
+        setGiftSaid(pick === 'remove' ? `Gift card sharing is off. ${n} of the household’s gift cards left this phone.` : 'Gift card sharing is off. The gift cards here stay, and stop syncing.');
+      }
+    } catch (e) {
+      setGiftSaid(e instanceof Error ? e.message : String(e));
+    }
+  };
   useEffect(() => {
     void RestockNative.syncInfo().then((i) => {
       setInfo(i);
@@ -56,7 +88,7 @@ export function ResyncScreen() {
     { kind: 'pharmacy', title: SECTION_NAMES.pharmacy, sub: 'Its items and list · A beta feature' },
     // Between phones, receipts are the household owner's one switch (Sync → Household), not each phone's.
     ...(server ? [{ kind: 'receipts' as Kind, title: 'Receipts', sub: 'What you spent, and the photos' }] : []),
-    { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone can scan them. Gift cards never leave this phone.' },
+    { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone can scan them. Gift cards have their own switch, below.' },
   ];
   const turningOn = rows.filter((r) => want[r.kind] && !now[r.kind]).map((r) => r.kind);
   const turningOff = rows.filter((r) => !want[r.kind] && now[r.kind]).map((r) => r.kind);
@@ -157,6 +189,29 @@ export function ResyncScreen() {
             <input type="checkbox" className="switch" checked={want[r.kind]} disabled={!!doing} aria-label={`Share ${THING[r.kind]}`} onChange={(e) => setWant({ ...want, [r.kind]: e.target.checked })} />
           </label>
         ))}
+      </div>
+
+      {/* 0.20.2: gift cards: their own switch, saved straight away (they're added to the household's, never replaced) */}
+      <div className="card flush">
+        <label className="check" aria-disabled={!now.cards && !giftOn ? 'true' : undefined}>
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <span className="title" style={{ fontSize: 15 }}>
+              Gift cards
+            </span>
+            <span className="small">{now.cards || giftOn ? GIFT_SHARE_ABOUT : 'Gift cards travel with loyalty cards: share those first (above, then Save and resync). Until then they stay on this phone.'}</span>
+          </span>
+          <input type="checkbox" className="switch" checked={giftOn && now.cards} disabled={!!doing || (!now.cards && !giftOn)} aria-label="Share gift cards" onChange={(e) => void setGift(e.target.checked)} />
+        </label>
+        {giftOn && !now.cards && (
+          <p className="small" style={{ margin: '0 14px 12px' }}>
+            Turned on, but waiting: loyalty cards aren’t shared from this phone, so gift cards aren’t either.
+          </p>
+        )}
+        {giftSaid && (
+          <p className="small" role="status" style={{ margin: '0 14px 12px' }}>
+            {giftSaid}
+          </p>
+        )}
       </div>
 
       {turningOn.map((k) => (

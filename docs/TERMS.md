@@ -1,6 +1,6 @@
 # Fine print
 
-Restock · last updated 29 November 2026. This is the same as the app shows (Settings → Privacy and sharing).
+Restock · last updated 30 November 2026. This is the same as the app shows (Settings → Privacy and sharing).
 
 ## In short
 

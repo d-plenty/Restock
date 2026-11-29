@@ -365,7 +365,7 @@ export function makeSpending(q: Q, run: Run, now: () => number = Date.now, mq: Q
       listLines: await one('SELECT COUNT(*) AS n FROM list_entries'),
       samples: await one("SELECT COUNT(*) AS n FROM items WHERE id LIKE 'demo-%'"),
       receipts: await one("SELECT COUNT(*) AS n FROM receipts WHERE id NOT LIKE 'demo-%'"),
-      cards: await one('SELECT COUNT(*) AS n FROM cards'),
+      cards: await one("SELECT COUNT(*) AS n FROM cards WHERE id NOT LIKE 'gift:%'"),
       purchases: await one('SELECT COUNT(*) AS n FROM spend_log'),
       shared: Number((await mq('SELECT COUNT(*) AS n FROM market'))[0]?.n ?? 0),
     };

@@ -986,7 +986,8 @@ export async function deleteReceipts(ids: string[]): Promise<void> {
 // ---------- loyalty cards ----------
 
 export async function allCards(): Promise<LoyaltyCard[]> {
-  return (await sql().query('SELECT * FROM cards ORDER BY created_at')).map(toCard);
+  // 0.20.2: not the gift cards a household shares, which ride in this table as "gift:<id>" rows (lib/giftShare.ts)
+  return (await sql().query("SELECT * FROM cards WHERE id NOT LIKE 'gift:%' ORDER BY created_at")).map(toCard);
 }
 
 export async function addCard(c: LoyaltyCard): Promise<void> {

@@ -1,6 +1,6 @@
 import { looksMemberOnly, num, parseJson, request, stockFlag, viaBrowser } from './http';
 import type { StoreAdapter, StoreProduct } from './types';
-import { shelfAndOnline } from './shelfPrice';
+import { saysOnlineOnly, shelfAndOnline } from './shelfPrice';
 
 const BASE = 'https://www.woolworths.com.au';
 const NAME = 'Woolworths';
@@ -39,7 +39,10 @@ export function mapWoolworths(p: Raw): StoreProduct | undefined {
     shelf: positive(num(p.InstorePrice)),
     shelfWas: num(p.InstoreWasPrice),
     shelfSpecial: p.InstoreIsOnSpecial === true,
-    saysOnlineOnly: /online\s*only/i.test(`${typeof p.PromotionDescription === 'string' ? p.PromotionDescription : ''} ${typeof centreTag === 'string' ? centreTag : ''}`),
+    // 0.20.2: Woolworths' own flag, or its badges saying so (a real online-only half price special has
+    // IsOnlineOnly true and "Online Only Half Price" on its ImageTag and Tags, with InstorePrice the same
+    // as Price, so the two prices alone don't show it).
+    saysOnlineOnly: p.IsOnlineOnly === true || saysOnlineOnly(p.PromotionDescription, p.CentreTag, p.ImageTag, p.HeaderTag, p.FooterTag, p.Tags),
   });
   // An online-only special's words ("1/2 price") aren't the shelf's.
   const promo =

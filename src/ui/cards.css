@@ -245,3 +245,32 @@
 .loyalty.brand {
   border: 1px solid rgb(0 0 0 / 0.12);
 }
+
+/* 0.20.2: "Expires soon" and "Expired", on a card's row and on the card itself (Cards.tsx ExpiryTag).
+   The same tag on loyalty and gift cards. On the card it sits on a solid pill, so it reads on any
+   card colour. */
+.cc-expiry {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill, 999px);
+  font-size: var(--fs-sm, 13px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.cc-expiry.soon {
+  background: var(--amber-bg);
+  color: var(--amber-ink);
+}
+.cc-expiry.expired {
+  background: var(--red-bg);
+  color: var(--red-ink);
+}
+.cc-expiry.on-card {
+  margin-top: 0;
+  font-size: 14px;
+  padding: 5px 12px;
+}
