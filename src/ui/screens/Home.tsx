@@ -34,7 +34,6 @@ import { yourShops } from './Catalogues';
 import { shopTileNote } from '../../lib/ownSpecials';
 import { ownCounts } from '../../lib/ownSpecialsLive';
 import { TabOffer } from './SetupNudges';
-import { UpdateBanner } from '../UpdateBanner';
 import { ConnectionsSheet } from './SettingsParts';
 import { planOf } from '../../lib/checkSchedule';
 import { getCheckLog, missedSlot, missedWords, whenWords } from '../../lib/checkLog';
@@ -190,7 +189,6 @@ export function HomeScreen() {
       {/* 0.12.10: a shop you stepped out of (or that Android closed): pick it up, or begin again */}
       <TripCard open={allEntries.filter((e) => !e.checked).length} />
       {/* 0.10.12: a newer Restock is out: first thing on Home, until it's installed */}
-      <UpdateBanner settings={settings} />
       <RecallBanner />
       <SaveWarning />
 

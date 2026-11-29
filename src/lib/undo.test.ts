@@ -28,7 +28,7 @@ import { loadDemo } from './demo';
 import { addGroupToList } from './listActions';
 import { createSqlJsDriver } from './sql/sqljs';
 import { migrate } from './sql/schema';
-import { act, background, clearUndo, lastStep, onUndo, undo, undoable, type UndoEvent } from './undo';
+import { act, background, clearUndo, lastStep, onUndo, undo, type UndoEvent } from './undo';
 import { WebSyncEngine, type Entry } from '../server-mode/engine';
 import { syncDbOf } from '../server-mode/sqldb';
 import { signedText, verifySig } from '../server-mode/crypto';
@@ -336,14 +336,6 @@ describe('undo: each kind of action goes back exactly', () => {
     await undo();
     off();
     expect(seen).toEqual(['added', 'undone']);
-  });
-
-  it('older callers (undoable) still work, without offering an Undo', async () => {
-    await addListEntry(line('l1', 'Milk'));
-    const put = await undoable(() => deleteListEntries(['l1']));
-    expect(lastStep()).toBeUndefined();
-    await put();
-    expect((await allListEntries()).map((e) => e.id)).toEqual(['l1']);
   });
 });
 

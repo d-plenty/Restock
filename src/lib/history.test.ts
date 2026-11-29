@@ -13,7 +13,7 @@ describe('0.11.1: 9 months of price history', () => {
   it('gets the 12-month shared history (there is no 9-month file)', () => {
     expect(keepDays(39)).toBe(365);
     expect(keepDays(26)).toBe(182);
-    expect(checkSettings({ checkMoved0110: true, historyWeeks: 39 }).marketData.days).toBe(365);
+    expect(checkSettings({ historyWeeks: 39 }).marketData.days).toBe(365);
   });
   it('survives a settings check, and search results can be kept for 9 months too', () => {
     expect(checkSettings({ historyWeeks: 39 }).historyWeeks).toBe(39);

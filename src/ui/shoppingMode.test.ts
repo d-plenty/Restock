@@ -97,7 +97,7 @@ describe('0.13.0: every tab but Pantry is one you made', () => {
     const stores = read('./screens/Stores.tsx');
     expect(stores).not.toContain('SectionSwitch');
     expect(stores).toMatch(/isMadeSection\(section\) &&\s*\(on \? \(\s*<CustomSectionHead/);
-    expect(read('./screens/Setup.tsx')).toContain('TILES.filter((t) => !isTabTile(t.id))');
+    expect(read('./screens/Setup.tsx')).toContain('TILES.filter((t) => !isTabTile(t.id) && (');
     const more = read('./screens/More.tsx');
     expect(more).toContain('more-tile-beta');
     expect(more).toMatch(/className=\{`more-tile tile-colour-\$\{customDef\(settings, s\)\.colour\}`\}/);

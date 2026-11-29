@@ -3,6 +3,7 @@
 // besides Pantry (Keg, Health, Baby and Pets, once they're set up), a way to set up the others,
 // and Settings, Cards, Catalogues, Specials and Receipts. The web page's phone layout shows the
 // same tab rows on its own More (PhoneLayout.tsx MorePage), so the phone and the web match.
+import { betaOn } from '../../lib/extras';
 import { useState, type ReactNode } from 'react';
 
 import { loadRecommendations } from '../../lib/recs';
@@ -90,7 +91,8 @@ function MoreTop({ children }: { children?: ReactNode }) {
           </div>
         </>
       )}
-      {(builtInFree || customRoom) && (
+      {/* 0.20.1: only with Beta testing features on (Settings → Advanced; lib/extras.ts) */}
+      {betaOn(settings) && (builtInFree || customRoom) && (
         <div className="more-adds">
           {/* 0.12.5: one button. Chemist, Bottle shop, Baby, Pets, Automotive, Tools, Office and Your own are picked inside it; none is put here ahead of time. */}
           <button className="more-add more-custom" onClick={() => (setMaking(true))}>

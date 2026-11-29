@@ -52,8 +52,8 @@ export function ResyncScreen() {
   const withWhat = server ? 'your server' : 'the other phones';
   const now = sharedNow(info);
   const rows: { kind: Kind; title: string; sub: string }[] = [
-    { kind: 'keg', title: SECTION_NAMES.keg, sub: 'Its items and list' },
-    { kind: 'pharmacy', title: SECTION_NAMES.pharmacy, sub: 'Its items and list' },
+    { kind: 'keg', title: SECTION_NAMES.keg, sub: 'Its items and list · A beta feature' },
+    { kind: 'pharmacy', title: SECTION_NAMES.pharmacy, sub: 'Its items and list · A beta feature' },
     // Between phones, receipts are the household owner's one switch (Sync → Household), not each phone's.
     ...(server ? [{ kind: 'receipts' as Kind, title: 'Receipts', sub: 'What you spent, and the photos' }] : []),
     { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone can scan them. Gift cards never leave this phone.' },

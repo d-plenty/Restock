@@ -775,14 +775,28 @@ export function kindOf(c: Chain | string): ShopKind | undefined {
 /** The shop whose website holds this shop's prices (itself, or Liquorland for its Warehouse and Cellars). */
 export const priceSource = (c: StoreChain): StoreChain => shopDef(c)?.pricesFrom ?? c;
 
+/**
+ * 0.20.1: are the beta features on (lib/extras.ts: custom tabs, and every shop besides Coles,
+ * Woolworths and Aldi)? Kept here, set whenever the settings are read (db.ts), so the shop pickers
+ * list three supermarkets while it's off. On until the settings say (tests, the server's page).
+ */
+let extrasShown = true;
+export function setExtrasShown(on: boolean) {
+  extrasShown = on;
+}
+export const extrasAreShown = () => extrasShown;
+const CORE = ['coles', 'woolworths', 'aldi'];
+/** A shop the pickers may offer right now. */
+const offered = (id: string) => extrasShown || CORE.includes(id);
+
 /** 0.10.3: every shop, under its picker heading (built-in ones; the person's own go under Other). */
 export function shopsByGroup(): { group: ShopGroup; name: string; shops: { id: StoreChain; name: string; note?: string; custom?: boolean }[] }[] {
   return SHOP_GROUPS.map((g) => ({
     group: g.id,
     name: g.name,
     shops: [
-      ...SHOPS.filter((s) => groupOf(s) === g.id && !s.gone).map((s) => ({ id: s.id as StoreChain, name: s.name, note: s.note })),
-      ...(g.id === 'other' ? custom.map((s) => ({ id: s.id, name: s.name, note: hostOf(s.website), custom: true })) : []),
+      ...SHOPS.filter((s) => groupOf(s) === g.id && !s.gone && offered(s.id)).map((s) => ({ id: s.id as StoreChain, name: s.name, note: s.note })),
+      ...(g.id === 'other' && extrasShown ? custom.map((s) => ({ id: s.id, name: s.name, note: hostOf(s.website), custom: true })) : []),
     ],
   })).filter((g) => g.shops.length);
 }
@@ -790,8 +804,8 @@ export function shopsByGroup(): { group: ShopGroup; name: string; shops: { id: S
 /** Every shop in a section, built-in first then the person's own. */
 export function shopsIn(section: Section): { id: StoreChain; name: string; note?: string; custom?: boolean }[] {
   return [
-    ...SHOPS.filter((s) => s.section === section && !s.gone).map((s) => ({ id: s.id as StoreChain, name: s.name, note: s.note })),
-    ...custom.filter((s) => s.section === section).map((s) => ({ id: s.id, name: s.name, note: hostOf(s.website), custom: true })),
+    ...SHOPS.filter((s) => s.section === section && !s.gone && offered(s.id)).map((s) => ({ id: s.id as StoreChain, name: s.name, note: s.note })),
+    ...(extrasShown ? custom : []).filter((s) => s.section === section).map((s) => ({ id: s.id, name: s.name, note: hostOf(s.website), custom: true })),
   ];
 }
 

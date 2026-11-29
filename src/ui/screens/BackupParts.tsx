@@ -27,6 +27,8 @@ interface PartCounts {
   photos?: number;
   /** Restoring: the tabs the backup has shops for. */
   shopTabs?: Section[];
+  /** 0.20.1: there are beta features among it (a custom tab, or a shop besides Coles, Woolworths and Aldi): the Beta features tick shows. */
+  hasExtras?: boolean;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -68,6 +70,7 @@ export function PartsPicker({
     receipts: boolean;
     shops?: boolean;
     shopSections?: Section[];
+    extras?: boolean;
   }) => void;
   pricesOn?: boolean;
   onPrices?: (v: boolean) => void;
@@ -77,10 +80,13 @@ export function PartsPicker({
   /** Restoring: shops and other settings are separate ticks. */
   restoring?: boolean;
 }) {
-  const sections = parts.pantry ? (parts.sections ?? SECTIONS) : [];
-  const shopSections = parts.shops ? (parts.shopSections ?? counts.shopTabs ?? SECTIONS) : [];
+  // 0.20.1: "Beta features" (custom tabs and other shops), one tick of its own; unticked, only the grocery side goes (lib/extras.ts).
+  const extrasOn = !!counts.hasExtras && parts.extras !== false;
+  const grocery = (list: Section[]) => (extrasOn || !counts.hasExtras ? list : list.filter((x) => x === 'pantry'));
+  const sections = grocery(parts.pantry ? (parts.sections ?? SECTIONS) : []);
+  const shopSections = grocery(parts.shops ? (parts.shopSections ?? counts.shopTabs ?? SECTIONS) : []);
   const set = (
-    patch: Partial<{ sections: Section[]; list: boolean; cards: boolean; settings: boolean; receipts: boolean; shopSections: Section[] }>,
+    patch: Partial<{ sections: Section[]; list: boolean; cards: boolean; settings: boolean; receipts: boolean; shopSections: Section[]; extras: boolean }>,
   ) => {
     const next = {
       sections,
@@ -89,6 +95,7 @@ export function PartsPicker({
       settings: parts.settings,
       receipts: !!parts.receipts,
       shopSections,
+      ...(counts.hasExtras ? { extras: extrasOn } : {}),
       ...patch,
     };
     onChange({ ...next, pantry: next.sections.length > 0, shops: next.shopSections.length > 0 });
@@ -108,7 +115,7 @@ export function PartsPicker({
   const tabsWithItems = SECTIONS.filter((s) => counts.bySection[s] > 0);
   return (
     <div className="card flush">
-      {SECTIONS.filter((s) => s === 'pantry' || counts.bySection[s] > 0).map((sec) =>
+      {SECTIONS.filter((s) => s === 'pantry' || (counts.bySection[s] > 0 && (extrasOn || !counts.hasExtras))).flatMap((sec) => [
         row(
           `items-${sec}`,
           `${SECTION_NAMES[sec]} items`,
@@ -116,8 +123,27 @@ export function PartsPicker({
           counts.bySection[sec] > 0,
           sections.includes(sec),
           (v) => set({ sections: v ? [...new Set([...sections, sec])] : sections.filter((x) => x !== sec) }),
+          sec !== 'pantry' && !!counts.hasExtras,
         ),
-      )}
+        // the Beta features tick sits under the grocery items, over the custom tabs it covers
+        sec === 'pantry' && counts.hasExtras
+          ? row(
+              'extras',
+              'Beta features (custom tabs and other shops)',
+              extrasOn
+                ? 'Your custom tabs, and everything from shops besides Coles, Woolworths and Aldi. Where it goes, Beta testing features is turned on.'
+                : 'Left out: only Coles, Woolworths and Aldi and the Pantry go. Custom tabs, and products, prices and receipts from other shops, stay behind.',
+              true,
+              extrasOn,
+              (v) =>
+                set(
+                  v
+                    ? { extras: true, sections: [...new Set([...sections, ...SECTIONS.filter((x) => counts.bySection[x] > 0)])], ...(restoring ? { shopSections: [...new Set([...shopSections, ...(counts.shopTabs ?? [])])] } : {}) }
+                    : { extras: false, sections: sections.filter((x) => x === 'pantry'), shopSections: shopSections.filter((x) => x === 'pantry') },
+                ),
+            )
+          : null,
+      ])}
       {onPrices &&
         counts.prices !== undefined &&
         row(
@@ -163,7 +189,7 @@ export function PartsPicker({
         )}
       {restoring ? (
         <>
-          {(counts.shopTabs ?? []).map((sec) =>
+          {grocery(counts.shopTabs ?? []).map((sec) =>
             row(
               `shops-${sec}`,
               `${SECTION_NAMES[sec]} shops`,
@@ -208,7 +234,7 @@ export function ExportSheet({ onClose, onDone }: { onClose: () => void; onDone: 
   const pwProblem = !lock ? undefined : pw.length < 8 ? 'At least 8 characters.' : pw !== pw2 ? 'The two don’t match yet.' : undefined;
   useEffect(() => {
     void Promise.all([exportCounts(), getSettings(), priceHistorySpan().catch(() => undefined)]).then(([c, s, span]) => {
-      setCounts({ ...c, hasSettings: true, pricesNote: pricesIn(s, span) });
+      setCounts({ ...c, hasSettings: true, pricesNote: pricesIn(s, span), hasExtras: c.extras });
       setParts((p) => ({
         ...p,
         sections: SECTIONS.filter((s) => c.bySection[s] > 0),

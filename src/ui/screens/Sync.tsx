@@ -39,9 +39,10 @@ import { RecoverySheet, TakeOverSheet, MemberSheet, AwayChoices, NextcloudSheet,
 
 /** The tabs a household can share, in plain words. */
 export const SHARE_TABS: { tab: Section; title: string; sub: string }[] = [
-  { tab: 'pantry', title: 'Groceries', sub: 'Pantry, its shopping list (and General, Baby and Pets) and prices' },
-  { tab: 'keg', get title() { return SECTION_NAMES.keg; }, sub: '18+' },
-  { tab: 'pharmacy', get title() { return SECTION_NAMES.pharmacy; }, sub: 'Its own tab' },
+  // 0.20.1: every tab but Groceries is a beta feature (lib/extras.ts); the custom tabs you make and the other grocery shops travel with Groceries
+  { tab: 'pantry', title: 'Groceries', sub: 'Pantry, its shopping list (and General) and prices. Custom tabs you make go with it.' },
+  { tab: 'keg', get title() { return SECTION_NAMES.keg; }, sub: '18+ · A beta feature' },
+  { tab: 'pharmacy', get title() { return SECTION_NAMES.pharmacy; }, sub: 'Its own tab · A beta feature' },
 ];
 
 /** 0.9.5 (save): changes to this phone's sync settings, held until Save (SyncScreen). */

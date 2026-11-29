@@ -98,6 +98,9 @@ const ACT: Record<string, (d: Detail, name: (device: unknown) => string | undefi
   trashed: (d) => `moved ${fileWord(d.file)} to the trash (kept 30 days)`,
   'trash-emptied': () => 'emptied files over 30 days old from the trash',
   'photo-kept': () => 'let go of a photo another phone put on the server',
+  // 0.20.1: Server settings → Beta testing features (custom tabs and other shops, for every phone)
+  'beta-on': () => 'turned Beta testing features on for the household',
+  'beta-off': () => 'turned Beta testing features off for the household',
   merged: (d) => (typeof d.changes === 'number' ? `had ${d.changes} change${d.changes === 1 ? '' : 's'} merged` : typeof d.added === 'number' ? `had ${d.added} older price${d.added === 1 ? '' : 's'} kept` : 'had a file merged'),
   'merge-failed': (d) => `couldn't merge a file${str(d.error) ? `: ${str(d.error)}` : ''}`,
   'merge-unreadable': () => "couldn't open a file (another key?)",
@@ -354,5 +357,7 @@ const ADMIN_ACTIONS: ReadonlySet<string> = new Set([
   'trash-emptied',
   'web-search-on',
   'web-search-off',
+  'beta-on',
+  'beta-off',
 ]);
 export const isAdminAction = (a: Pick<Activity, 'what'>): boolean => ADMIN_ACTIONS.has(a.what);

@@ -1,3 +1,4 @@
+import { betaOn } from '../../lib/extras';
 import { canOpenShop } from '../../stores/http';
 import { isIos } from '../../lib/platform';
 import { canShowOnline, showsOnline } from '../../lib/onlineOnly';
@@ -554,6 +555,12 @@ function ShopPicker({ settings, section }: { settings: Settings; section: Sectio
           </details>
         );
       })}
+      {/* 0.20.1: the other shops are a beta feature (lib/extras.ts): said here, where someone would look for them */}
+      {!betaOn(settings) && (
+        <p className="small" style={{ margin: '4px 4px 0' }}>
+          Looking for another shop? Costco, IGA and the rest, shops you add yourself and custom tabs are beta features. Turn on <strong>Beta testing features</strong> in Settings, Advanced.
+        </p>
+      )}
       {(adding || editing) && <CustomShopSheet section={section} shop={editing} onClose={() => (setAdding(false), setEditing(undefined))} />}
       {costco && <CostcoAsk section={section} onClose={() => setCostco(false)} />}
     </>

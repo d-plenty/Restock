@@ -115,6 +115,20 @@ export function HouseholdPage() {
             <Row label="Oldest Restock that can join" sub="Older phones are told to update before they sync again." wrap>
               <Seg label="Oldest Restock that can join" options={versions.map((v) => ({ value: v, label: v }))} value={d.minApp ?? versions[0]} disabled={viaPhone()} onChange={(v) => void s.save({ minApp: v }, `Restock ${v} or newer from now on`)} />
             </Row>
+            {/* 0.20.1: custom tabs and every shop besides Coles, Woolworths and Aldi, for every phone at once */}
+            {d.beta !== undefined && (
+              <Switch
+                label="Beta testing features"
+                sub={
+                  d.betaInUse
+                    ? 'On, because the household uses custom tabs or shops besides Coles, Woolworths and Aldi. To turn it off, remove those on a phone first.'
+                    : 'Custom tabs and every shop besides Coles, Woolworths and Aldi, on every phone joined to this server (Restock 0.20.1 or newer). While it’s on here, phones can’t turn it off. Off: each phone chooses for itself in Settings, Advanced.'
+                }
+                on={!!d.beta}
+                disabled={viaPhone() || !!d.betaInUse}
+                onChange={(v) => void s.save({ beta: v }, v ? 'Beta testing features on for every phone' : 'Beta testing features off: each phone chooses')}
+              />
+            )}
             <div className="sv-note">
               Who's on the server, and who's an admin, is under <a href="#/phones">Phones and admins</a>.
             </div>

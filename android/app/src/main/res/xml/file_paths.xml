@@ -6,6 +6,6 @@
          photo in Restock's own Pictures folder (getExternalFilesDir(DIRECTORY_PICTURES)). -->
     <external-files-path name="my_images" path="Pictures/" />
     <!-- Sharing backups and spreadsheets (Capacitor's Share, from files written to Directory.Cache, at
-         the top of the cache folder) and a downloaded update for Android's installer (cache/updates). -->
+         the top of the cache folder). -->
     <cache-path name="my_cache_images" path="." />
 </paths>

@@ -1,4 +1,4 @@
-import { queryRows, rowsForGroups, runOps, setResetWatcher, setWriteWatcher, type RowSet } from './db';
+import { queryRows, runOps, setResetWatcher, setWriteWatcher } from './db';
 import type { SqlOp, SqlValue } from './sql/driver';
 
 // 0.9.5 (undo): one Undo for phone and web.
@@ -408,25 +408,3 @@ export function undo(id?: number): Promise<{ step: UndoStep; kept: number } | un
 /** "Undone: Milk added to your shopping list" (and what was left because it changed on another phone since). */
 export const undoneText = (r: { step: UndoStep; kept: number }) =>
   `Undone: ${r.step.label}${r.kept ? `. ${r.kept} left as ${r.kept === 1 ? 'it is' : 'they are'}: changed on another phone since` : ''}`;
-
-// ---------- before 0.9.5 ----------
-
-/**
- * Run a change and return a function that puts it back. Kept for older callers; act() is the
- * one to use (it also offers the Undo button). The rows argument isn't needed any more.
- */
-export async function undoable(change: () => Promise<void>, _rows?: RowSet[] | Promise<RowSet[]>): Promise<() => Promise<void>> {
-  let { held } = await enqueue(() => record(change));
-  return async () => {
-    if (!held) return;
-    const h = held;
-    held = undefined;
-    const { ops } = await undoOps(h);
-    if (ops.length) await runOps(ops);
-    for (const fn of h.extra) await fn();
-  };
-}
-
-export const groupRows = (ids: string[]) => rowsForGroups(ids);
-export const entryRows = (ids: string[]): RowSet[] =>
-  ids.length ? [{ table: 'list_entries', where: `id IN (${ids.map(() => '?').join(',')})`, params: ids }] : [];

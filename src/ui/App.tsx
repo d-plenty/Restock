@@ -16,11 +16,14 @@ import { wireSync } from '../lib/sync';
 import { syncBackgroundSchedule } from '../lib/check';
 import { CheckLine, trackCheck } from './refresh';
 import { wireKeyboard } from '../lib/keyboard';
-import { allCards, allCategories, allListEntries, cachedSettings, getKV, getSettings, pruneHistory, putKV, refresh, updateSettings } from '../lib/db';
+import { allCards, allCategories, allListEntries, cachedSettings, getSettings, pruneHistory, refresh, updateSettings } from '../lib/db';
 import { loadRecommendations } from '../lib/recs';
 import { nameReads } from '../lib/waiting';
 import { DamagedScreen, useDamage } from './Damaged';
-import { checkForUpdate, learnChannel, SELF_UPDATE, weeklyCheckDue } from '../lib/updates';
+import { checkOnce, learnChannel, updateCheckDue } from '../lib/updates';
+import { betaFirstLook, betaNoticeRead, betaSaid, CAME_ON_WORDS, onBetaCameOn } from '../lib/extrasState';
+import { ReadyNotice } from './ReadyNotice';
+import { clearOldTicks } from '../lib/listAutoClear';
 import { version as appVersion } from '../../package.json';
 import { setConnectionMode } from '../stores/http';
 import { applyTheme, isDark, syncInsets } from '../lib/theme';
@@ -66,7 +69,6 @@ import { addShared, nameFromLink, splitShared } from '../lib/shared';
 import { takeLensBarcode } from '../lib/lens';
 import { leavePendingCustom, pendingCustom } from './screens/CustomSections';
 import { okToLeave, unsavedWork } from './leaveGuard';
-import { rescueOldScans } from '../lib/scanQueue';
 import { scanBarcode } from '../lib/barcode';
 import { RestockNative } from '../lib/sql/native';
 import { TourHost } from './Tour';
@@ -114,7 +116,7 @@ import { padSide, usePadWide, type PadSide } from './padWide';
 import { isIos } from '../lib/platform';
 import { onUndo, undo as undoStep, undoneText } from '../lib/undo';
 import { canLeave, getSettings as shownSettings, hasUnsaved } from '../lib/settingsDraft';
-import { askChoice, askLeave } from '../lib/confirm';
+import { askLeave } from '../lib/confirm';
 
 // 0.12.0: Home, Pantry, List and More. Adding is a button on each of them (it was a fifth tab in
 // the middle, 0.10.3). Keg, Health, Baby and Pets are in More, so the bar never gets crowded.
@@ -171,30 +173,31 @@ function RestockApp() {
     };
   }, []);
 
-  // "Tell me when there's an update": when Restock opens, every 24 hours, or every 7 days if picked (0.9.3).
+  // "Tell me when there's an update" (the APK only): once a day, or a week, when Restock opens. 0.20.1: it
+  // only tells, and the notification opens Settings → About, where F-Droid, Obtainium and the APK are.
   useEffect(() => {
     if (!ready) return;
     const t = window.setTimeout(() => {
       void (async () => {
         const s = await getSettings();
-        if (!SELF_UPDATE || !weeklyCheckDue(s.updates)) return;
-        const info = await checkForUpdate(appVersion).catch(() => undefined);
-        const told = info?.newer && s.updates?.told !== info.version ? info.version : undefined;
-        await updateSettings({ updates: { notify: true, ...s.updates, lastCheck: new Date().toISOString(), ...(told ? { told } : {}) } });
-        if (!told) return;
-        const msg = `Restock ${told} is out. Tap Update now on Home, or in Settings → About and updates.`;
-        if (Capacitor.isNativePlatform())
-          await RestockNative.notify({ id: 4390, title: 'A Restock update is ready', body: msg, action: 'updates' }).catch(() => undefined);
+        if (!s.onboarded || !updateCheckDue(s.updates)) return;
+        const r = await checkOnce(s.updates, appVersion);
+        await updateSettings({ updates: r.save }, { local: true });
+        if (!r.tell) return;
+        const msg = `Restock ${r.tell} is out (you have ${appVersion}). Settings → About has the ways to get it.`;
+        if (Capacitor.isNativePlatform()) await RestockNative.notify({ id: 4390, title: 'A Restock update is out', body: msg, action: 'updates' }).catch(() => setToastMsg(msg));
         else setToastMsg(msg);
-      })();
+      })().catch(() => undefined);
     }, 4000);
     return () => window.clearTimeout(t);
   }, [ready]);
 
   useEffect(() => {
     openDatabase()
-      // 0.15.1: which version of the app this is (the Google Play and App Store ones don't update themselves).
+      // 0.15.1: which version of the app this is (what Settings, About says about where updates come from).
       .then(() => learnChannel())
+      // 0.20.1: Beta testing features: on for a phone already using custom tabs or other shops, the first time this version opens
+      .then(() => betaFirstLook().catch((e) => console.error('beta', e)))
       .then(() => {
         wireSync();
         setReady(true);
@@ -224,6 +227,8 @@ function RestockApp() {
     },
     [startToastTimer],
   );
+  // 0.20.1: Beta testing features came on by itself (the household uses them, or a restore brought some): say so.
+  useEffect(() => onBetaCameOn((why) => toast(CAME_ON_WORDS[why])), [toast]);
   // 0.9.12: a button whose work fails without saying so (an error nobody caught) says something
   // went wrong, instead of seeming to do nothing. Network hiccups that the code already expects are
   // caught where they happen; this is the safety net for the rest.
@@ -387,6 +392,8 @@ function RestockApp() {
   // 0.12.9: after an update, offer What's new once. A new install is never asked: it notes the
   // version while it's being set up.
   const [whatsNew, setWhatsNew] = useState(false);
+  // 0.20.1: what this phone has been told about Beta testing features (the one-time notice after updating)
+  const betaTold = useLive(() => (ready ? betaSaid() : Promise.resolve(undefined)), [ready]);
   const [nameLater, setNameLater] = useState(false);
   const [opening, setOpening] = useState(() => !openingPlayed());
   // 0.18.3: a browser is waiting for this admin phone's yes (ApprovalSheet.tsx loads then).
@@ -403,15 +410,6 @@ function RestockApp() {
     // only when setup finishes or the app opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onboarded, !settings]);
-
-  // 0.10.7: barcode-number lines Scan several used to put on the list go back to Scanned barcodes.
-  useEffect(() => {
-    if (!onboarded) return;
-    void rescueOldScans()
-      .then((n) => n > 0 && toast(`${n === 1 ? '1 scanned barcode' : `${n} scanned barcodes`} moved off your list. Match them from Add → Scanned barcodes.`))
-      .catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onboarded]);
 
   // Something shared to Restock from another app, or an app icon shortcut (Scan, List, Receipt).
   useEffect(() => {
@@ -449,6 +447,7 @@ function RestockApp() {
       else if (a.action === 'sync') setStack([{ name: 'settings' }, { name: 'settings', page: 'sync' }, { name: 'sync' }]);
       // 0.18.1: a change to the server's phones (lib/adminNotices.ts) opens the server's page
       else if (a.action === 'serverPhones') setStack([{ name: 'settings' }, { name: 'settings', page: 'sync' }, { name: 'restockServer' }, { name: 'serverAdmin' }, { name: 'serverAdmin', page: 'phones' }]);
+      // an update is out: Settings → About, where the ways to get it are
       else if (a.action === 'updates') setStack([{ name: 'settings' }, { name: 'settings', page: 'about' }]);
       else if (a.action === 'scan') {
         const out = await scanBarcode();
@@ -490,14 +489,7 @@ function RestockApp() {
       // 0.18.2: on iPhone and iPad (where the check runs in the app itself) a few seconds more, so
       // you can get going first.
       if (isIos()) await new Promise((r) => setTimeout(r, CHECK_AFTER_OPEN_MS));
-      let s = await getSettings();
-      // 0.11.0: once, on the update from 0.10.x: automatic checks move to Wednesday and Saturday at
-      // 4:00 am (settingsCheck.ts works it out; this saves it, so the phone's background job reads it).
-      const stored = await getKV<{ checkMoved0110?: boolean; onboarded?: boolean }>('settings');
-      if (stored && stored.checkMoved0110 !== true) {
-        s = await updateSettings({ checkMoved0110: true, checkDays: s.checkDays, checkTime: s.checkTime, sync: s.sync });
-        toast('Prices are now checked on Wednesday and Saturday at 4:00 am. Change it in Settings → Prices and deals.');
-      }
+      const s = await getSettings();
       // 0.9.6: checks run at a set time of day (default 5:00 am). If that time passed while the phone
       // was off, check now, once. A check made by hand in between never moves the schedule.
       const { due } = await syncBackgroundSchedule(s).catch((e) => {
@@ -540,39 +532,18 @@ function RestockApp() {
       .catch(() => undefined);
     // 0.9.13: feedback that couldn't go when it was sent (no connection) goes now.
     void import('../lib/feedback').then((f) => f.sendWaiting()).catch(() => undefined);
-    // 0.10.0: Shared prices is one switch, on for every phone. A phone that had sharing off stays off
-    // until it's asked, once (the privacy policy says off stays off): Keep sharing turns it on from
-    // now, nothing read while it was off goes. Closing the question asks again next time.
-    void (async () => {
-        if (await getKV<boolean>('sharedPrices010')) return;
-        const s = await getSettings();
-        if (s.sharePrices !== 'no' || !s.onboarded) {
-          // On (or still in setup, which asks itself): the one switch is simply on.
-          await putKV('sharedPrices010', true);
-          if (s.sharePrices === 'unasked') await updateSettings({ sharePrices: 'yes', marketData: { ...s.marketData, enabled: true } }, { local: true });
-          return;
-        }
-        const pick = await askChoice(
-          'Shared prices',
-          "Restock 0.10.0 joins Judge new items from day one and Send prices back into one switch, Shared prices: new items get a fair verdict from day one, and in return your phone shares the shelf prices it reads from the shops. Nothing about you goes. You had sharing off, so it's still off. Turn it on?",
-          [
-            { id: 'keep', label: 'Turn on shared prices', kind: 'primary' },
-            { id: 'off', label: 'Keep it off' },
-          ],
-        );
-        if (!pick) return;
-        await putKV('sharedPrices010', true);
-        if (pick === 'keep') {
-          const { shareFromNow } = await import('../lib/priceShare');
-          await shareFromNow();
-          await updateSettings({ sharePrices: 'yes', marketData: { ...s.marketData, enabled: true } }, { local: true });
-        }
-      })().catch(() => undefined);
+    // 0.10.0: Shared prices is one switch, on unless turned off. A phone that was never asked has it on
+    // (setup says so, and where to turn it off); one that turned it off stays off.
+    void getSettings()
+      .then((s) => (s.sharePrices === 'unasked' ? updateSettings({ sharePrices: 'yes', marketData: { ...s.marketData, enabled: true } }, { local: true }) : undefined))
+      .catch(() => undefined);
     // 0.9.14: Your data: ticks made on other phones or in Home Assistant since Restock last looked.
     // 0.18.1: these three once the screens are up (lib/screensFirst.ts).
     void afterScreens().then(() => import('../lib/spending')).then(async (f) => {
       await f.noteTicks();
       await f.maybeSendSpending(); // 0.10.0: Share my spending with the server
+      // 0.20.1: ticked lines come off the list 24 hours after they were ticked (lib/listAutoClear.ts)
+      await clearOldTicks();
     }).catch(() => undefined);
     // 0.9.14: Send prices back: what earlier searches and price checks read, if it didn't go yet.
     void afterScreens().then(() => import('../lib/priceShare')).then((f) => f.sendPricesNow()).catch(() => undefined);
@@ -591,6 +562,7 @@ function RestockApp() {
       refresh();
       void maybeCheck().catch((e) => console.error('price check failed', e));
       void maybeAutoBackup().catch((e) => console.error('auto backup failed', e));
+      void clearOldTicks().catch(() => undefined);
       phonesNow();
     });
     return () => {
@@ -860,6 +832,10 @@ function RestockApp() {
         {opening && settings && settings.look.opening !== false && <Opening holiday={holidayNow(settings)} look={isDark(settings.theme) ? 'night' : 'day'} still={lessMotion(settings.a11y.motion)} onDone={() => setOpening(false)} />}
         {/* 0.16.0: once after updating (a new install asks while setting up): what to call you */}
         {!whatsNew && !nameLater && settings?.onboarded && !settings.nameAsked && <NameSheet onClose={() => setNameLater(true)} />}
+        {/* 0.20.1: once after updating, when What's new has been read or put away: getting ready for 1.0 (ReadyNotice.tsx) */}
+        {!whatsNew && settings?.onboarded && (settings.nameAsked || nameLater) && betaTold?.notice && top?.name !== 'whatsnew' && !opening && (
+          <ReadyNotice said={betaTold} onClose={() => void betaNoticeRead().then(() => refresh())} />
+        )}
         {whatsNew && (
           <WhatsNewPrompt
             onRead={() => {

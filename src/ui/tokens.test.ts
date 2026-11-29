@@ -7,7 +7,8 @@ import { axisCents, moneyAxis } from '../server-mode/ui/dataCharts';
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const TOKENS = read('./tokens.css');
-const SHEETS = ['./styles.css', '../server-mode/desk.css', '../server-mode/server.css', '../server-mode/pwa/pwa.css'];
+// 0.20.1: the old web app's sheets (desk.css, server.css, pwa.css) went with it; the charts' sheet is the one the phone and the server's page share.
+const SHEETS = ['./styles.css', '../server-mode/dataCharts.css'];
 
 /** The custom properties each selector block sets (blocks inside @media merge with the same selector). */
 function blocks(css: string): Map<string, Record<string, string>> {

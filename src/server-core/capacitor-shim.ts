@@ -1,7 +1,7 @@
 // 0.9.5: @capacitor/core in the server's core build (vite.core.config.ts aliases it here). The shop
 // connections (src/stores/*) import it for the phone's native requests and hidden browser; on the
-// server neither exists, so it's never a native platform and any plugin call says so. Requests go
-// through src/stores/node.ts instead (http.ts setTransport).
+// server neither exists, so it's never a native platform and any plugin call says so. (0.20.1: the
+// server asks no shop any more: the web page's search went in 0.19.0, and its code with this version.)
 
 const NOT_HERE = 'Not on the Restock server (phone only).';
 

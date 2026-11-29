@@ -14,7 +14,7 @@ describe('0.12.5: Home and More', () => {
   });
   it('setup never lists Bottle shops or Chemists unless that tab is already on', () => {
     // 0.13.0: nor then: they have no tile of their own at all
-    expect(read('./screens/Setup.tsx')).toContain('TILES.filter((t) => !isTabTile(t.id))');
+    expect(read('./screens/Setup.tsx')).toContain('TILES.filter((t) => !isTabTile(t.id) && (');
   });
 });
 

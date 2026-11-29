@@ -132,11 +132,6 @@ export type { HaItem, HaApi, Transport, HaState, HaPair, Line, Store, RoundResul
 export { matchKey, parseLine, lineSummary, candidates, matchOne } from '../lib/haMatch';
 export type { NamedItem } from '../lib/haMatch';
 
-// ---------- 0.9.5: Let the web page search the shops (search.ts, src/stores/node.ts) ----------
-export { configureShopSearch, searchShops, searchPlan, searchHow, foundOf, blockedMessage, genericName, SEARCH_LIMITS } from './search';
-export type { ShopAsk, ShopAnswer, FoundProduct } from './search';
-export { SHOP_HOSTS, shopOfHost } from '../stores/node';
-
 // ---------- 0.9.5 (final review): spending counts Any size packs as the list does (shopTotals.ts) ----------
 export { packsFor } from '../lib/shopTotals';
 

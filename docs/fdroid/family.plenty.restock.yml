@@ -469,6 +469,10 @@ Builds:
   - versionName: 0.20.0
     versionCode: 119
     commit: v0.20.0
+  # 0.20.1: Restock no longer updates itself, so there's no REQUEST_INSTALL_PACKAGES to take out.
+  - versionName: 0.20.1
+    versionCode: 120
+    commit: v0.20.1
     subdir: android/app
     sudo:
       - apt-get update
@@ -476,7 +480,6 @@ Builds:
     init: cd ../.. && npm ci
     prebuild:
       - cd ../..
-      - sed -i '/REQUEST_INSTALL_PACKAGES/d' android/app/src/main/AndroidManifest.xml
       - VITE_FDROID=1 npm run build
       - npx cap sync android
     gradle:
@@ -484,5 +487,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.20.0
-CurrentVersionCode: 119
+CurrentVersion: 0.20.1
+CurrentVersionCode: 120

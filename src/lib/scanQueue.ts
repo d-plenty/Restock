@@ -88,31 +88,3 @@ export function onScanLines(fn: () => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
-
-/**
- * 0.10.7: before, Scan several put a barcode Restock didn't know on the shopping list as "Item
- * 9310205800987", where it turned up while shopping with no way to sort it out. Once, after the
- * update: those lines come off the list and wait in Scanned barcodes to be matched instead.
- */
-export async function rescueOldScans(): Promise<number> {
-  const KEY_DONE = 'restock.scanRescue0107';
-  try {
-    if (localStorage.getItem(KEY_DONE)) return 0;
-  } catch {
-    return 0;
-  }
-  const { allListEntries, deleteListEntries } = await import('./db');
-  const old = (await allListEntries()).filter((e) => !e.groupId && !e.product && !e.checked && /^Item \d{8,14}$/.test(e.text.trim()));
-  const have = new Set(scanLines().map((l) => l.code));
-  for (const e of old) {
-    const code = e.text.trim().slice(5);
-    if (!have.has(code)) addScanLine({ code, name: `Barcode ${code}`, status: 'new' });
-  }
-  if (old.length) await deleteListEntries(old.map((e) => e.id));
-  try {
-    localStorage.setItem(KEY_DONE, '1');
-  } catch {
-    // tried once this time
-  }
-  return old.length;
-}

@@ -61,12 +61,11 @@ public class RestockNativePlugin extends Plugin {
 
     // ---------- 0.15.1: which version of the app this is ----------
 
-    /** "github" (the APK: it updates itself) or "play" (Google Play updates it). See productFlavors. */
+    /** "github" (the APK: F-Droid, Obtainium or GitHub) or "play" (Google Play). See productFlavors. 0.20.1: neither updates itself. */
     @PluginMethod
     public void channel(PluginCall call) {
         JSObject ret = new JSObject();
         ret.put("channel", BuildConfig.CHANNEL);
-        ret.put("selfUpdate", BuildConfig.SELF_UPDATE);
         call.resolve(ret);
     }
 
@@ -889,267 +888,39 @@ public class RestockNativePlugin extends Plugin {
     }
 
     /**
-     * 0.7.3: updates from GitHub. Downloads an official release's APK into the app's cache and opens
-     * Android's installer, which shows its own Install screen. Only Restock's own release addresses
-     * are allowed. The first time, Android needs "Install unknown apps" allowed for Restock: this
-     * opens that page instead and resolves needsPermission.
-     *
-     * 0.9.0: the downloaded file is only handed to the installer if it's Restock, signed with the
-     * same key as the Restock on this phone, and a newer version (see notOurUpdate); otherwise it's
-     * deleted. Every address on the way is read properly (see updateAddress).
-     *
-     * 0.9.1: `sha256`, the file's SHA-256 as GitHub published it (src/lib/updates.ts), is checked
-     * against the download before anything else looks at it; a file that doesn't match is deleted.
-     * Older releases published none: they're still installed after the checks above, and the log
-     * says so. The download goes without the in-app browser's cookies (Net.anonymous).
+     * 0.20.1: Restock no longer updates itself (the old "Check for updates" went, ready for the app
+     * stores). Settings, About offers F-Droid and Obtainium instead: this hands one of their links
+     * to the app that opens it ("fdroidrepos://…", "obtainium://…"), and when that app isn't on the
+     * phone, opens `fallback` (a web page) in the browser. Only those two kinds of link and https.
      */
     @PluginMethod
-    public void installUpdate(final PluginCall call) {
-        // 0.15.1: the Google Play version is updated by Google Play only.
-        if (!BuildConfig.SELF_UPDATE) {
-            call.reject("This version of Restock is updated by Google Play.");
+    public void openApp(PluginCall call) {
+        String url = call.getString("url", "");
+        String fallback = call.getString("fallback", "");
+        boolean ours = url.startsWith("fdroidrepos://") || url.startsWith("obtainium://");
+        if (!ours || (!fallback.isEmpty() && !fallback.startsWith("https://"))) {
+            call.reject("Not a link Restock opens.");
             return;
         }
-        final String url = call.getString("url");
-        final java.net.URI release = updateAddress(url, true);
-        if (release == null) {
-            call.reject("Not a Restock release");
-            return;
-        }
-        final String sha = call.getString("sha256");
-        if (sha != null && !sha.matches("[0-9a-fA-F]{64}")) {
-            call.reject("Not a Restock release");
-            return;
-        }
-        final String want = sha == null ? null : sha.toLowerCase(Locale.ROOT);
-        final android.content.Context ctx = getContext();
-        if (!ctx.getPackageManager().canRequestPackageInstalls()) {
-            android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                android.net.Uri.parse("package:" + ctx.getPackageName()));
-            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-            ctx.startActivity(i);
-            JSObject out = new JSObject();
-            out.put("needsPermission", true);
-            call.resolve(out);
-            return;
-        }
-        webThread.execute(() -> {
-            try (Net.Scope noCookies = Net.anonymous(Net.NO_COOKIES)) {
-                java.io.File dir = new java.io.File(ctx.getCacheDir(), "updates");
-                if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("Couldn't make a folder for the download");
-                java.io.File apk = new java.io.File(dir, "restock-update.apk");
-                java.net.URI next = release;
-                java.net.HttpURLConnection c = null;
-                int code = 0;
-                // GitHub sends the download on to its file server: follow up to five hops, https only.
-                // 0.8.3: GitHub's file server sometimes answers 502-504 for a moment; wait and try
-                // again (three times) before giving up.
-                int retries = 0;
-                for (int hop = 0; hop < 5; hop++) {
-                    c = Net.open(next.toURL());
-                    c.setInstanceFollowRedirects(false);
-                    c.setConnectTimeout(20000);
-                    c.setReadTimeout(60000);
-                    c.setRequestProperty("User-Agent", "Restock");
-                    code = c.getResponseCode();
-                    if (code >= 300 && code < 400) {
-                        String loc = c.getHeaderField("Location");
-                        c.disconnect();
-                        // 0.9.0: only on to GitHub's own file servers (or the release on github.com),
-                        // read against the address it came from.
-                        java.net.URI to = null;
-                        try {
-                            if (loc != null) to = updateAddress(next.resolve(loc.trim()).toString(), false);
-                        } catch (IllegalArgumentException ignored) {
-                            // not an address at all
-                        }
-                        if (to == null) throw new java.io.IOException("GitHub sent an unexpected address");
-                        next = to;
-                        continue;
-                    }
-                    if (code >= 500 && retries < 3) {
-                        c.disconnect();
-                        retries++;
-                        hop--;
-                        next = release;
-                        Thread.sleep(2000L * retries);
-                        continue;
-                    }
-                    if (code != 200)
-                        throw new java.io.IOException("GitHub answered " + code + (code >= 500 ? " (GitHub's download server is busy; try again in a few minutes)" : ""));
-                    break;
-                }
-                // 0.9.0: still being sent on after five hops: stop, rather than read a redirect as the file.
-                if (code != 200 || c == null) throw new java.io.IOException("GitHub kept sending the download somewhere else. Try again in a few minutes.");
-                // How big GitHub says the file is, so a download cut short isn't handed to the installer.
-                long expected = c.getContentLengthLong();
-                long got = 0;
-                // 0.9.1: the file's SHA-256, worked out as it arrives.
-                java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
-                try (java.io.InputStream in = c.getInputStream(); java.io.FileOutputStream out = new java.io.FileOutputStream(apk)) {
-                    byte[] buf = new byte[64 * 1024];
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
-                        digest.update(buf, 0, n);
-                        got += n;
-                    }
-                } finally {
-                    c.disconnect();
-                }
-                if (expected > 0 && got != expected) {
-                    apk.delete();
-                    throw new java.io.IOException("The download stopped part way (" + (got / 1024) + " of " + (expected / 1024)
-                        + " KB). Check your connection and try again.");
-                }
-                // 0.9.1: exactly the file GitHub published?
-                String sha256 = hex(digest.digest());
-                if (want != null && !want.equals(sha256)) {
-                    if (!apk.delete()) apk.deleteOnExit();
-                    android.util.Log.w("Restock", "update: SHA-256 " + sha256 + " isn't the published " + want + "; deleted");
-                    throw new java.io.IOException(DOWNLOAD_MISMATCH);
-                }
-                if (want == null) android.util.Log.w("Restock", "update: GitHub published no SHA-256 for this release, so only its signature and version were checked");
-                // 0.9.0: before Android's installer sees it: is it a newer Restock, signed like this one?
-                String wrong = notOurUpdate(ctx, apk);
-                if (wrong != null) {
-                    if (!apk.delete()) apk.deleteOnExit();
-                    throw new java.io.IOException(wrong);
-                }
-                android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", apk);
-                android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW);
-                i.setDataAndType(uri, "application/vnd.android.package-archive");
-                i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                JSObject out = new JSObject();
-                out.put("started", true);
-                out.put("sha256Checked", want != null);
-                // Android 10 and later won't open the installer from the background (you switched apps
-                // while it downloaded), so then a notification opens it when you tap it instead.
-                if (android.os.Build.VERSION.SDK_INT >= 29 && !inForeground() && readyToInstall(ctx, i, url)) {
-                    out.put("notified", true);
-                } else {
-                    ctx.startActivity(i);
-                }
-                call.resolve(out);
-            } catch (Exception e) {
-                call.reject(e.getMessage() != null ? e.getMessage() : e.toString());
-            }
-        });
-    }
-
-    /** 0.9.1: what you see when the download isn't the file GitHub published (it's deleted). */
-    static final String DOWNLOAD_MISMATCH = "The download didn't match what GitHub published, so it wasn't installed. Try again later.";
-
-    /** Bytes as lowercase hex ("9f86d0…"). */
-    static String hex(byte[] b) {
-        StringBuilder s = new StringBuilder(b.length * 2);
-        for (byte x : b) s.append(Character.forDigit((x >> 4) & 0xf, 16)).append(Character.forDigit(x & 0xf, 16));
-        return s.toString();
-    }
-
-    /** 0.9.0: Restock's release file on github.com: .../d-plenty/Restock/releases/download/v0.9.1/restock.apk (or restock-0.9.1.apk). */
-    private static final java.util.regex.Pattern RELEASE_FILE =
-        java.util.regex.Pattern.compile("/d-plenty/[Rr]estock/releases/download/[^/]+/restock(-[0-9][0-9A-Za-z.-]*)?\\.apk");
-
-    /**
-     * 0.9.0: an address an update may be downloaded from, read with java.net.URI (not by how it
-     * starts), or null. The first (`release`) must be Restock's release file on github.com; GitHub
-     * then sends the download on to its file servers (objects.githubusercontent.com or
-     * release-assets.githubusercontent.com). Always https, with no "user@" part, other port, ".."
-     * or backslash.
-     */
-    static java.net.URI updateAddress(String s, boolean release) {
-        if (s == null) return null;
+        JSObject out = new JSObject();
         try {
-            java.net.URI u = new java.net.URI(s);
-            if (!"https".equalsIgnoreCase(u.getScheme()) || u.getHost() == null || u.getRawUserInfo() != null) return null;
-            if (u.getPort() != -1 && u.getPort() != 443) return null;
-            String path = u.getRawPath() == null ? "" : u.getRawPath().toLowerCase(Locale.ROOT);
-            if (path.contains("..") || path.contains("\\") || path.contains("%2e") || path.contains("%2f") || path.contains("%5c")) return null;
-            String host = u.getHost().toLowerCase(Locale.ROOT);
-            boolean releaseFile = "github.com".equals(host) && RELEASE_FILE.matcher(u.getRawPath()).matches();
-            if (release) return releaseFile ? u : null;
-            boolean fileServer = "objects.githubusercontent.com".equals(host) || "release-assets.githubusercontent.com".equals(host);
-            return releaseFile || fileServer ? u : null;
-        } catch (java.net.URISyntaxException e) {
-            return null;
-        }
-    }
-
-    /**
-     * 0.9.0: why a downloaded update mustn't be installed, or null when it's fine: it has to be
-     * Restock (this copy's package name), signed with exactly the same key as the Restock on this
-     * phone, and a newer version (a higher versionCode).
-     */
-    @SuppressWarnings("deprecation") // GET_SIGNATURES, signatures and versionCode are what Android 8 has
-    static String notOurUpdate(android.content.Context ctx, java.io.File apk) {
-        final String notOurs = "That update isn't signed by Restock, so it wasn't installed.";
-        try {
-            android.content.pm.PackageManager pm = ctx.getPackageManager();
-            // Android 9 can leave signingInfo empty for a file that isn't installed yet, so ask for
-            // the older form as well (signers() uses whichever is there).
-            int flags = android.os.Build.VERSION.SDK_INT >= 28
-                ? android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES | android.content.pm.PackageManager.GET_SIGNATURES
-                : android.content.pm.PackageManager.GET_SIGNATURES;
-            android.content.pm.PackageInfo got = pm.getPackageArchiveInfo(apk.getPath(), flags);
-            android.content.pm.PackageInfo mine = pm.getPackageInfo(ctx.getPackageName(), flags);
-            if (got == null || !ctx.getPackageName().equals(got.packageName)) return notOurs;
-            java.util.Set<String> want = signers(mine);
-            if (want.isEmpty() || !want.equals(signers(got))) return notOurs;
-            long gotVersion = android.os.Build.VERSION.SDK_INT >= 28 ? got.getLongVersionCode() : got.versionCode;
-            long myVersion = android.os.Build.VERSION.SDK_INT >= 28 ? mine.getLongVersionCode() : mine.versionCode;
-            if (gotVersion <= myVersion) return "That update isn't newer than the Restock you have, so it wasn't installed.";
-            return null;
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            out.put("opened", "app");
         } catch (Exception e) {
-            return notOurs;
+            // The app isn't installed: its web page says how to get it.
+            try {
+                if (fallback.isEmpty()) throw e;
+                Intent w = new Intent(Intent.ACTION_VIEW, Uri.parse(fallback));
+                w.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(w);
+                out.put("opened", "web");
+            } catch (Exception e2) {
+                out.put("opened", "none");
+            }
         }
-    }
-
-    /** The certificates a package is signed with now (not any it rotated away from). */
-    @SuppressWarnings("deprecation")
-    private static java.util.Set<String> signers(android.content.pm.PackageInfo p) {
-        java.util.Set<String> out = new java.util.HashSet<>();
-        android.content.pm.Signature[] s = null;
-        if (android.os.Build.VERSION.SDK_INT >= 28 && p.signingInfo != null) s = p.signingInfo.getApkContentsSigners();
-        if (s == null || s.length == 0) s = p.signatures;
-        if (s != null) for (android.content.pm.Signature x : s) if (x != null) out.add(x.toCharsString());
-        return out;
-    }
-
-    /** Is Restock on screen right now? */
-    private static boolean inForeground() {
-        android.app.ActivityManager.RunningAppProcessInfo me = new android.app.ActivityManager.RunningAppProcessInfo();
-        android.app.ActivityManager.getMyMemoryState(me);
-        return me.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
-    }
-
-    private static final String UPDATES_CHANNEL = "updates";
-    private static final int UPDATE_NOTIFICATION_ID = 4250;
-
-    /** "Restock 0.8.5 is ready to install": tapping it opens the installer. False if notifications are off. */
-    private static boolean readyToInstall(android.content.Context ctx, android.content.Intent installer, String url) {
-        if (android.os.Build.VERSION.SDK_INT >= 33
-            && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            return false;
-        }
-        android.app.NotificationManager nm = ctx.getSystemService(android.app.NotificationManager.class);
-        if (nm == null) return false;
-        nm.createNotificationChannel(new android.app.NotificationChannel(UPDATES_CHANNEL, "App updates", android.app.NotificationManager.IMPORTANCE_DEFAULT));
-        // The version from the release address: .../releases/download/v0.8.5/restock-0.8.5.apk
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("/releases/download/v?([^/]+)/").matcher(url);
-        String version = m.find() ? m.group(1) : "update";
-        android.app.PendingIntent tap = android.app.PendingIntent.getActivity(ctx, UPDATE_NOTIFICATION_ID, installer,
-            android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
-        android.app.Notification n = new android.app.Notification.Builder(ctx, UPDATES_CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_restock)
-            .setColor(0xFF00843D)
-            .setContentTitle("Restock " + version + " is ready to install")
-            .setContentText("Tap to install it.")
-            .setContentIntent(tap)
-            .setAutoCancel(true)
-            .build();
-        nm.notify(UPDATE_NOTIFICATION_ID, n);
-        return true;
+        call.resolve(out);
     }
 
     // ---------- 0.6.0: automatic backups into a folder the person picks ----------
@@ -2264,7 +2035,7 @@ public class RestockNativePlugin extends Plugin {
             if (!SyncHub.get(getContext()).batteryExempt()) {
                 // 0.15.1: the Google Play version opens Android's battery list (find Restock, choose
                 // "Don't optimise"); Play doesn't allow the direct question for an app like this one.
-                Intent i = BuildConfig.SELF_UPDATE
+                Intent i = !"play".equals(BuildConfig.CHANNEL)
                     ? new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getContext().getPackageName()))
                     : new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

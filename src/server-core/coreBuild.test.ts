@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 describe('the Restock core for the server', () => {
-  it('builds into one module with no iPhone or Capacitor plugin code in it', () => {
+  it('builds into one module with no iPhone, Capacitor plugin or shop connection code in it', () => {
     const out = mkdtempSync(join(tmpdir(), 'restock-core-'));
     try {
       const r = spawnSync('npx', ['vite', 'build', '--config', 'vite.core.config.ts', '--logLevel', 'error'], { env: { ...process.env, SERVER_CORE_OUT: out }, encoding: 'utf8' });
@@ -17,7 +17,9 @@ describe('the Restock core for the server', () => {
       expect(core.length).toBeGreaterThan(100_000);
       expect(core).not.toContain('RestockApplePlugin');
       expect(core).not.toContain('@capacitor/filesystem');
-      expect(core).toContain('Not on the Restock server (the iPhone and iPad app only).');
+      // 0.20.1: nor any of the shop connections: the server asks no shop (the web page's search went in 0.19.0)
+      expect(core).not.toContain('api.aldi.com.au');
+      expect(core).not.toContain('Not on the Restock server');
     } finally {
       rmSync(out, { recursive: true, force: true });
     }

@@ -360,8 +360,13 @@ export interface Settings {
    * this phone reads to restock-prices (priceShare.ts) and gets the shared history (market.ts).
    */
   sharePrices: 'unasked' | 'yes' | 'no';
-  /** 0.9.13: Beta and development features shown (this phone only). */
+  /**
+   * 0.9.13: Beta and development features shown (this phone only). 0.20.1: the same switch is what
+   * custom tabs and every shop besides Coles, Woolworths and Aldi are behind (lib/extras.ts).
+   */
   beta?: { enabled: boolean };
+  /** 0.20.1: the tabs and shops put away while Beta testing features is off, to come back when it's on (lib/extras.ts). This phone's own. */
+  betaKept?: import('./lib/extras').BetaKept;
   /**
    * 0.10.0: Your data with a Restock server: share this phone's spending with it and show the
    * household's figures (on unless turned off), or keep this phone's own.
@@ -396,8 +401,6 @@ export interface Settings {
   checkDays?: number[];
   /** 0.11.0: "Custom" is picked, so its days and time show even when they match a preset. */
   checkCustom?: boolean;
-  /** 0.11.0: moved to twice a week at 4:00 am once (the update from 0.10.x). */
-  checkMoved0110?: boolean;
   /** How the phone talks to the stores: direct with a hidden-browser backup, or always the browser. */
   connection: 'auto' | 'browser';
   /** Testing: ask Coles for your branch's prices and stock instead of its online store's. */
@@ -419,6 +422,14 @@ export interface Settings {
   theme: 'system' | 'light' | 'dark';
   /** Shopping list: cheapest by best value (per 100 g / litre / item) or by lowest shelf price. */
   listCompare: 'unit' | 'price';
+  /**
+   * "Tell me when there's an update" (the APK only): on unless turned off, when it last asked GitHub,
+   * the newer version it last told about, and how often (1 or 7 days; 1 if not set). 0.20.1: it only
+   * tells and points to Settings → About; Restock doesn't download or install updates any more.
+   */
+  updates?: import('./lib/updates').UpdateNotes;
+  /** 0.20.1: ticked lines clear themselves 24 hours after they were ticked (lib/listAutoClear.ts). On unless false. This phone's own. */
+  listAutoClear?: boolean;
   /** Shopping around is only recommended over one store with everything when it saves at least this much (0.9.0). */
   shopAroundMin: number;
   /** The order of an item's products (0.7.6): by shop then size, cheapest first, or A to Z. */
@@ -428,9 +439,6 @@ export interface Settings {
    * same product (1.25L bottles as well as 375mL cans), not just other packs of the same size. Off by default.
    */
   otherContainerSizes: boolean;
-  /** New versions on GitHub (0.7.3): tell me once a week, when I last looked, and the last one I was told about. */
-  /** everyDays (0.9.3): how often to check, 1 or 7 (every 24 hours if not set). */
-  updates?: { notify: boolean; lastCheck?: string; told?: string; everyDays?: number };
   /** Date of the privacy policy the person accepted. */
   privacyAccepted?: string;
   /** One-time hints already dismissed. */
@@ -553,11 +561,11 @@ export const DEFAULT_SETTINGS: Settings = {
   checkIntervalHours: 24,
   checkTime: '04:00',
   checkDays: [3, 6],
-  checkMoved0110: true,
   historyWeeks: 8,
   checkWeekday: 3,
   connection: 'auto',
   theme: 'system',
+  updates: { notify: true },
   listCompare: 'unit',
   shopAroundMin: 1,
   otherContainerSizes: false,
@@ -574,7 +582,6 @@ export const DEFAULT_SETTINGS: Settings = {
   cartPush: { experimental: false },
   widgets: { background: 'solid', colour: '#012169', transparency: 0, text: 'auto' },
   // 0.9.11: on by default, every 24 hours (no longer asked in setup).
-  updates: { notify: true },
 };
 
 export const CHECK_INTERVALS = [6, 12, 24, 48, 168];

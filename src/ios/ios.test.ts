@@ -105,11 +105,11 @@ describe('iPhone app: greyed out, with why', () => {
     expect(settings).not.toContain('Picking a time of day: not possible on iPhone');
     expect(settings).not.toContain('<IosWhy reason="background"');
   });
-  it('nothing changes off an iPhone: sync, updates and Home Assistant are where they were on Android', () => {
+  it('nothing changes off an iPhone: sync and Home Assistant are where they were on Android', () => {
     expect(read('../lib/sync.ts')).toContain('export const syncAvailable = () => (Capacitor.isNativePlatform() && (!isIos() || Object.values(IOS_SYNC).some(Boolean))) || !!demoSync();');
     expect(read('../lib/sync.ts')).toContain('(Capacitor.isNativePlatform() ? !isIos() || IOS_SYNC[way] : !!demoSync())');
-    // 0.15.1: and not in the store versions (stores.behaviour.test.tsx checks each one).
-    expect(read('../lib/updates.ts')).toContain("SELF_UPDATE = c === 'github' && !isIos() && !import.meta.env.VITE_FDROID;");
+    // 0.20.1: no version updates itself; only the APK says where updates come from (stores.behaviour.test.tsx).
+    expect(read('../lib/updates.ts')).toContain("updatesByHand = (): boolean => channel === 'github' && !isIos() && !import.meta.env.VITE_FDROID;");
   });
 });
 

@@ -9,6 +9,7 @@ import { HomeScreen } from './Home';
 import { ItemScreen } from './Item';
 import { ListScreen } from './List';
 import { MoreScreen } from './More';
+import { setBeta } from '../../lib/extrasState';
 
 beforeEach(() => freshData());
 
@@ -18,9 +19,15 @@ describe('Home and More', () => {
     await waitFor(() => expect(document.body.textContent).not.toBe(''));
     expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
   });
-  test('More offers one Create a custom tab button', async () => {
+  test('More offers one Create a custom tab button, with Beta testing features on', async () => {
+    await setBeta(true);
     await show(<MoreScreen />, 'more');
     await waitFor(() => expect(screen.getAllByRole('button', { name: /Create a custom tab/ }).length).toBe(1));
+  });
+  test('0.20.1: a new phone has no Create a custom tab (Beta testing features is off)', async () => {
+    await show(<MoreScreen />, 'more');
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'More' })).toBeTruthy());
+    expect(screen.queryByRole('button', { name: /Create a custom tab/ })).toBeNull();
   });
 });
 

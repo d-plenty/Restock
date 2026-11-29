@@ -1,6 +1,6 @@
 /* 0.9.5 (look): Restock's design tokens. The one place for colour, corner radius, text size,
    spacing and control sizes, on the phone and on the server's web page (styles.css imports this
-   first; desk.css, server.css and pwa.css only use these names).
+   first; the server page's admin.css and dataCharts.css use these names).
 
    Colour roles (base name, then the role name new code can use):
      --bg            page ground (cream in light)             --surface      cards, sheets, boxes

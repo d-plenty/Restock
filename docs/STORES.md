@@ -18,7 +18,7 @@ the end.
 
 | Version | Where it comes from | Updates | How it's built |
 | --- | --- | --- | --- |
-| **APK** (`github`) | GitHub Releases, Restock's own F-Droid repo, Obtainium | Restock checks and installs them itself (you tap Install), or F-Droid does | `npm run android:apk` → `android/app/build/outputs/apk/github/release/app-github-release.apk` |
+| **APK** (`github`) | GitHub Releases, Restock's own F-Droid repo, Obtainium | F-Droid or Obtainium, or the newer APK by hand (0.20.1: Restock no longer updates itself) | `npm run android:apk` → `android/app/build/outputs/apk/github/release/app-github-release.apk` |
 | **Google Play** (`play`) | Not published yet | Google Play | `npm run android:play` → `android/app/build/outputs/bundle/playRelease/app-play-release.aab`; unsigned on each release as `restock-<version>-play-unsigned.aab` |
 | **iPhone from a computer** (`sideload`) | GitHub Releases (`restock-<version>-unsigned.ipa`) | Install the new one from your computer | `ios.yml` |
 | **App Store and TestFlight** (`appstore`) | Not published yet | The App Store | `stores.yml`: `restock-<version>-appstore-unsigned.xcarchive.zip` on each release |
@@ -31,10 +31,12 @@ doesn't belong in that version.
 
 ### Already done (0.15.1)
 
-- **No self-updating.** The Play version has no Check for updates and no "Tell me when there's an
-  update". It also doesn't have the `REQUEST_INSTALL_PACKAGES` permission: its own manifest
-  (`android/app/src/play/AndroidManifest.xml`) removes it. Play only allows that permission for apps
-  whose main job is installing apps. The native updater refuses too, in case the web part ever asked.
+- **No self-updating.** 0.20.1: no version of Restock updates itself any more. Check for updates,
+  the native updater and the `REQUEST_INSTALL_PACKAGES` permission are gone from the app altogether.
+  The APK keeps "Tell me when there's an update", which only says a new version is out and opens
+  Settings → About; the Play and App Store versions don't have it (Play only allows that permission for apps whose main
+  job is installing apps). The Play version says Google Play keeps it up to date; the APK says
+  F-Droid, Obtainium or GitHub.
 - **No "always run in the background" question.** `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is removed
   from the Play version. Play only allows it for a few kinds of app. Instead, the background setting
   opens Android's battery list, where you find Restock and choose "Don't optimise".

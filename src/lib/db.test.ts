@@ -375,30 +375,6 @@ describe('shared price history table', () => {
   });
 });
 
-describe('targeted undo', () => {
-  it('puts a deleted item, its products, prices and list line back', async () => {
-    const { allGroups, allListEntries, addListEntry, deleteGroup, snapshot, deleteListEntries } = await import('./db');
-    const { undoable, groupRows, entryRows } = await import('./undo');
-    await loadDemo(FIXTURE);
-    const [g] = await allGroups();
-    await addListEntry({ id: 'l1', text: g.name, groupId: g.id, qty: 3, checked: false, createdAt: '' });
-    const before = await snapshot();
-    const undo = await undoable(() => deleteGroup(g.id), groupRows([g.id]));
-    expect((await allGroups()).find((x) => x.id === g.id)).toBeUndefined();
-    await undo();
-    const after = await snapshot();
-    expect(after.groups).toEqual(before.groups);
-    expect(after.products.length).toBe(before.products.length);
-    expect(after.prices.length).toBe(before.prices.length);
-    expect((await allListEntries()).find((e) => e.id === 'l1')?.groupId).toBe(g.id);
-
-    const undo2 = await undoable(() => deleteListEntries(['l1']), entryRows(['l1']));
-    expect((await allListEntries()).find((e) => e.id === 'l1')).toBeUndefined();
-    await undo2();
-    expect((await allListEntries()).find((e) => e.id === 'l1')?.qty).toBe(3);
-  });
-});
-
 describe('backup reminder', () => {
   it('nudges monthly once there are a few items', async () => {
     const { needsBackupNudge } = await import('./backup');

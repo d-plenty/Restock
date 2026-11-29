@@ -252,13 +252,13 @@ export class RestockIos extends WebPlugin {
   // ---------- the database: 0.15.1, the system's SQLite (ios/nativeDb.ts, opened by lib/boot.ts), so nothing here ----------
 
   /** 0.15.1: the App Store's version, or one installed from a computer (the RestockChannel key in Info.plist). */
-  async channel(): Promise<{ channel: AppChannel; selfUpdate: boolean }> {
+  async channel(): Promise<{ channel: AppChannel }> {
     try {
-      if (appleHere() && (await RestockApple.info()).channel === 'appstore') return { channel: 'appstore', selfUpdate: false };
+      if (appleHere() && (await RestockApple.info()).channel === 'appstore') return { channel: 'appstore' };
     } catch {
       // an older build of the native side
     }
-    return { channel: 'sideload', selfUpdate: false };
+    return { channel: 'sideload' };
   }
 
   // ---------- shops ----------

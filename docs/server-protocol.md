@@ -558,6 +558,9 @@ All within the shapes above; the server (P2) already answers them.
 
 ### v3, 0.9.5: Let the web page search the shops
 
+> **Removed.** The web page's search went in 0.19.0 with the old web app, and the code for it (`src/server-core/search.ts`,
+> `src/stores/node.ts`, `settings.webSearch`) in 0.20.1. The server contacts no shop. What follows is how it worked.
+
 The one time the server contacts a shop (Declan, 10 Nov 2026: option B). A server setting, **off by default**
 (and off on servers from before: a `state.json` without it is off), stored in `state.json` `settings.webSearch`
 (the server's own, not a household row: phones never see it). Only the admin turns it on or off.
@@ -993,3 +996,21 @@ absent). Phones on a server before 0.18.0 have no role, so they are users.
   sealed with the key it asked with; the new one reaches it in `keys/<device>.bin`.
 - From a phone, all of these must be sealed both ways (`X-Restock-Seal: rsf1`, a sealed body):
   the codes let a new phone in, so they never cross the network readable. A user phone gets 403 `admin`.
+
+## 0.20.0 and 0.20.1: what changed on the wire
+
+Nothing a server or phone from 0.14.0 on can't carry: the new things are rows and a column that older
+versions pass along without reading.
+
+- **0.20.0** `household_settings` `trip:<list>`: the household's shared shopping trip (JSON: who, which shops,
+  where they are, when it was saved). Deleted when the trip ends.
+- **0.20.0** `prices.online_price`: a price's online-only price beside its shelf price (null when there's none).
+  `GET /api/v3/data/export/prices` includes it.
+- **0.20.0** `sync_meta` `resync` on a phone (never sent): its next sync compares everything again.
+- **0.20.1** `household_settings` `beta`: `true` when the server's **Beta testing features** switch is on. Written
+  by the server (through the triggers, like `ha:phone`), read by phones on 0.20.1: each turns its own switch on
+  and can't turn it off. `false` or no row: each phone chooses.
+- **0.20.1** `GET /api/v3/settings` adds `beta` (the switch, or `betaInUse`) and `betaInUse` (the household's
+  rows hold a `tab:<section>` that's `true`, or a `shop:<chain>` with `on: true` for a shop besides `coles`,
+  `woolworths` and `aldi`). `PUT /api/v3/settings { beta: true | false }`: anything but a boolean is 400 `beta`;
+  `false` while `betaInUse` is 409 `beta-in-use`. Noted as `beta-on` / `beta-off` in the activity log.

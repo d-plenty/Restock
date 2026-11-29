@@ -5509,38 +5509,51 @@ svg.icon-info {
   text-align: left;
 }
 
-/* 0.10.12: Home's "Update available" card: the versions, and one big Update now button. */
-.card.update-banner {
-  gap: 12px;
-  border: 2px solid var(--green);
-  background: var(--green-bg);
+/* 0.20.1: Check for updates, greyed on every phone (it says why under it): the same row on Android, iPhone and iPad. */
+.row[aria-disabled='true'] .title {
+  color: var(--muted);
 }
-.update-banner-head {
+/* 0.20.1: where updates come from (F-Droid, Obtainium, GitHub): a row each, its buttons beside or under it. */
+.update-ways {
   display: flex;
+  flex-direction: column;
+}
+.update-way {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
 }
-.update-banner-head h2 {
-  margin: 0;
-  font-size: var(--fs-xl);
+.update-way .grow {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.update-banner-head p {
-  margin: 2px 0 0;
-  color: var(--ink);
+.update-way-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.update-banner-icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: var(--r-full);
-  background: var(--green-solid);
-  color: var(--on-accent);
+.update-way-btns .btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
 }
-.btn.update-banner-btn {
-  height: 56px;
-  font-size: var(--fs-lg);
+.update-way-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 14px;
+}
+.update-way-qr .sync-qr {
+  width: min(220px, 70vw);
 }
 
 /* 0.11.0: Price checks → Custom: the days of the week as chips */
@@ -8366,7 +8379,7 @@ textarea.input {
 :root[data-style='simple'] .app.pad-wide > .tabs {
   border-right: 1px solid var(--line);
 }
-:root[data-style='simple'] :is(.dot, .swatch, .info-dot, .ph-mark, .ph-radio, .pick-dot, .sync-dot, .recall-mark, .trip-tick, .shop-pick-tick, .notify-bell, .update-banner-icon, .cc-colour, .irow-i, .sync-house-ic, .chain-dot, .map-pin, .stop, .tab.centre-add .bubble),
+:root[data-style='simple'] :is(.dot, .swatch, .info-dot, .ph-mark, .ph-radio, .pick-dot, .sync-dot, .recall-mark, .trip-tick, .shop-pick-tick, .notify-bell, .cc-colour, .irow-i, .sync-house-ic, .chain-dot, .map-pin, .stop, .tab.centre-add .bubble),
 :root[data-style='simple'] input[type='checkbox'].switch,
 :root[data-style='simple'] input[type='checkbox'].switch::after {
   border-radius: var(--r-round);

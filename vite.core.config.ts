@@ -11,8 +11,8 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   // Not the app: no public/ copied, no index.html.
   publicDir: false,
-  // 0.9.5: the shop connections (src/stores/*, for "Let the web page search the shops") come in, but
-  // not Capacitor: on the server nothing is native, and requests go through src/stores/node.ts.
+  // Capacitor stays out: on the server nothing is native. (0.20.1: the shop connections, src/stores/*,
+  // no longer come in at all: the web page's search went in 0.19.0.)
   resolve: { alias: { '@capacitor/core': fileURLToPath(new URL('./src/server-core/capacitor-shim.ts', import.meta.url)) } },
   // 0.14.0: and not the iPhone and iPad app's own modules (src/ios/*): only an iPhone loads them, but
   // the bundler follows the imports and would pull in Capacitor's iOS plugins.

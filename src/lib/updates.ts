@@ -4,19 +4,24 @@ import { isNative } from '../stores/http';
 import { giveUpAfter } from './giveUp';
 
 /**
- * F-Droid installs and updates apps itself and doesn't allow apps that update themselves, so its
- * build (VITE_FDROID=1) leaves "Check for updates" out entirely.
+ * 0.20.1: Restock doesn't update itself any more. "Check for updates", the Update available card on
+ * Home and everything that downloaded and installed a release (the APK, Android's installer and its
+ * permission) went, ready for 1.0 on the App Store and Google Play, where an app may not do that.
+ * New versions come from where Restock was installed: F-Droid (Restock's own repo), Obtainium or
+ * GitHub for the APK, the stores for theirs.
+ *
+ * What's left here: which copy of Restock this is, the places to get the next one, and, for the APK
+ * only, "Tell me when there's an update": once a day (or a week) when Restock opens it asks GitHub
+ * for the newest version's number, and says so when there's a newer one. It only tells; nothing is
+ * downloaded.
  */
-// iPhone app: nor on an iPhone: Apple doesn't let an app update itself (Settings says so, greyed).
-// 0.15.1: nor the Google Play version: Google Play updates it. Which version this is, is asked of the
-// app's native side as it starts (learnChannel); until then (and in the web preview) it's guessed.
+// Which version this is, is asked of the app's native side as it starts (learnChannel); until then
+// (and in the web preview) it's guessed.
 let channel: AppChannel = import.meta.env.VITE_FDROID ? 'fdroid' : isIos() ? 'sideload' : 'github';
-export let SELF_UPDATE = channel === 'github';
 /** Where this copy of Restock came from (AppChannel). */
 export const appChannel = (): AppChannel => channel;
 export function setChannel(c: AppChannel): void {
   channel = c;
-  SELF_UPDATE = c === 'github' && !isIos() && !import.meta.env.VITE_FDROID;
 }
 /** Asks the app's native side which version it is (an older native side, or the web: kept as guessed). */
 export async function learnChannel(): Promise<void> {
@@ -29,173 +34,114 @@ export async function learnChannel(): Promise<void> {
   }
 }
 
-/** 0.15.1: Restock's own F-Droid repo (GitHub Pages), with every release. */
-export const FDROID_REPO = 'https://d-plenty.github.io/Restock/';
+/**
+ * The APK from GitHub, Obtainium or Restock's own F-Droid repo (Android, not Google Play's or the
+ * main F-Droid repository's build): the copy that used to update itself, and now says where
+ * updates come from (UpdateRows, the one-time notice).
+ */
+export const updatesByHand = (): boolean => channel === 'github' && !isIos() && !import.meta.env.VITE_FDROID;
 
+/** 0.15.1: Restock's own F-Droid repo (GitHub Pages), with every release: the page that says how to add it. */
+export const FDROID_REPO = 'https://d-plenty.github.io/Restock/';
+/** The repo itself, for a QR code F-Droid's "Add repository" scans, and the link F-Droid opens. */
+export const FDROID_REPO_ADDRESS = 'https://d-plenty.github.io/Restock/repo';
+export const FDROID_APP_LINK = 'fdroidrepos://d-plenty.github.io/Restock/repo';
+/** Obtainium opens this with Restock ready to add; its own page when it isn't on the phone. */
+export const OBTAINIUM_APP_LINK = 'obtainium://add/https://github.com/d-plenty/Restock';
+export const OBTAINIUM_PAGE = 'https://github.com/ImranR98/Obtainium#installation';
 /** Where official Restock releases are published. */
 export const RELEASES = 'https://github.com/d-plenty/Restock/releases';
+export const LATEST_RELEASE = 'https://github.com/d-plenty/Restock/releases/latest';
+
+/**
+ * Opens F-Droid or Obtainium at Restock; when that app isn't on the phone, its web page instead.
+ * Says which happened, so the screen can say "F-Droid isn't on this phone yet".
+ */
+export async function openUpdater(which: 'fdroid' | 'obtainium'): Promise<'app' | 'web' | 'none'> {
+  const [url, fallback] = which === 'fdroid' ? [FDROID_APP_LINK, FDROID_REPO] : [OBTAINIUM_APP_LINK, OBTAINIUM_PAGE];
+  if (isNative() && !isIos()) {
+    try {
+      const r = await RestockNative.openApp({ url, fallback });
+      if (r?.opened === 'app' || r?.opened === 'web') return r.opened;
+    } catch {
+      // an older native side: the web page below
+    }
+  }
+  try {
+    window.open(fallback, '_blank', 'noopener');
+    return 'web';
+  } catch {
+    return 'none';
+  }
+}
+
+// ---------- "Tell me when there's an update" (the APK only; it only tells) ----------
+
 const LATEST = 'https://api.github.com/repos/d-plenty/Restock/releases/latest';
 const DAY = 86_400_000;
-const WEEK = 7 * 86_400_000;
-
-export interface UpdateInfo {
-  /** "0.7.4" */
-  version: string;
-  newer: boolean;
-  /** The release notes, as written on GitHub. */
-  notes: string;
-  /** The APK to install (the release's restock.apk). */
-  apkUrl?: string;
-  /**
-   * 0.9.1: the APK's SHA-256 (lowercase hex) as GitHub published it, when it did: GitHub's own
-   * digest of the file, or else the one in the release notes. installUpdate checks the download
-   * against it.
-   */
-  sha256?: string;
-  pageUrl: string;
-}
-
-/** A GitHub release, as much of it as Restock reads. */
-interface GitHubRelease {
-  tag_name?: string;
-  body?: string;
-  html_url?: string;
-  assets?: { name?: string; browser_download_url?: string; digest?: string | null }[];
-}
-
-const HEX64 = /^[0-9a-f]{64}$/;
-
-/** A release asset's digest, "sha256:<64 hex>", as the hex (lowercase); anything else is undefined. */
-export function assetSha256(digest: unknown): string | undefined {
-  const m = typeof digest === 'string' ? /^sha256:([0-9a-f]{64})$/i.exec(digest.trim()) : null;
-  return m ? m[1].toLowerCase() : undefined;
-}
-
-/**
- * The SHA-256 the release notes give for this release's APK, from a line like
- * "**SHA-256** of restock-0.9.1.apk: `<64 hex>`". restock.apk and restock-<version>.apk are the
- * same file, so either name counts; another version's file, or a differently named one
- * (restock-0.9.1-debug.apk), doesn't. Undefined if there's none, or if two lines disagree.
- */
-export function notesSha256(notes: string | undefined, version: string): string | undefined {
-  const want = version.replace(/^v/i, '').toLowerCase();
-  const found = new Set<string>();
-  for (const line of String(notes ?? '').split(/\r?\n/)) {
-    if (!/sha-?256/i.test(line)) continue;
-    const file = /(?<![\w.-])restock(?:-v?(\d[\w.+-]*?))?\.apk(?![\w.-])/i.exec(line);
-    const hex = /(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/i.exec(line);
-    if (!file || !hex) continue;
-    if (file[1] !== undefined && file[1].toLowerCase() !== want) continue;
-    found.add(hex[0].toLowerCase());
-  }
-  return found.size === 1 ? [...found][0] : undefined;
-}
-
-/**
- * The SHA-256 to expect for the release's APK: GitHub's own digest of restock.apk (or of
- * restock-<version>.apk, the same file), else the release notes'. Undefined for older releases
- * that published neither.
- */
-export function expectedSha256(r: GitHubRelease, version: string): string | undefined {
-  const v = version.replace(/^v/i, '');
-  const names = ['restock.apk', `restock-${v}.apk`, `restock-v${v}.apk`];
-  for (const name of names) {
-    const hex = assetSha256(r.assets?.find((a) => a.name === name)?.digest);
-    if (hex) return hex;
-  }
-  return notesSha256(r.body, v);
-}
-
-/** 0.9.1: what the last check found for each APK address, for installUpdate. */
-const published = new Map<string, string>();
 
 /** Is version a newer than b? "0.7.10" is newer than "0.7.9". */
 export function isNewer(a: string, b: string): boolean {
-  const pa = a
-    .replace(/^v/i, '')
-    .split(/[.-]/)
-    .map((x) => parseInt(x, 10) || 0);
-  const pb = b
-    .replace(/^v/i, '')
-    .split(/[.-]/)
-    .map((x) => parseInt(x, 10) || 0);
+  const parts = (v: string) =>
+    v
+      .replace(/^v/i, '')
+      .split(/[.-]/)
+      .map((x) => parseInt(x, 10) || 0);
+  const pa = parts(a);
+  const pb = parts(b);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
     if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) > (pb[i] ?? 0);
   }
   return false;
 }
 
-/** Asks GitHub for the latest release. Only called when you tap Check, or weekly if you turned that on. */
-export async function checkForUpdate(current: string): Promise<UpdateInfo> {
-  const res = await fetch(LATEST, { headers: { Accept: 'application/vnd.github+json' }, signal: giveUpAfter(15_000) }).catch((e: unknown) => {
-    throw e instanceof DOMException && e.name === 'TimeoutError' ? new Error('GitHub didn’t answer. Try again in a little while.') : e;
-  });
-  if (!res.ok) throw new Error(res.status === 403 ? 'GitHub is busy. Try again in a little while.' : `GitHub answered ${res.status}`);
-  return readRelease((await res.json()) as GitHubRelease, current);
-}
-
-/** What GitHub's latest-release answer says (the part of checkForUpdate that doesn't need the network). */
-export function readRelease(r: GitHubRelease, current: string): UpdateInfo {
-  const version = String(r.tag_name ?? '').replace(/^v/i, '');
-  if (!version) throw new Error("Couldn't read the latest version from GitHub");
-  // 0.9.0: only the release's restock.apk, never just any APK attached to it. (The phone also checks
-  // the download is a newer Restock, signed by Restock, before installing it: installUpdate in
-  // RestockNativePlugin.java. 0.9.1: and, when GitHub published one, that its SHA-256 matches.)
-  const apk = r.assets?.find((a) => a.name === 'restock.apk');
-  const apkUrl = apk?.browser_download_url;
-  const sha256 = apkUrl ? expectedSha256(r, version) : undefined;
-  if (apkUrl && sha256) published.set(apkUrl, sha256);
-  return {
-    version,
-    newer: isNewer(version, current),
-    notes: String(r.body ?? '').trim(),
-    apkUrl,
-    sha256,
-    pageUrl: r.html_url ?? RELEASES,
-  };
+/** The newest release's version, as GitHub's answer has it ("v0.21.0" → "0.21.0"), or undefined when it isn't one. */
+export function versionOf(release: unknown): string | undefined {
+  const tag = release && typeof release === 'object' ? (release as { tag_name?: unknown }).tag_name : undefined;
+  const v = typeof tag === 'string' ? tag.trim().replace(/^v/i, '') : '';
+  return /^\d{1,4}(\.\d{1,4}){1,3}$/.test(v) ? v : undefined;
 }
 
 /**
- * Downloads the new APK and opens Android's installer, which asks you to tap Install. The first
- * time, Android asks you to let Restock install apps instead; resolves "permission" then.
- *
- * 0.9.1: the download is checked against `sha256` (by default, what the last check found for this
- * address) before anything else; a file that doesn't match is deleted and this rejects with "The
- * download didn't match what GitHub published…". With none (older releases), the phone still
- * checks it's a newer Restock signed by Restock, and notes in its log that no SHA-256 was checked.
+ * Asks GitHub for the newest release's version number. Only the request itself is sent (nothing
+ * about you or the phone), and only the number is read: no notes, no file.
  */
-export async function installUpdate(url: string, sha256 = published.get(url)): Promise<'started' | 'permission'> {
-  if (!isNative()) throw new Error('Updating works in the Android app.');
-  const hex = sha256?.trim().toLowerCase();
-  if (hex !== undefined && !HEX64.test(hex)) throw new Error("The update's SHA-256 couldn't be read, so it wasn't installed.");
-  let out: { needsPermission?: boolean };
-  try {
-    out = await RestockNative.installUpdate(hex ? { url, sha256: hex } : { url });
-  } catch (e) {
-    // 0.9.3: the release's file was replaced after Restock last checked (a fixed upload, say). Ask
-    // GitHub again once, and try with what it publishes now; a second mismatch still refuses.
-    const fresh = hex && /didn't match what GitHub published/.test(e instanceof Error ? e.message : String(e)) ? await recheck(url) : undefined;
-    if (!fresh || fresh === hex) throw e;
-    out = await RestockNative.installUpdate({ url, sha256: fresh });
-  }
-  return out.needsPermission ? 'permission' : 'started';
+export async function latestVersion(): Promise<string> {
+  const res = await fetch(LATEST, { headers: { Accept: 'application/vnd.github+json' }, signal: giveUpAfter(15_000) });
+  if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+  const v = versionOf(await res.json());
+  if (!v) throw new Error("Couldn't read the latest version from GitHub");
+  return v;
 }
 
-/** 0.9.3: what GitHub publishes now for this APK address, if the latest release still has it. */
-async function recheck(url: string): Promise<string | undefined> {
-  try {
-    const res = await fetch(LATEST, { headers: { Accept: 'application/vnd.github+json' }, signal: giveUpAfter(15_000) });
-    if (!res.ok) return undefined;
-    const info = readRelease((await res.json()) as GitHubRelease, '0');
-    return info.apkUrl === url && info.sha256 && HEX64.test(info.sha256) ? info.sha256.toLowerCase() : undefined;
-  } catch {
-    return undefined;
-  }
+export interface UpdateNotes {
+  notify: boolean;
+  lastCheck?: string;
+  told?: string;
+  everyDays?: number;
 }
 
-/** When "Tell me when there's an update" is on: due once its interval (every 24 hours by default, or every 7 days) has passed. */
-export function weeklyCheckDue(u: { notify: boolean; lastCheck?: string; everyDays?: number } | undefined, now = Date.now()): boolean {
-  // 0.9.3: every 24 hours unless the person picked every 7 days.
-  const every = u?.everyDays === 7 ? WEEK : DAY;
-  return !!u?.notify && (!u.lastCheck || now - Date.parse(u.lastCheck) >= every);
+/** Is it time to ask again? On, the APK, and a day (or the 7 days picked) since it last asked. */
+export function updateCheckDue(u: UpdateNotes | undefined, now = Date.now()): boolean {
+  if (!updatesByHand() || !u?.notify) return false;
+  const every = u.everyDays === 7 ? 7 * DAY : DAY;
+  const last = u.lastCheck ? Date.parse(u.lastCheck) : NaN;
+  return Number.isNaN(last) || now - last >= every || last > now;
+}
+
+/** The newer version the last check found, while this copy is still older than it. */
+export function updateWaiting(u: Pick<UpdateNotes, 'told'> | undefined, current: string): string | undefined {
+  const told = u?.told?.trim();
+  return told && /^\d+(\.\d+)*$/.test(told) && isNewer(told, current) ? told : undefined;
+}
+
+/**
+ * One check: what to save, and the version to tell the person about when it's newer than this copy
+ * and they haven't been told about it yet (each version is said once).
+ */
+export async function checkOnce(u: UpdateNotes | undefined, current: string, now = Date.now(), ask: () => Promise<string> = latestVersion): Promise<{ save: UpdateNotes; tell?: string }> {
+  const base: UpdateNotes = { notify: true, ...u, lastCheck: new Date(now).toISOString() };
+  const latest = await ask().catch(() => undefined);
+  if (!latest || !isNewer(latest, current)) return { save: base };
+  return { save: { ...base, told: latest }, ...(u?.told === latest ? {} : { tell: latest }) };
 }

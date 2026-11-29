@@ -17,7 +17,6 @@ import { enabledIn, SECTION_NAMES, sectionOn, type MadeSection } from '../../sho
 import { CustomStarts, madeInUse } from './CustomSections';
 import { checkAll } from '../../lib/permissions';
 import { ensureNotificationPermission } from '../../lib/notify';
-import { SELF_UPDATE } from '../../lib/updates';
 import { DEFAULT_SETTINGS } from '../../types';
 import { isNative } from '../../stores/http';
 import type { Settings } from '../../types';
@@ -35,7 +34,7 @@ import { takePendingJoin } from '../../lib/connections';
 import { lastRestoreServer } from '../../lib/backup';
 import { StoreFields } from './Stores';
 import { JoinSheet, scanJoinCode } from './Sync';
-import { NotificationSettings, PriceCheckSettings, UpdateRows } from './SettingsParts';
+import { NotificationSettings, PriceCheckSettings} from './SettingsParts';
 import { syncSummary } from './Sync';
 import { WidgetSettings } from './WidgetSettings';
 
@@ -64,8 +63,7 @@ type TileId =
   | 'alerts'
   | 'household'
   | 'sync'
-  | 'widgets'
-  | 'updates';
+  | 'widgets';
 
 interface Tile {
   id: TileId;
@@ -213,14 +211,6 @@ const ALL_TILES: Tile[] = [
       "Restock has three: this week's deals, your shopping list, and quick actions (scan, list, receipt). To add one, press and hold an empty spot on your home screen, tap Widgets, and find Restock.",
   },
   {
-    id: 'updates',
-    title: 'Updates',
-    sub: 'Hear about new versions',
-    icon: 'up',
-    heading: 'Stay up to date',
-    intro: 'New versions of Restock come from GitHub. Restock can check every 24 hours (or every 7 days, if you’d rather) and tell you when there is one.',
-  },
-  {
     id: 'a11y',
     title: 'Accessibility',
     sub: 'Text size, contrast, motion',
@@ -234,15 +224,14 @@ const ALL_TILES: Tile[] = [
  * The order setup goes through them: text size first, then your shops, how deals are judged and
  * told, keeping it safe and shared, then the add-ons.
  */
-// 0.9.11: price checks, look and colours, household name, widgets and updates aren't asked in setup
-// any more: they start on their defaults (checks once a day at 5:00 am, updates every 24 hours,
+// 0.9.11: price checks, look and colours, household name and widgets aren't asked in setup
+// any more: they start on their defaults (checks once a day at 5:00 am,
 // "Our house") and are all in Settings. The household's name is set in Sync and backups.
 // 0.9.12: what a new person cares about first: their shops, then how deals are judged and told,
 // then keeping it safe and shared, then the extras.
 const TILE_ORDER: TileId[] = ['a11y', 'pantry', 'history', 'alerts', 'accounts', 'permissions', 'backups', 'sync', 'keg', 'pharmacy', 'custom', 'receipts', 'recalls'];
 const TAB_TILES: readonly string[] = ['keg', 'pharmacy'];
 const isTabTile = (id: TileId): id is 'keg' | 'pharmacy' => TAB_TILES.includes(id);
-// The Updates tile only where Restock updates itself from GitHub (not F-Droid builds).
 /**
  * 0.10.10: the three that matter on day one: your shops (and branch), which deals tell you, and
  * what Restock may use (camera, location, alerts). Setup asks for these; the other ten are
@@ -250,7 +239,7 @@ const isTabTile = (id: TileId): id is 'keg' | 'pharmacy' => TAB_TILES.includes(i
  */
 const ESSENTIAL: readonly TileId[] = ['pantry', 'alerts', 'permissions'];
 export const isEssential = (id: TileId) => ESSENTIAL.includes(id);
-export const TILES: Tile[] = TILE_ORDER.filter((id) => SELF_UPDATE || id !== 'updates').map((id) => ALL_TILES.find((t) => t.id === id)!);
+export const TILES: Tile[] = TILE_ORDER.map((id) => ALL_TILES.find((t) => t.id === id)!);
 
 /** 0.9.3: what this phone syncs with, for the Backups tile (any of backup, phone sync or server counts). */
 type Cover = { paired?: boolean; server?: boolean; members?: unknown[] } | null | undefined;
@@ -280,7 +269,8 @@ export function tileStatus(s: Settings, id: TileId, cover?: Cover): { text: stri
 
 /** 0.12.0: Bottle shop and Chemist have a tile only once they're switched on (they're starts under "Make a custom section" before that). */
 // 0.13.0: they have no tile of their own at all: they're tabs you make, counted on the Custom tabs tile with the rest.
-export const tilesFor = (_s: Settings) => TILES.filter((t) => !isTabTile(t.id));
+// 0.20.1: Custom sections only with Beta testing features on (Settings → Advanced; lib/extras.ts).
+export const tilesFor = (s: Settings) => TILES.filter((t) => !isTabTile(t.id) && (t.id !== 'custom' || !!s.beta?.enabled));
 
 /** Tiles that still need a look: not done and not skipped. (Recall alerts are on by default, so they count as done.) */
 // Tiles still to go: not done, skipped, or already showing as set up (Keg on after a restore, say).
@@ -299,7 +289,6 @@ export async function noticeSetUpTiles(): Promise<void> {
     const differs = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
     if (s.autoBackup.enabled) found.push('backups');
     if (s.receipts.enabled) found.push('receipts');
-    if (s.updates?.notify) found.push('updates');
     if (differs(s.look, DEFAULT_SETTINGS.look) || s.theme !== DEFAULT_SETTINGS.theme) found.push('look');
     if (differs(s.a11y, DEFAULT_SETTINGS.a11y)) found.push('a11y');
     const signedIn = Object.values(s.accounts ?? {}).some((a) => a?.signedIn) || !!s.stores.coles?.branchStoreNo;
@@ -692,12 +681,6 @@ function TileBody({ id, settings }: { id: TileId; settings: Settings }): ReactNo
       return <SyncTile />;
     case 'widgets':
       return <WidgetSettings settings={settings} />;
-    case 'updates':
-      return (
-        <div className="card flush">
-          <UpdateRows settings={settings} />
-        </div>
-      );
   }
 }
 

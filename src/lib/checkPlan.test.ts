@@ -5,20 +5,21 @@ import { checkSettings } from './settingsCheck';
 const Z = 'Australia/Brisbane';
 
 describe('0.11.0: automatic price checks on set days', () => {
-  it('moves a phone from 0.10.x to Wednesday and Saturday at 4:00 am once, on or off', () => {
-    const was = checkSettings({ checkIntervalHours: 12, checkTime: '05:00', sync: { backgroundActivity: false } });
-    expect(was.checkDays).toEqual([3, 6]);
-    expect(was.checkTime).toBe('04:00');
-    expect(was.sync.backgroundActivity).toBe(true);
-    expect(was.checkMoved0110).toBe(true);
+  it('a new phone checks on Wednesday and Saturday at 4:00 am; a phone keeps what it chose', () => {
+    const fresh = checkSettings(undefined);
+    expect(fresh.checkDays).toEqual([3, 6]);
+    expect(fresh.checkTime).toBe('04:00');
+    expect(fresh.sync.backgroundActivity).toBe(true);
+    // 0.20.1: the one-time move of a phone from 0.10.x went with support for versions before 0.14.0
+    expect(checkSettings({ checkTime: '05:00', sync: { backgroundActivity: false } }).checkTime).toBe('05:00');
   });
-  it('after the move, the phone’s own choice stays', () => {
-    const s = checkSettings({ checkMoved0110: true, checkDays: [1, 5, 5, 9, 'x'], checkTime: '21:30', checkCustom: true, sync: { backgroundActivity: false } });
+  it('the phone’s own choice stays', () => {
+    const s = checkSettings({ checkDays: [1, 5, 5, 9, 'x'], checkTime: '21:30', checkCustom: true, sync: { backgroundActivity: false } });
     expect(s.checkDays).toEqual([1, 5]);
     expect(s.checkTime).toBe('21:30');
     expect(s.checkCustom).toBe(true);
     expect(s.sync.backgroundActivity).toBe(false);
-    expect(checkSettings({ checkMoved0110: true, checkDays: [] }).checkDays).toEqual([]);
+    expect(checkSettings({ checkDays: [] }).checkDays).toEqual([]);
   });
   it('names the five choices', () => {
     expect(checkChoice(presetDays('daily'), '04:00')).toBe('daily');

@@ -1,3 +1,4 @@
+import { autoClearOn } from '../../lib/listAutoClear';
 import { useResetOn } from '../useResetOn';
 import { useChunks } from '../useChunks';
 import { CheckStockButton } from '../CheckStock';
@@ -683,7 +684,6 @@ export function ListScreen() {
         <button type="button" className="btn" aria-label="Scan a barcode to add" style={{ width: 52, minWidth: 52, flexShrink: 0, padding: 0 }} onClick={scanToList}>
           <Icon name="scan" />
         </button>
-        {/* 0.9.5 (web search): on a Restock server's web page (an iPhone), its camera Scan, by the add box. */}
       </form>
       {entries.length > 0 && (
         <div className="navy-tools">
@@ -1111,6 +1111,16 @@ export function ListScreen() {
               </button>
             </div>
           </div>
+          {/* 0.20.1: ticked lines clear themselves a day after they were ticked, unless this is off */}
+          <label className="check" style={{ padding: 0 }}>
+            <input type="checkbox" className="switch" checked={autoClearOn(settings)} onChange={(e) => void updateSettings({ listAutoClear: e.target.checked ? undefined : false })} />
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+              <span className="title" style={{ fontSize: 15 }}>
+                Clear ticked items after 24 hours
+              </span>
+              <span className="small">Each ticked item comes off the list a day after it was ticked, if you haven’t pressed Clear first. In a household, any phone with this on clears them for everyone.</span>
+            </span>
+          </label>
           {/* 0.10.10: Best value or Lowest price is set in one place, Compare shops (it was here too) */}
           <button
             className="btn"

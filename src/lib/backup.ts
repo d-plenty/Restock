@@ -1,3 +1,5 @@
+import { snapshotHasExtras, withoutExtras } from './extras';
+import { betaAfterRestore } from './extrasState';
 import { sharedPrices, type SharedPrices } from './sharedPrices';
 import { RestockNative } from './sql/native';
 import { SECTIONS, shopDef, type Section } from '../shops';
@@ -122,13 +124,16 @@ export async function exportCounts() {
     prices: s.prices.length,
     receipts: receipts.length,
     photos: receipts.filter((r) => r.photo).length,
+    // 0.20.1: a custom tab, or anything from a shop besides the three: the Beta features tick shows
+    extras: snapshotHasExtras(s),
   };
 }
 
 /** The backup file's text, for the parts picked (everything by default). */
 export async function backupJson(parts: ExportParts = EVERYTHING): Promise<string> {
   const snap = await snapshot();
-  const all = parts.keepCostco ? snap : withoutCostco(snap);
+  // 0.20.1: "Beta features" unticked: no custom tabs, and no shop besides the three (lib/extras.ts).
+  const all = parts.extras === false ? withoutExtras(parts.keepCostco ? snap : withoutCostco(snap)) : parts.keepCostco ? snap : withoutCostco(snap);
   // 0.9.3: "Always use this for …" are the household's rows now (listPicks.ts); a backup still has
   // them where it always did (a restore moves them back into rows).
   const aliases = await aliasesForBackup().catch(quiet('backup'));
@@ -136,7 +141,7 @@ export async function backupJson(parts: ExportParts = EVERYTHING): Promise<strin
   // 0.13.1: the inventory is the household's rows too (inventory.ts); a backup carries it the same way.
   const inventory = parts.pantry ? await inventoryForBackup().catch(quiet('backup')) : undefined;
   all.kv = all.kv.filter((k) => k.key !== INV_BACKUP_KV);
-  const picked: ExportParts = { ...parts, sections: parts.pantry ? (parts.sections ?? SECTIONS) : [] };
+  const picked: ExportParts = { ...parts, sections: parts.pantry ? (parts.sections ?? SECTIONS).filter((x) => parts.extras !== false || x === 'pantry') : [] };
   const file: BackupFile = {
     app: 'restock',
     version: 2,
@@ -447,7 +452,11 @@ export async function restoreBackup(
 ): Promise<void> {
   // 0.9.0: `household` ("Restore for the household") adds the backup's cards rather than replacing them all (db.ts restoreParts).
   // 0.9.6 (review L5): this phone's own Costco data stays (backup files never have it).
-  const kept = withCostcoKept(summary.snapshot, costcoOf(await snapshot()));
+  // 0.20.1: "Beta features" unticked: the backup's custom tabs and other shops stay in the file (lib/extras.ts).
+  const noExtras = parts.extras === false;
+  const from = noExtras ? withoutExtras(summary.snapshot) : summary.snapshot;
+  if (noExtras) parts = { ...parts, sections: (parts.sections ?? SECTIONS).filter((x) => x === 'pantry'), ...(parts.shops ? { shopSections: (parts.shopSections ?? SECTIONS).filter((x) => x === 'pantry') } : {}) };
+  const kept = withCostcoKept(from, costcoOf(await snapshot()));
   await restoreParts(kept, opts.add ? { ...parts, settings: false, shops: false } : parts, opts.renames, { household: opts.household, add: opts.add });
   // 0.13.1: the amounts of the items that came back, and inventory on for their tabs (inventory.ts).
   // (0.14.0: not when adding alongside: this phone's own amounts stay as they are.)
@@ -458,6 +467,8 @@ export async function restoreBackup(
   if (opts.stayInSetup) await updateSettings({ privacyAccepted: opts.stayInSetup });
   // 0.18.3: Connections, when ticked: Home Assistant set up again, and the server's code kept for the next screen.
   if (parts.connections && summary.connections) connected = await restoreConnections(summary.connections).catch(() => ({}));
+  // 0.20.1: custom tabs or other shops among what came in turn Beta testing features on (lib/extrasState.ts).
+  await betaAfterRestore();
 }
 let connected: { server?: 'join' | 'ask' } = {};
 /** 0.18.3: what the last restore did about the Restock server (once). */
@@ -524,4 +535,5 @@ export async function importBackup(text: string, opts: { stayInSetup?: string } 
   await restoreCardPhotos(file.cardPhotos, t);
   // A restored phone is set up, even if the backup was made part-way through setup.
   if (!opts.stayInSetup && !(await getSettings()).onboarded) await updateSettings({ onboarded: true });
+  await betaAfterRestore();
 }

@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Release candidate 0.20.0" src="https://img.shields.io/badge/status-release%20candidate%200.20.0-ffcd00">
+  <img alt="Release candidate 0.20.1" src="https://img.shields.io/badge/status-release%20candidate%200.20.1-ffcd00">
   <img alt="Android 8.0 or newer" src="https://img.shields.io/badge/Android-8.0%2B-00843d">
   <img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-012169">
   <img alt="No account, no ads, no tracking" src="https://img.shields.io/badge/no%20account%20·%20no%20ads%20·%20no%20tracking-grey">
@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="#get-it">Get it</a> ·
-  <a href="#new-in-0200">New in 0.20.0</a> ·
+  <a href="#new-in-0201">New in 0.20.1</a> ·
   <a href="#accessibility">Accessibility</a> ·
   <a href="#your-own-restock-server">Restock server</a> ·
   <a href="#iphone-and-ipad">On iPhone</a> ·
@@ -75,7 +75,7 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 
 ## Highlights
 
-- **Your shops, your items.** Coles, Woolworths and Aldi, plus Costco (marked Beta), bottle shops (Bottle shop tab, 18+) and chemists (Chemist tab, both marked Beta) if you want them, and any other shop's website.
+- **Your shops, your items.** Coles, Woolworths and Aldi. With **Beta testing features** turned on (Settings → Advanced; 0.20.1), also Costco, bottle shops (Bottle shop tab, 18+), chemists (Chemist tab), custom tabs of your own and any other shop's website: they aren't ready for 1.0 yet.
 - **Four shopping lists.** Groceries, Keg, Health and **General**. General is a list only, for things that aren't in your pantry: Home Assistant puts anything there that matches nothing you track, or you add to it yourself.
 - **Scan to add.** An open-source barcode scanner built in, with Open Food Facts lookup. A shop that lists that barcode has it ticked; at the others you tick what you buy.
 - **Undo.** After most changes (Add to list, a tick, a delete, an edit, "Add all to my list"), a small **Undo** shows for a few seconds. One tap puts it all back, however many things changed.
@@ -95,11 +95,11 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 <details>
 <summary><strong>Every feature, in detail</strong></summary>
 
-- **Three tabs, kept apart**: **Pantry** for supermarkets, **Keg** for bottle shops and **Health** for chemists. Keg and Health only appear if you switch them on, and are marked **Beta**: they work the same way as Groceries, they just haven't been tested as thoroughly yet. Each tab has its own items, categories, list and shops, and a search only goes to that tab's shops. Keg asks once that you're 18 or over.
+- **Three tabs, kept apart**: **Pantry** for supermarkets, **Keg** for bottle shops and **Health** for chemists. Keg and Health are tabs you make (More → Create a custom tab), once **Beta testing features** is on in Settings → Advanced, and are marked **Beta**: they work the same way as Groceries, they just haven't been tested as thoroughly yet. Each tab has its own items, categories, list and shops, and a search only goes to that tab's shops. Keg asks once that you're 18 or over.
 - **General list**: a fourth shopping list, with no pantry of its own. A Home Assistant add that matches nothing in your Pantry, Keg or Health goes there. You can add to it yourself too. Adding by hand to Groceries, Keg or Health works as before, even for words that match nothing (like "chips", to buy whatever's on special). Nothing else moves to General by itself. It's shared with the groceries.
 - **Bottle shops**: Dan Murphy's, BWS, Liquorland, Liquorland Warehouse, Liquorland Cellars, The Bottle-O, Cellarbrations, Thirsty Camel and Porters Liquor. Beers say whether they're a single, a 6 pack or a case.
 - **Chemists**: Chemist Warehouse, My Chemist (with Chemist Warehouse's prices), Amcal, Discount Drug Stores, Guardian / PharmaSave, Priceline Pharmacy, Soul Pattinson, TerryWhite Chemmart, Blooms The Chemist, Good Price Pharmacy, Direct Chemist Outlet, Star Discount Chemist, Capital Chemist, National Pharmacies and Chempro.
-- **Costco** (off until you pick it with your supermarkets): everything Costco sells online, next to Woolworths, Coles and Aldi, shared with your household and server like any shop. Sign in to Costco in the app for member prices (optional). Restock only checks Costco when you search, one page at a time, like you browsing its website. Costco's website terms don't allow automated collection, so it's your choice to switch it on. Prices are Costco's online prices, which include delivery, so the warehouse can differ. If Costco changes or blocks its website, its prices stop until that's sorted. The shelf price in the warehouse can be typed in by hand.
+- **Costco** (a beta feature; off until you pick it with your supermarkets): everything Costco sells online, next to Woolworths, Coles and Aldi, shared with your household and server like any shop. Sign in to Costco in the app for member prices (optional). Restock only checks Costco when you search, one page at a time, like you browsing its website. Costco's website terms don't allow automated collection, so it's your choice to switch it on. Prices are Costco's online prices, which include delivery, so the warehouse can differ. If Costco changes or blocks its website, its prices stop until that's sorted. The shelf price in the warehouse can be typed in by hand.
 - **Any other shop**: add its website and Restock finds its search page and reads the products and prices, with Save and test to check it works.
 - **Pantry**: each item has My picks (what you buy at each shop, which can differ shop to shop) and Would also take (others you'd buy when they're cheaper, for Swap & save), on This size or Any size, and shops marked Not at this shop. Listed by shop then size, cheapest first, or A to Z. Swipe to add to your list or delete.
 - **Add**: from Home's search box, a tab's **Add to pantry**, or the barcode button beside either. It searches the shops of the tab you're on. Tick what you buy at each shop, then **Review and add**.
@@ -133,7 +133,7 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 - **Spreadsheets**: export your pantry, shopping list and price history as CSV files for Excel, Google Sheets, LibreOffice or Numbers.
 - **Look and colours**: Light, Dark or System, with true black for OLED screens; the default theme or Simple; an accent colour, a theme colour and an app icon colour, from 13 plain colours or Restock's own colour wheel; and Animations (the opening and the holidays).
 - **Accessibility**: the first step of setup and its own page in Settings: text size, bold text, high contrast, easier reading spacing, bigger buttons, no swiping, less motion and more. See [Accessibility](#accessibility).
-- **Updates**: Settings → About → Check for updates, or turn on **Tell me when there's an update** to check every 24 hours (or every 7 days) when you open Restock. Or install through [Restock's own F-Droid repo](https://d-plenty.github.io/Restock/) or Obtainium and let them handle updates.
+- **Updates**: from 0.20.1 Restock doesn't update itself (the app stores don't allow it, and it's getting ready for them). It still tells you when a new version is out (**Tell me when there's an update**, which you can turn off). Add [Restock's own F-Droid repo](https://d-plenty.github.io/Restock/) or use Obtainium and they keep it up to date; Settings → About has a button for each, or download the newest APK yourself.
 - **Shared prices**: one switch, on unless you turn it off (Settings → Privacy and sharing, or setup). Your phone downloads 8 weeks, 6 months or 12 months of shared history for your shops from [restock-prices](https://github.com/d-plenty/restock-prices) (Restock's own collection of Coles, Woolworths and Aldi prices, from its collector and from phones), weekly or every day, so new items get a fair verdict from day one. In return it shares the shelf prices it reads from those shops (shop, product, size, barcode, the price and the day). Prices you type in yourself never go, nothing about you is ever included, and the data is free on GitHub and will never be sold. See [Shared prices](#shared-prices).
 - **Your data**: Settings → Your data shows what you spent (from what you tick off), where, what specials saved, and any item's price over time, on the phone alone or, with **Share my spending with the server** (on unless you turn it off), your household's figures from your Restock server.
 - **Feedback**: Settings → Send feedback sends a message (with screenshots and diagnostics if you like) straight to the people who make Restock. No GitHub account needed.
@@ -143,6 +143,17 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 ## iPhone and iPad
 
 Restock runs on iPhone and iPad (one app for both), with the same screens as Android. It is not on the App Store or TestFlight yet, so for now it's installed from a computer, and with a free Apple Account it has to be installed again every 7 days (your data stays). It syncs with a Restock server, with an Android phone over your Wi-Fi, and with other iPhones and iPads through a shared iCloud Drive folder or a Nextcloud or WebDAV folder. Prices are checked in the background too: a little at a time, and a longer check from your set time while the iPhone is charging and on Wi-Fi (iOS picks the exact moment). One thing isn't possible because of Apple's restrictions: the app updating itself. Still to come there: the App Store, and home screen widgets. **[How to install it, the warnings, and what's different](docs/IPHONE.md).** The file is `restock-<version>-unsigned.ipa` on the [releases page](https://github.com/d-plenty/Restock/releases).
+
+## New in 0.20.1
+
+Getting ready for 1.0, the official version for the App Store and Google Play: Restock no longer updates itself, everything that isn't ready for 1.0 moves behind one switch, and ticked items clear themselves.
+
+- **Restock no longer updates itself (Android).** An app in a store can't install its own updates, so Check for updates, Home's Update available card and everything that downloaded and installed a release are gone, with the permission to install apps. **Tell me when there's an update** stays (on unless you turn it off): Restock still notifies you when a new version is out, and the notification opens Settings → About. **Settings → About** now has the ways to stay up to date: **F-Droid** (a button that opens it at Restock's repository, and a QR code to scan), **Obtainium**, and the newest APK from GitHub. After updating, a notice says so once, with the same buttons. iPhone and iPad are as they were.
+- **Beta testing features** (Settings → Advanced), one switch. The official version has the Pantry and three shops: Coles, Woolworths and Aldi. **Custom tabs** (bottle shop, chemist, baby, pets and your own) and **every other shop** (Costco, IGA, shops you add) aren't ready for it yet, so they're behind the switch, with the testing tools that were already there. If you use any of them, it's turned on for you when you update and nothing you have changes; the notice tells you which way it went. On a new phone it starts off. Turning it off puts your tabs and shops away without deleting anything.
+- **The same switch on a Restock server**, for the whole household (the server's web page, or Server admin on an admin phone). While the server has it on, or the household uses a custom tab or another shop, phones can't turn it off, because those are shared.
+- **Export, import and Send to another phone** have a **Beta features** tick of their own. Left out, only the Pantry and the three supermarkets go; brought in, the switch turns on where they land.
+- **Ticked items clear themselves.** A ticked line comes off the shopping list 24 hours after it was ticked, if nobody pressed Clear first. On to start with; the switch is in the list's View options.
+- **Tidied.** The last of the old web app's styles and the server's shop search (both gone since 0.19.0) are out of the code, with a few one-time steps that only ran when updating from versions before 0.14.0. The privacy policy says what's true now: the server never contacts the shops, its web page keeps nothing of your household in the browser, and Restock asks GitHub only for the newest version's number.
 
 ## New in 0.20.0
 
@@ -441,7 +452,7 @@ Restock is meant for everyone. Accessibility is the first step of setup (there's
 - No Google Play services, Firebase or ML Kit, so it runs on de-Googled phones (GrapheneOS, CalyxOS, /e/OS).
 - Every permission is optional and explained, and asked for only when a feature needs it.
 - The app talks directly to the shops and a few open services (Open Food Facts, OpenStreetMap, the official recall lists, and GitHub for updates and the shared price history), and to your own Home Assistant and Restock server if you connect them. **Nothing about you goes to the people who make Restock.** They get feedback only if you send it, and, with Shared prices on (the default), the shelf prices your phone reads from Coles, Woolworths and Aldi, which are published for everyone. Turn it off in Settings → Privacy and sharing.
-- **Your server only contacts the shops if you turn on Let the web page search the shops**, and then only when someone presses Search on its web page. Nothing runs in the background, and no shop sign-ins are kept.
+- **Your server never contacts the shops.** Only your phones do.
 - **Erase everything** (at the bottom of Settings) deletes your data, signs you out of the shops inside Restock and clears what the app saved, files it shared included. Backups can be locked with a password.
 
 Read the full **[privacy policy](PRIVACY.md)** and the **[fine print](DISCLAIMER.md)**.
@@ -450,7 +461,7 @@ Read the full **[privacy policy](PRIVACY.md)** and the **[fine print](DISCLAIMER
 
 Android 8.0 or newer, including de-Googled phones. Pick one:
 
-- **Download the APK:** **[restock.apk](https://github.com/d-plenty/Restock/releases/latest/download/restock.apk)** is always the newest version, or pick one from **[Releases](../../releases)**. Open it on your phone and allow the install. Restock can then update itself: **Settings → About and updates → Check for updates** (or turn on *Tell me when there's an update*).
+- **Download the APK:** **[restock.apk](https://github.com/d-plenty/Restock/releases/latest/download/restock.apk)** is always the newest version, or pick one from **[Releases](../../releases)**. Open it on your phone and allow the install. To update, install the newer APK over the top; nothing is lost. From 0.20.1 Restock doesn't update itself, so F-Droid or Obtainium (next) are the easy way to stay up to date.
 - **F-Droid (Restock's own repo):** open **[d-plenty.github.io/Restock](https://d-plenty.github.io/Restock/)** on your phone and tap *Add to F-Droid*, or scan its QR code in F-Droid → Settings → Repositories. Then install Restock from F-Droid and it keeps it up to date. Works with F-Droid, Droid-ify and Neo Store. Restock isn't in the main F-Droid repository yet.
 - **Obtainium:** tap the Obtainium badge at the top on your phone, or add `https://github.com/d-plenty/Restock` in [Obtainium](https://github.com/ImranR98/Obtainium).
 - **iPhone and iPad:** the app is installed from a computer for now. See [iPhone and iPad](#iphone-and-ipad). 
@@ -465,7 +476,7 @@ All three Android ways are the same APK, signed with the same key, so you can sw
 
 ### Updating
 
-- **Android:** install the new version over the one you have, from any version. Nothing is lost.
+- **Android:** F-Droid or Obtainium does it for you once set up (Settings → About has a button for each). By hand: install the new version over the one you have, from any version. Nothing is lost. Restock tells you when there's a new version but no longer installs it (0.20.1).
 - **iPhone and iPad:** install the new `.ipa` over the top, from a computer. Your data stays.
 - **On a Restock server:** update the server too. Phones and servers from 0.14.0 on work together; a phone on something older is asked to update first, and keeps everything it has.
 

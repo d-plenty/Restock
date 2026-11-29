@@ -36,8 +36,6 @@ The Bottle shop tab is for adults 18 and over. Restock only compares prices; ple
 
 Restock only checks the items you track, one at a time with pauses in between, like a person browsing. Please use it for your own household shopping. A shop may change its website or block requests at any time, and some features may stop working until the app is updated.
 
-If you turn on "Let the web page search the shops" on your own Restock server, it searches only when someone presses Search on its web page, one search at a time, and never in the background. A shop may block searches from a server; then search on a phone.
-
 Costco is off until you pick it with your shops. Restock only checks it when you search, one page at a time, like you browsing its website. Costco's website terms don't allow automated collection, so it's your choice to switch it on. Prices are Costco's online prices, which include delivery, so the warehouse can differ. If Costco changes or blocks its website, its prices stop until that's sorted; that's on Costco's side.
 
 ## Data and battery

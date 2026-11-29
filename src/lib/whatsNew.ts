@@ -11,15 +11,15 @@ export interface VersionNotes {
 
 export const WHATS_NEW: VersionNotes[] = [
   {
-    version: '0.20.0',
-    about: 'Shelf prices not online-only specials, one price check for the whole household, a shopping trip everyone can see, Resync, and a repair for a damaged database.',
+    version: '0.20.1',
+    about: 'Getting ready for 1.0: Restock no longer updates itself, custom tabs and the other shops move behind Beta testing features, and ticked items clear themselves after a day.',
     changes: [
-      'A special that’s only for ordering online no longer counts: Restock goes by the shelf price at Woolworths and Coles. Each has a switch (in the shop’s settings, off unless you turn it on) to show online-only specials, always marked “Online only”.',
-      'One price check for the household: a phone syncs first and skips what another phone has already checked today, so an iPhone opened at lunchtime doesn’t check 400 products again.',
-      'A shopping trip shows on the household’s other phones: who is shopping and where. If the shopper’s phone is put away mid-shop, whoever opens the list next can resume it or start fresh.',
-      'Resync (Settings → Sync): change what this phone shares and compare everything again. Starting to share something never mixes the two copies: you keep the household’s or yours. Stopping asks whether to delete it from this phone.',
-      'Loyalty cards are shared in a household unless you say no. Gift cards still never leave the phone.',
-      'A damaged database is noticed (it left an iPhone on “Loading…” for good) and can be repaired in one press; Erase everything works on one too.',
+      'Android: Restock no longer installs its own updates, ready for the app stores, where an app can’t. It still tells you when a new version is out (you can turn that off), and the notification opens Settings → About, which has the ways to get it: F-Droid (a button, and a QR code for its repository), Obtainium and the APK from GitHub.',
+      'Custom tabs (bottle shop, chemist, baby, pets and your own) and every shop besides Coles, Woolworths and Aldi are now beta features, behind one switch: Settings → Advanced → Beta testing features. It’s turned on for you if you already use any of them, so nothing you have changes; on a new phone it starts off.',
+      'A Restock server has the same switch for the whole household (its web page, or Server admin on an admin phone). While the server or your household uses beta features, a phone can’t turn them off.',
+      'Export, import and Send to another phone have a Beta features tick of their own: leave it out and only the Pantry and the three supermarkets go.',
+      'Ticked items come off the shopping list by themselves 24 hours after you tick them, if you haven’t pressed Clear. The switch is in the list’s View options.',
+      'Tidying: the last of the old web app and the server’s shop search are gone, and so are steps that only mattered when updating from versions before 0.14.0.',
     ],
   },
 ];

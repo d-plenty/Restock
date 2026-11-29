@@ -1,12 +1,11 @@
 // 0.15.0: Settings' larger parts (moved out of Settings.tsx): connections, price checks,
-// notifications, and app updates.
+// notifications, and where app updates come from.
 import { syncInfo } from '../../lib/sync';
 import { phoneNoticesOn } from '../../lib/adminNotices';
 import { myRole } from '../../lib/serverPhones';
 import { isIos } from '../../lib/platform';
 import { useEffect, useState, type ReactNode } from 'react';
 import { version } from '../../../package.json';
-import { getSettings as savedSettings, updateSettings as saveNow } from '../../lib/db';
 import { afterSave, updateSettings } from '../../lib/settingsDraft';
 import { syncBackgroundSchedule } from '../../lib/check';
 import { CHECK_TIME_0110, checkChoice, type CheckChoice, dayWords, isCheckTime, presetDays, timeWords } from '../../lib/checkSchedule';
@@ -16,9 +15,8 @@ import { chainName, WEEKDAYS, type Settings } from '../../types';
 import { ChainDot, Icon, Sheet, timeAgo, More } from '../components';
 import { UnblockButton } from '../Unblock';
 import { getHealth, testConnections, type ConnectionTest, type StoreChain } from '../../lib/health';
-import { useNav } from '../nav';
-import { checkForUpdate, FDROID_REPO, installUpdate, RELEASES, SELF_UPDATE, type UpdateInfo } from '../../lib/updates';
-import { webLink } from '../../lib/site';
+import { appChannel, updatesByHand, updateWaiting } from '../../lib/updates';
+import { UpdateWays, WHY_NO_UPDATER } from '../UpdateWays';
 import { GROUP_LABEL, shopGroups } from './Settings';
 
 export function ConnectionsSheet({ settings, onClose }: { settings: Settings; onClose: () => void }) {
@@ -360,108 +358,61 @@ export function Fold({ title, sub, children }: { title: string; sub?: string; ch
 }
 
 /**
- * Updates from GitHub (0.7.3): check now, install a newer release (Android shows its own Install
- * screen), and an optional weekly check when Restock opens. Nothing is sent but the request itself.
+ * 0.20.1: Settings, About: Restock doesn't update itself any more (lib/updates.ts). Check for
+ * updates stays as a greyed row that says why, with the ways to get the next version under it.
  */
 export function UpdateRows({ settings }: { settings: Settings }) {
   // iPhone app: on an iPhone the section stays, greyed, and says why (Apple doesn't let an app update itself).
   if (isIos())
     return (
-      <div className="card" aria-disabled="true">
-        <span className="title">Updates</span>
-        <span className="small">
-          Restock {version}. Updating from inside the app: not possible on iPhone due to Apple's restrictions. New versions come from where you
-          installed Restock.
+      <div className="row" aria-disabled="true">
+        <span className="grow">
+          <span className="title">Check for updates</span>
+          <span className="small">
+            You have {version}. Updating from inside the app: not possible on iPhone due to Apple's restrictions. New versions come from where you
+            installed Restock.
+          </span>
         </span>
       </div>
     );
-  if (!SELF_UPDATE) return null;
-  return <UpdateRowsOn settings={settings} />;
-}
-
-function UpdateRowsOn({ settings }: { settings: Settings }) {
-  const nav = useNav();
-  const [busy, setBusy] = useState<'check' | 'install'>();
-  const [found, setFound] = useState<UpdateInfo>();
-  const [error, setError] = useState<string>();
-  const [notes, setNotes] = useState(false);
-  const u = settings.updates;
-  const check = async () => {
-    setBusy('check');
-    setError(undefined);
-    try {
-      const info = await checkForUpdate(version);
-      setFound(info);
-      // 0.9.5 (save): when it last looked isn't a setting: kept at once.
-      const was = (await savedSettings()).updates;
-      // 0.10.12: and the newer version it found, so Home's Update available card shows it.
-      await saveNow({ updates: { notify: !!was?.notify, ...was, lastCheck: new Date().toISOString(), ...(info.newer ? { told: info.version } : {}) } });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(undefined);
-    }
-  };
-  const install = async () => {
-    if (!found?.apkUrl) return;
-    setBusy('install');
-    setError(undefined);
-    try {
-      const r = await installUpdate(found.apkUrl);
-      if (r === 'permission') nav.toast('Allow Restock to install apps, then come back and tap Update again.');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(undefined);
-    }
-  };
-  return (
-    <>
-      <div className="row" style={{ flexWrap: 'wrap', gap: 10 }}>
-        <span className="grow" style={{ minWidth: 180 }}>
-          <span className="title">Check for updates</span>
+  if (!updatesByHand())
+    return (
+      <div className="row">
+        <span className="grow">
+          <span className="title">Updates</span>
           <span className="small">
-            {found
-              ? found.newer
-                ? `Restock ${found.version} is ready. You have ${version}.`
-                : `You have the latest version (${version}).`
-              : `You have ${version}. New versions come from GitHub.`}
+            Restock {version}. {appChannel() === 'play' ? 'Google Play' : appChannel() === 'fdroid' ? 'F-Droid' : 'Where you installed Restock'} keeps it up to date.
           </span>
         </span>
-        {found?.newer && found.apkUrl ? (
-          <button className="btn primary small" disabled={!!busy} onClick={() => void install()}>
-            {busy === 'install' ? 'Downloading…' : 'Update'}
-          </button>
-        ) : (
-          <button className="btn small" disabled={!!busy} onClick={() => void check()}>
-            {busy === 'check' ? 'Checking…' : 'Check'}
-          </button>
-        )}
       </div>
-      {found?.newer && (
-        <div style={{ padding: '0 14px 12px', display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-          {found.notes && (
-            <button className="linkish small" style={{ padding: 0 }} onClick={() => setNotes(true)}>
-              What's new in {found.version}
-            </button>
-          )}
-          <a className="small" href={webLink(found.pageUrl) ?? RELEASES} target="_blank" rel="noreferrer">
-            Open the release on GitHub
-          </a>
-        </div>
+    );
+  const u = settings.updates;
+  const waiting = updateWaiting(u, version);
+  return (
+    <>
+      <div className="row" aria-disabled="true">
+        <span className="grow">
+          <span className="title">Check for updates</span>
+          <span className="small">
+            You have {version}. {WHY_NO_UPDATER} New versions come one of these ways:
+          </span>
+        </span>
+      </div>
+      {waiting && (
+        <p className="banner green small" role="status" style={{ margin: '0 14px 12px' }}>
+          <strong>Restock {waiting} is out.</strong> Get it one of these ways.
+        </p>
       )}
-      {error && (
-        <div className="banner amber" style={{ margin: '0 14px 12px', fontSize: 13 }}>
-          {error} You can also download it from <a href={RELEASES}>GitHub Releases</a>.
-        </div>
-      )}
-      <label className="check">
+      <UpdateWays />
+      <label className="check" style={{ borderTop: '1px solid var(--line)' }}>
         <input type="checkbox" className="switch" checked={!!u?.notify} onChange={(e) => void updateSettings({ updates: { ...u, notify: e.target.checked } })} />
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
           <span className="title" style={{ fontSize: 15 }}>
             Tell me when there's an update
           </span>
-          <span className="small">When you open Restock, it asks GitHub if there's a newer version, at most this often.</span>
+          <span className="small">
+            When you open Restock it asks GitHub for the newest version number, at most this often, and sends a notification that brings you here. Nothing is downloaded or installed.
+          </span>
         </span>
       </label>
       {u?.notify && (
@@ -482,19 +433,6 @@ function UpdateRowsOn({ settings }: { settings: Settings }) {
             <option value={7}>Every 7 days</option>
           </select>
         </label>
-      )}
-      {/* 0.15.1: the other way to keep it up to date, said where updates are. */}
-      <p className="small" style={{ margin: '4px 16px 12px' }}>
-        Or let F-Droid keep Restock up to date:{' '}
-        <a href={FDROID_REPO} target="_blank" rel="noreferrer">
-          add Restock's own F-Droid repo
-        </a>
-        .
-      </p>
-      {notes && found && (
-        <Sheet title={`What's new in ${found.version}`} onClose={() => setNotes(false)}>
-          <div className="small release-notes">{found.notes}</div>
-        </Sheet>
       )}
     </>
   );

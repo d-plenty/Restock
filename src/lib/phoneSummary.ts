@@ -48,7 +48,7 @@ export interface PhoneSummary {
   receipts?: boolean;
   /** Shared price history (the download) on. */
   sharedPrices?: boolean;
-  /** Update checks: on, every 1 or 7 days. */
+  /** Update checks ("Tell me when there's an update"): on, every 1 or 7 days. */
   updates?: { on?: boolean; everyDays?: 1 | 7 };
 }
 

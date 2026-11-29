@@ -47,6 +47,8 @@ import { tilesFor, tileStatus } from './Setup';
 import { startTour } from '../Tour';
 import { type StoreChain } from '../../lib/health';
 import { useNav } from '../nav';
+import { betaOn, LOCKED_WORDS, usesExtras } from '../../lib/extras';
+import { betaLock, setBeta } from '../../lib/extrasState';
 import { activeSections, MAX_CUSTOM, SECTION_NAMES, searchChainsIn, type Section, withCustom } from '../../shops';
 import { customsInUse, madeInUse, NewCustomSheet } from './CustomSections';
 import { shopSummary } from './Stores';
@@ -377,7 +379,8 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
             {/* 0.10.7: each custom section (Baby and Pets are custom sections now), then making another */}
             {/* 0.13.0: Bottle shop and Chemist are two of them, under whatever they're called now */}
             {madeInUse(settings).map((c) => row(SECTION_NAMES[c], shopSummary(settings, c), () => nav.push({ name: 'stores', section: c }), ['tag', 'amber']))}
-            {(customsInUse(settings).length < MAX_CUSTOM || !settings.sections.keg || !settings.sections.pharmacy) &&
+            {/* 0.20.1: only with Beta testing features on (Settings → Advanced) */}
+            {betaOn(settings) && (customsInUse(settings).length < MAX_CUSTOM || !settings.sections.keg || !settings.sections.pharmacy) &&
               row('Create a custom tab', 'Chemist, bottle shop, baby, pets, automotive, tools, office or your own · Beta', () => setNewCustom(true), ['plus', 'purple'])}
           </div>
           {newCustom && <NewCustomSheet onClose={() => setNewCustom(false)} />}
@@ -406,7 +409,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
             </Fragment>
           ))}
           <div className="card flush" data-search-hide="1">
-            {row(SETTINGS_PAGES.advanced.title, settings.beta?.enabled ? 'Testing features on · diagnostics, price helper phone · erase everything' : 'Testing features and diagnostics · erase everything', () =>
+            {row(SETTINGS_PAGES.advanced.title, betaOn(settings) ? 'Beta testing features on · custom tabs, other shops, diagnostics · erase everything' : 'Beta testing features (custom tabs, other shops) · erase everything', () =>
               open('advanced'), TILES_OF.advanced,
             )}
           </div>
@@ -747,7 +750,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
           </Fold>
         </>
       )}
-      {(page === 'advanced' || (all && settings.beta?.enabled)) && (
+      {(page === 'advanced' || (all && betaOn(settings))) && (
         <BetaGate settings={settings} searching={all}>
           <div className="eyebrow" id="s-diag">
             Diagnostics
@@ -905,33 +908,76 @@ function PrivacySharing({ settings }: { settings: Settings }) {
 }
 
 /**
- * Settings → Advanced (0.9.13's Beta and development). A note, and Turn this on (this phone only);
- * then diagnostics, shop connections and the price helper phone. Erase everything is under it,
- * outside the switch, so it's always there.
+ * Settings → Advanced: Beta testing features, one switch (this phone's own; lib/extras.ts). 0.20.1:
+ * it's what custom tabs and every shop besides Coles, Woolworths and Aldi are behind, with the
+ * diagnostics, shop connections and price helper phone it always had. Off on a new phone. Turning
+ * it off puts the tabs and shops away (nothing is deleted); it can't be turned off while the
+ * household or its server needs it on, and says why. Erase everything is under it, outside the
+ * switch, so it's always there.
  */
 function BetaGate({ settings, searching, children }: { settings: Settings; searching: boolean; children: ReactNode }) {
-  const on = !!settings.beta?.enabled;
-  const set = (enabled: boolean) => void updateSettings({ beta: { enabled } }, { local: true });
+  const nav = useNav();
+  const on = betaOn(settings);
+  const lock = useLive(betaLock, [on]);
+  const [why, setWhy] = useState<string>();
+  const set = async (enabled: boolean) => {
+    setWhy(undefined);
+    if (!enabled) {
+      if (lock) return setWhy(LOCKED_WORDS[lock]);
+      if (
+        usesExtras(settings) &&
+        !(await confirmAction('Turn beta features off?', {
+          detail: 'Your custom tabs and the shops besides Coles, Woolworths and Aldi are put away, with everything in them. Nothing is deleted: turn this back on and they come back.',
+          action: 'Turn off',
+          danger: false,
+        }))
+      )
+        return;
+    }
+    const r = await setBeta(enabled);
+    if (!r.ok) return setWhy(LOCKED_WORDS[r.locked]);
+    nav.toast(enabled ? 'Beta features are on. Create a custom tab from More; the other shops are in Settings, Your shops.' : 'Beta features are off. Nothing was deleted.');
+  };
   if (searching) return <>{on ? children : null}</>;
   return (
     <>
-      <div className="card">
-        <p className="small" style={{ margin: 0 }}>Testing features and repair tools. You don't need them to use Restock.{' '}<More title="Advanced tools"><p>Testing features and tools for fixing problems. They may not always work right, and some are for people comfortable with the technical
-          side: diagnostics, shop connections and the price helper phone. You don't need any of them to use Restock. Turn them off again any time.</p></More></p>
-        {!on && (
-          <button className="btn primary" style={{ marginTop: 12 }} onClick={() => set(true)}>
-            Turn on testing features
-          </button>
+      <div className="card flush">
+        <label className="check">
+          <input type="checkbox" className="switch" checked={on} aria-describedby="beta-about" onChange={(e) => void set(e.target.checked)} />
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <span className="title">Beta testing features</span>
+            <span className="small" id="beta-about">
+              {on ? 'On' : 'Off'}. Custom tabs and every shop besides Coles, Woolworths and Aldi, with the testing and repair tools.{' '}
+              <More title="Beta testing features">
+                <p>
+                  Restock is getting ready for 1.0, the official version. That version has the Pantry and three shops: Coles, Woolworths and Aldi. Everything else is still being tested, so it&rsquo;s behind this switch:
+                </p>
+                <p>
+                  <strong>Custom tabs</strong> (More, Create a custom tab): bottle shop, chemist, baby, pets, automotive, tools, office or your own.
+                </p>
+                <p>
+                  <strong>Every other shop</strong>: Costco, IGA, the bottle shops and chemists, the shops under each custom tab, and shops you add yourself.
+                </p>
+                <p>
+                  <strong>Testing and repair tools</strong>: diagnostics, shop connections and the price helper phone, below.
+                </p>
+                <p>
+                  They may not always work right. A search may find nothing, miss products or show an old price, so check the price at the shop before you rely on it.
+                </p>
+                <p>
+                  Off on a new phone. Turning it off puts your custom tabs and other shops away with everything in them, and turning it on again brings them back; nothing is deleted. It stays on while your household or your Restock server uses it, because those tabs and shops are shared.
+                </p>
+              </More>
+            </span>
+          </span>
+        </label>
+        {(why || (on && lock)) && (
+          <p className="small" role={why ? 'alert' : undefined} style={{ margin: '0 14px 12px' }}>
+            {why ?? LOCKED_WORDS[lock!]}
+          </p>
         )}
       </div>
-      {on && (
-        <>
-          {children}
-          <button className="btn ghost" style={{ alignSelf: 'center' }} onClick={() => set(false)}>
-            Turn testing features off
-          </button>
-        </>
-      )}
+      {on && children}
     </>
   );
 }

@@ -74,8 +74,7 @@ export function PickItemSheet({
   const [always, setAlways] = useState(true);
   const [busy, setBusy] = useState(false);
   /** The words searched at the shops, while that search is showing. */
-  // In the app (online) it searches straight away; on the web page once it knows the household's
-  // web search is on (web.PickButton's `auto`).
+  // In the app (online) it searches straight away.
   const [shopsFor, setShopsFor] = useState<string | undefined>(() =>
     toPantry && isNative() && (typeof navigator === 'undefined' || navigator.onLine !== false) ? word : undefined,
   );

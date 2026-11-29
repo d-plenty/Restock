@@ -270,8 +270,6 @@ export interface HouseSettings {
   name?: string;
   /** 3, 6, 9, 12, or null for Until I delete. */
   keepMonths?: number | null;
-  /** 0.9.5 (web search): "Let the web page search the shops" (off unless turned on). */
-  webSearch?: boolean;
   // 0.18.3: the rest of Server settings (GET answers all of them; PUT takes any of the changeable ones).
   home?: string | null;
   away?: string | null;
@@ -295,6 +293,14 @@ export interface HouseSettings {
   recoverySaved?: boolean;
   /** Sign in by scanning with a phone (on unless turned off). */
   qrSignIn?: boolean;
+  /**
+   * 0.20.1: Beta testing features for the household (custom tabs, and every shop besides Coles,
+   * Woolworths and Aldi): on, every phone joined to the server has them on and can't turn them off.
+   * `betaInUse`: the household uses one, so it's on and can't be turned off here. Servers before
+   * 0.20.1 answer neither.
+   */
+  beta?: boolean;
+  betaInUse?: boolean;
 }
 
 export interface Updates {

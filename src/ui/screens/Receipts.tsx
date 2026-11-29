@@ -14,7 +14,8 @@ import * as draft from '../../lib/settingsDraft';
 import { blackAndWhite, findPaper, fullQuad, greyscale, rotate, shrink, warp, type Img, type Quad } from '../../lib/scan';
 import { money } from '../../lib/units';
 import { useLive, useSettings } from '../../lib/useLive';
-import { activeSections, chainName, SECTION_NAMES, SHOPS, type Section, type StoreChain } from '../../shops';
+import { activeSections, chainName, extrasAreShown, SECTION_NAMES, SHOPS, type Section, type StoreChain } from '../../shops';
+import { isCoreShop } from '../../lib/extras';
 import type { Receipt, Settings } from '../../types';
 import { ChainDot, Icon, LoadingBar, TopBar, ScreenWaiting } from '../components';
 import { useNav } from '../nav';
@@ -804,7 +805,8 @@ export function ReceiptScreen({ id }: { id?: string }) {
             onChange={(e) => set({ chain: (e.target.value || undefined) as StoreChain | undefined })}
           >
             <option value="">Another shop</option>
-            {SHOPS.map((s) => (
+            {/* 0.20.1: with Beta testing features off, the three supermarkets (and the one this receipt already has) */}
+            {SHOPS.filter((s) => extrasAreShown() || isCoreShop(s.id) || s.id === fields.chain).map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>

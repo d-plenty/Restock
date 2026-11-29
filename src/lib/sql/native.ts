@@ -8,7 +8,7 @@ interface RestockNativePlugin {
   sqlRun(opts: { sql: string; values: SqlValue[] }): Promise<RunResult>;
   sqlBatch(opts: { ops: { sql: string; values: SqlValue[] }[] }): Promise<void>;
   /** 0.15.1: which version of the app this is (Android: productFlavors; iPhone: the RestockChannel key in Info.plist). */
-  channel(): Promise<{ channel: AppChannel; selfUpdate: boolean }>;
+  channel(): Promise<{ channel: AppChannel }>;
   /**
    * Turn the background price check on or off (Android WorkManager). 0.9.6: it runs at the set time
    * of day from the phone's settings (checkTime, checkIntervalHours, checkWeekday), so this only
@@ -116,15 +116,8 @@ interface RestockNativePlugin {
   showKeyboard(): Promise<void>;
   /** Show a notification right away (recalls found by "Check now", the weekly summary). */
   notify(opts: { id: number; title: string; body: string; action?: string }): Promise<void>;
-  /**
-   * 0.7.3: download an official release APK and open Android's installer. 0.9.1: `sha256` (lowercase
-   * hex, as GitHub published it) is checked against the download first; without it, only the
-   * signature and version are (sha256Checked false).
-   */
-  installUpdate(opts: {
-    url: string;
-    sha256?: string;
-  }): Promise<{ started?: boolean; needsPermission?: boolean; notified?: boolean; sha256Checked?: boolean }>;
+  /** 0.20.1: open F-Droid or Obtainium at Restock ("fdroidrepos://…", "obtainium://…"); `fallback` (https) when that app isn't on the phone. */
+  openApp(opts: { url: string; fallback?: string }): Promise<{ opened: 'app' | 'web' | 'none' }>;
   /** Pick a folder for automatic backups (Android's folder picker). Rejects if cancelled. */
   pickFolder(): Promise<{ uri: string; name: string }>;
   /** 0.9.11: Documents/Restock backups, made by Restock itself (Android 10+). */

@@ -6,6 +6,18 @@ import type { VersionNotes } from './whatsNew';
 
 export const EARLIER: VersionNotes[] = [
   {
+    version: '0.20.0',
+    about: 'Shelf prices not online-only specials, one price check for the whole household, a shopping trip everyone can see, Resync, and a repair for a damaged database.',
+    changes: [
+      'A special that’s only for ordering online no longer counts: Restock goes by the shelf price at Woolworths and Coles. Each has a switch (in the shop’s settings, off unless you turn it on) to show online-only specials, always marked “Online only”.',
+      'One price check for the household: a phone syncs first and skips what another phone has already checked today, so an iPhone opened at lunchtime doesn’t check 400 products again.',
+      'A shopping trip shows on the household’s other phones: who is shopping and where. If the shopper’s phone is put away mid-shop, whoever opens the list next can resume it or start fresh.',
+      'Resync (Settings → Sync): change what this phone shares and compare everything again. Starting to share something never mixes the two copies: you keep the household’s or yours. Stopping asks whether to delete it from this phone.',
+      'Loyalty cards are shared in a household unless you say no. Gift cards still never leave the phone.',
+      'A damaged database is noticed (it left an iPhone on “Loading…” for good) and can be repaired in one press; Erase everything works on one too.',
+    ],
+  },
+  {
     version: '0.19.0',
     about: 'A screen that stays on “Loading…” now says why and keeps trying, Restock opens quicker, and the code for versions before 0.14.0 is gone.',
     changes: [

@@ -250,6 +250,31 @@ function BasicsPage() {
         <>
           <NameCard s={s} save={save} />
           <Addresses s={s} save={save} />
+          {/* 0.20.1: Beta testing features for every phone joined to the server (a server before 0.20.1 has no such switch) */}
+          {s.beta !== undefined && (
+            <div className="card flush">
+              <div className="row" style={{ flexWrap: 'wrap' }}>
+                <span className="grow" style={{ minWidth: 160 }}>
+                  <span className="title" style={{ fontSize: 15 }}>
+                    Beta testing features
+                  </span>
+                  <span className="small">
+                    {s.betaInUse
+                      ? 'On, because the household uses custom tabs or shops besides Coles, Woolworths and Aldi. To turn it off, remove those first.'
+                      : 'Custom tabs and every shop besides Coles, Woolworths and Aldi, on every phone joined to this server. While it’s on here, phones can’t turn it off.'}
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  className="switch"
+                  aria-label="Beta testing features for every phone"
+                  checked={!!s.beta}
+                  disabled={!!s.betaInUse}
+                  onChange={(e) => void save({ beta: e.target.checked }, e.target.checked ? 'On for every phone' : 'Off: each phone chooses')}
+                />
+              </div>
+            </div>
+          )}
         </>
       )}
       {ha.data && (

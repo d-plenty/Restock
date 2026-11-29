@@ -1,3 +1,4 @@
+import { snapshotHasExtras } from '../../lib/extras';
 import { useEffect, useRef, useState } from 'react';
 import { decodePhoto, scanBarcode } from '../../lib/barcode';
 import { canSendDirect, deviceLan, fetchData, isSendCode } from '../../lib/handover';
@@ -197,6 +198,7 @@ export function RestoreSheet({
           receipts: c.receipts,
           photos: c.photos,
           shopTabs: add ? [] : c.shopTabs,
+          hasExtras: snapshotHasExtras(summary.snapshot),
         }}
         parts={{ ...parts, prices: true }}
         restoring

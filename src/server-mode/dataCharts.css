@@ -1,5 +1,5 @@
-/* 0.9.5: the Data tab's charts and cards (ui/DeskData.tsx, DeskDataCharts.tsx). 0.9.14: moved out of
-   desk.css so the phone's Settings → Your data (ui/screens/YourData.tsx) draws them the same way.
+/* 0.9.5: the Data tab's charts and cards (ui/DeskData.tsx, DeskDataCharts.tsx). 0.9.14: a sheet of
+   their own, so the phone's Settings → Your data (ui/screens/YourData.tsx) draws them the same way.
    Every rule is .dd-, so nothing else on a page is touched. */
 .dd-numbers .dk-linkish {
   border: 0;

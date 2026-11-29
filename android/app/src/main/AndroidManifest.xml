@@ -344,8 +344,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- 0.7.3: "Check for updates" hands a new Restock release to Android's installer (you tap Install). -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- 0.8.0: phone-to-phone sync on the same Wi-Fi. Finding the other phones (network discovery,
          like Apple's Bonjour), staying ready to sync while closed, and after a restart. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

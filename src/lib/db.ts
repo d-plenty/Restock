@@ -17,11 +17,12 @@ import { waitingFor } from './waiting';
 import { noteDbFailure } from './damaged';
 import { noteQuiet } from './quietErrors';
 import { listLineWithoutCostco } from './costcoLocal';
-import { applyCustomSections, asListSection, isCustomSection, DEFAULT_SECTION_CATEGORIES, SECTIONS, costcoStateOf, setCostcoState, setCustomShops, setShopTabs, shareTab, shopDef, isGoneShop, withoutGone, type ListSection, type Section } from '../shops';
+import { applyCustomSections, setExtrasShown, asListSection, isCustomSection, DEFAULT_SECTION_CATEGORIES, SECTIONS, costcoStateOf, setCostcoState, setCustomShops, setShopTabs, shareTab, shopDef, isGoneShop, withoutGone, type ListSection, type Section } from '../shops';
 import type { SqlDriver, SqlOp, SqlValue } from './sql/driver';
 import { GIFT_CARDS_TABLE, migrate, SEEN_INDEX, SEEN_TABLE, SPEND_TABLE } from './sql/schema';
 import { cleanGiftCard } from './giftCards';
 import { toPicks } from './picks';
+import { betaOn, usesExtras } from './extras';
 import { checkSettings } from './settingsCheck';
 import { siteImage } from './site';
 import { isPhotoPath } from './receiptPaths';
@@ -469,12 +470,24 @@ export function mergeSettings(stored: Partial<Settings> | undefined, opts: { str
   return s.enabledChains.some(isGoneShop) ? { ...s, enabledChains: withoutGone(s.enabledChains) } : s;
 }
 
+/**
+ * 0.20.1: settings that hold a beta feature (a custom tab on, a shop besides Coles, Woolworths and
+ * Aldi) have Beta testing features on (lib/extras.ts): they got here from a restore or from the
+ * household (sync writes its rows straight into the settings), and nothing is ever hidden behind a
+ * switch that's off. The pickers are told which shops to offer.
+ */
+function withBeta(s: Settings): Settings {
+  const out = !betaOn(s) && usesExtras(s) ? { ...s, beta: { enabled: true } } : s;
+  setExtrasShown(betaOn(out));
+  return out;
+}
+
 /** The settings as last read or saved, for wording that can't wait for the database (stock: "online" or "at Coles Kirwan"). */
 let lastSettings: Settings | undefined;
 export const cachedSettings = () => lastSettings;
 
 export async function getSettings(): Promise<Settings> {
-  const s = mergeSettings(await getKV<Partial<Settings>>('settings'));
+  const s = withBeta(mergeSettings(await getKV<Partial<Settings>>('settings')));
   setCustomShops(s.customShops);
   setShopTabs(s.shopTabs);
   setCostcoState(costcoStateOf(s));
@@ -493,7 +506,7 @@ export async function getSettings(): Promise<Settings> {
  */
 export async function updateSettings(patch: Partial<Settings>, opts: { local?: boolean } = {}): Promise<Settings> {
   const before = await getSettings();
-  const next = mergeSettings({ ...before, ...patch });
+  const next = withBeta(mergeSettings({ ...before, ...patch }));
   setCustomShops(next.customShops);
   setShopTabs(next.shopTabs);
   setCostcoState(costcoStateOf(next));
@@ -580,6 +593,7 @@ export async function resetSettings(): Promise<Settings> {
     // The saved settings can't even be read: start from the defaults.
   }
   const next = checkSettings(kept);
+  setExtrasShown(false);
   setCustomShops(next.customShops);
   setShopTabs(next.shopTabs);
   setCostcoState(costcoStateOf(next));
@@ -1067,31 +1081,6 @@ export async function deleteCategory(id: string): Promise<void> {
   ]);
 }
 
-// ---------- undo ----------
-
-/** A set of rows to remember before a change: `SELECT * FROM table WHERE where`. */
-export interface RowSet {
-  table: 'items' | 'products' | 'prices' | 'list_entries' | 'cards' | 'categories' | 'gift_cards';
-  where: string;
-  params: SqlValue[];
-}
-
-/** The rows deleting these pantry items touches: the items, their products, prices and list lines. */
-export async function rowsForGroups(ids: string[]): Promise<RowSet[]> {
-  if (!ids.length) return [];
-  const groups = (await Promise.all(ids.map(getGroup))).filter((g): g is Group => !!g);
-  const productIds = [...new Set(groups.flatMap(groupProductIds))];
-  const sets: RowSet[] = [
-    { table: 'items', where: `id IN (${placeholders(ids.length)})`, params: ids },
-    { table: 'list_entries', where: `item_id IN (${placeholders(ids.length)})`, params: ids },
-  ];
-  if (productIds.length) {
-    sets.push({ table: 'products', where: `id IN (${placeholders(productIds.length)})`, params: productIds });
-    sets.push({ table: 'prices', where: `product_id IN (${placeholders(productIds.length)})`, params: productIds });
-  }
-  return sets;
-}
-
 // ---------- history ----------
 
 /**
@@ -1294,6 +1283,11 @@ export interface RestoreParts {
   shopSections?: Section[];
   /** 0.18.3: Connections (Restock server, Home Assistant), from a file that has them (backup.ts). */
   connections?: boolean;
+  /**
+   * 0.20.1: false leaves the beta features out (lib/extras.ts withoutExtras): no custom tabs, and no
+   * shop besides Coles, Woolworths and Aldi. Not set: everything picked goes, as before.
+   */
+  extras?: boolean;
 }
 
 /** Settings that are about your shops. */

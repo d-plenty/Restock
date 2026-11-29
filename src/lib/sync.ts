@@ -3,6 +3,7 @@ import { afterScreens } from './screensFirst';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { cachedSettings, getSettings, reapplyHouseholdSettings } from './db';
+import { keepBetaRight } from './extrasState';
 import { changed, onChange } from './live';
 import { RestockNative, type SyncInfo, type SyncNowResult } from './sql/native';
 import { quiet } from './quietErrors';
@@ -175,7 +176,8 @@ async function usesServer(): Promise<boolean> {
 export function wireSync(): void {
   if (wired || !syncAvailable() || !Capacitor.isNativePlatform()) return;
   wired = true;
-  void reapplyHouseholdSettings().catch(quiet('sync'));
+  // 0.20.1: and Beta testing features on when the household's server has them on (lib/extrasState.ts)
+  void reapplyHouseholdSettings().catch(quiet('sync')).then(() => keepBetaRight());
   // 0.13.2: an iPhone or iPad has no background sync, so it syncs as soon as Restock opens.
   // 0.18.1: once the screens are up (lib/screensFirst.ts).
   if (isIos())
@@ -189,6 +191,7 @@ export function wireSync(): void {
     const before = cachedSettings()?.recalls.enabled;
     changed();
     setTimeout(() => (applying = false), 0);
+    void keepBetaRight();
     // 0.9.3: the household turned recall alerts on or off: schedule (or stop) the daily check here.
     void getSettings()
       .then((s) => (before !== undefined && s.recalls.enabled !== before ? RestockNative.scheduleRecalls({ enabled: s.recalls.enabled }) : undefined))
