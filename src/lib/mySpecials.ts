@@ -40,6 +40,8 @@ export interface Special {
   deal: DealWord;
   /** yours: the shop calls it a special, but Restock doesn't count it as one (fake, or wait for a better one). */
   doubt?: boolean;
+  /** 0.20.0: the price is the shop's online-only special (lib/onlineOnly.ts). Always shown marked. */
+  onlineOnly?: boolean;
 }
 
 /** The Pantry's own words for a judged sale (ui/simple.tsx recNote says the same). */
@@ -66,6 +68,7 @@ const fromDeal = (d: CatalogueDeal): Special | undefined => {
     groupName: d.rec.group.name,
     note: o.multi ? `${o.multi.n} for $${o.multi.total.toFixed(2)}` : undefined,
     deal: dealWord(o.verdict?.kind ?? 'good', o.multi),
+    ...(o.onlineOnly ? { onlineOnly: true } : {}),
   };
 };
 

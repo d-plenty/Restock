@@ -21,6 +21,7 @@ import { useNav } from '../nav';
 import { NoneFound } from '../simple';
 import { cleanSearch } from '../../lib/searchText';
 import { catalogueShops, httpsLink } from './Catalogues';
+import { OnlineOnlyMark } from '../tagInfo';
 
 // 0.12.2: one shop's catalogue, opened from its square button on Home or from More → Your shops.
 // 0.12.3: My catalogue is merged into it, and it shows only your own things on special there: the
@@ -101,6 +102,8 @@ export function ShopCatalogueScreen({ chain }: { chain: StoreChain }) {
   );
   const all = useMemo(() => (base ? ownSpecials(base.deals, base.lines ? list : [], base.seen, base.entries, base.doubts) : []), [base, list]);
   const real = realCount(all);
+  // 0.20.0: how many of them are online only (only ever any with the shop's switch on).
+  const onlineCount = all.filter((x) => x.onlineOnly && !x.doubt).length;
   const items = useMemo(() => filterSpecials(all, typed, sort), [all, typed, sort]);
   const saving = all.reduce((t, s) => t + s.saving, 0);
 
@@ -162,7 +165,7 @@ export function ShopCatalogueScreen({ chain }: { chain: StoreChain }) {
       <div className="banner green shopcat-banner">
         <span className="shopcat-kicker">{name} this week</span>
         <span className="big num" role="status">
-          {real ? `${real} of yours on special` : busy ? 'Looking…' : 'None this week'}
+          {real ? `${real} of yours on special${onlineCount ? `, ${onlineCount} online only` : ''}` : busy ? 'Looking…' : 'None this week'}
         </span>
         {saving > 0.004 && <span className="shopcat-note num">Save about {money(saving)}</span>}
       </div>
@@ -226,6 +229,11 @@ export function ShopCatalogueScreen({ chain }: { chain: StoreChain }) {
                   <span className="cat-tile-photo">
                     <Thumb src={s.imageUrl} />
                     <span className={`cat-tile-badge ${badge.tone}`}>{badge.text}</span>
+                    {s.onlineOnly && (
+                      <span className="cat-tile-online">
+                        <OnlineOnlyMark />
+                      </span>
+                    )}
                   </span>
                   <span className="cat-tile-name">{s.name}</span>
                 </button>

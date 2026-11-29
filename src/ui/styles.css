@@ -367,6 +367,18 @@ p {
   background: var(--blue-bg);
   color: var(--blue);
 }
+/* 0.20.0: an online-only special (never colour alone: the globe and the words say it) */
+.tag.online {
+  background: var(--blue-bg);
+  color: var(--blue);
+  gap: 4px;
+  border: 1px solid currentColor;
+}
+.cat-tile-online {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+}
 .tag.small {
   background: var(--small-bg);
   color: var(--green-ink);
@@ -7139,6 +7151,14 @@ a.btn {
 }
 .trip-pair {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+/* 0.20.0: who in the household is shopping, above Resume and Start fresh */
+.trip-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  text-align: center;
 }
 
 /* 0.12.10: a matching pantry item in a narrow sheet: its two lines shorten with … instead of spilling */

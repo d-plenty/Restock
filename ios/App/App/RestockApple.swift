@@ -317,6 +317,9 @@ public class RestockApplePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
         CAPPluginMethod(name: "sqlBatch", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sqlKeepCopy", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sqlClose", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sqlRemove", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sqlSwap", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sqlCheck", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "iconGet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "iconSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "netInfo", returnType: CAPPluginReturnPromise),
@@ -331,7 +334,7 @@ public class RestockApplePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
     @objc func info(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             call.resolve([
-                "version": 5,
+                "version": 6,
                 // 0.15.1: "appstore" in the App Store build (ios.yml sets it); otherwise installed from a computer.
                 "channel": (Bundle.main.object(forInfoDictionaryKey: "RestockChannel") as? String) ?? "sideload",
                 "pad": UIDevice.current.userInterfaceIdiom == .pad,

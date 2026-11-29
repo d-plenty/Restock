@@ -434,6 +434,8 @@ export interface Option {
   locked: boolean;
   unitPrice?: number; // effective, per base unit
   normalUnitPrice?: number; // typical, per base unit
+  /** 0.20.0: this price is the shop's online-only special (lib/onlineOnly.ts: its switch is on). Always shown marked. */
+  onlineOnly?: boolean;
 }
 
 /**
@@ -570,6 +572,7 @@ export function recommend(
       locked,
       unitPrice: price !== undefined ? unitPrice(price, qty, unit) : undefined,
       normalUnitPrice: stats.typical !== undefined ? unitPrice(stats.typical, qty, unit) : undefined,
+      ...(readingsByProduct.get(id)?.at(-1)?.onlineOnly ? { onlineOnly: true } : {}),
     });
   }
 

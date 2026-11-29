@@ -521,7 +521,10 @@ export class SyncCore {
     const receipts = (yield* this.shareReceipts());
     const rwas = (yield* this.meta('receipts_eff'));
     const receiptsOn = receipts && rwas !== '1';
-    const again = (before !== null && ![...now].every((t) => before.has(t))) || receiptsOn;
+    // 0.20.0: Resync (lib/resync.ts) asks for it outright: sync_meta 'resync', taken down once done.
+    const asked = (yield* this.meta('resync')) === '1';
+    const again = (before !== null && ![...now].every((t) => before.has(t))) || receiptsOn || asked;
+    if (asked) (yield* run("DELETE FROM sync_meta WHERE key = 'resync'"));
     if (again) {
       (yield* txn((function* (this: SyncCore) {
         (yield* run('UPDATE sync_peers SET got = 0'));

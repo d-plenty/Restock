@@ -6,6 +6,18 @@ import type { VersionNotes } from './whatsNew';
 
 export const EARLIER: VersionNotes[] = [
   {
+    version: '0.19.0',
+    about: 'A screen that stays on “Loading…” now says why and keeps trying, Restock opens quicker, and the code for versions before 0.14.0 is gone.',
+    changes: [
+      'A screen still loading after a few seconds says what it’s waiting for and what went wrong, with Copy for a report and Try again.',
+      'A read that never gets an answer is tried again by itself (it used to wait for good), and on iPhone and iPad it’s also asked a second way.',
+      'Opening Restock asks its database for less: the same question asked by several screens at once is answered once.',
+      'Checks with GitHub and barcode look-ups give up after a few seconds instead of waiting. Closing the share menu is no longer noted as a problem.',
+      'Code for Restock and Restock servers before 0.14.0 is gone, which makes the app and the server smaller.',
+      'The server’s web page: Test both on Addresses now asks the server, so it’s right for an address the page isn’t open on.',
+    ],
+  },
+  {
     version: '0.18.4',
     about: 'Restock on iPhone opens properly on a Restock server, each phone keeps its backup on the server, and a tidier Server admin.',
     changes: [

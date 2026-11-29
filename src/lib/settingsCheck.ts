@@ -3,6 +3,7 @@ import { CUSTOM_SECTIONS, MADE_SECTIONS, SECTIONS, checkCustomDef, isLocalOnlySh
 import { isCheckTime } from './checkSchedule';
 import { ICON_COLOURS } from './looks';
 import { asHttps, searchOnSite } from './site';
+import { ONLINE_ONLY_SHOPS } from './onlineOnly';
 
 // 0.9.0: checking settings before Restock uses them. Settings can come from this phone's own
 // database, a backup file, or another phone in the household, and any of those can hold something
@@ -171,6 +172,8 @@ export function checkSettings(raw: unknown, opts: { strict?: boolean } = {}): Se
       if (bool(was.on, false) && !!when(was.acceptedAt) && !picked.includes('costco')) picked.push('costco');
       return picked;
     })(),
+    // 0.20.0: only written once a shop's switch is on.
+    onlineSpecials: Array.isArray(s.onlineSpecials) && s.onlineSpecials.some((c) => ONLINE_ONLY_SHOPS.includes(c as never)) ? [...new Set(s.onlineSpecials.filter((c): c is StoreChain => ONLINE_ONLY_SHOPS.includes(c as never)))] : undefined,
     sections: {
       keg: bool(sec.keg, D.sections.keg),
       pharmacy: bool(sec.pharmacy, D.sections.pharmacy),

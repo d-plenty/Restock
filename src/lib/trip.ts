@@ -77,21 +77,33 @@ export function loadTrip(now = Date.now()): SavedTrip | undefined {
   return cache.trip;
 }
 
+/**
+ * 0.20.0: the trip is also told to the household (lib/sharedTrip.ts, wired by the app: the two
+ * can't import each other). `saved`: a trip saved; `ended`: the trip for that list is over.
+ */
+let sharer: { saved(t: SavedTrip): void; ended(section: string): void } | undefined;
+export function setTripSharer(s: typeof sharer): void {
+  sharer = s;
+}
+
 export function saveTrip(t: Omit<SavedTrip, 'saved'>, now = Date.now()): void {
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...t, saved: now }));
   } catch {
     // no room, or private mode: the trip just isn't kept
   }
+  sharer?.saved({ ...t, saved: now });
   tell();
 }
 
 export function clearTrip(): void {
+  const was = loadTrip();
   try {
     localStorage.removeItem(KEY);
   } catch {
     // nothing to clear
   }
+  if (was) sharer?.ended(was.section);
   tell();
 }
 

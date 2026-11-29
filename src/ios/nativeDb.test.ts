@@ -3,7 +3,8 @@
 import initSqlJs, { type Database } from 'sql.js';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { AsyncSyncEngine } from '../server-mode/engine';
-import { AppleDb, bindable, isRead, KEPT, READ_LANE_PATIENCE_MS, READ_WAIT_MS, readyFile, rowsOf, type AppleSqlPlugin } from './nativeDb';
+import { AppleDb, bindable, checkAppleDatabase, DAMAGED_KEPT, isRead, KEPT, READ_LANE_PATIENCE_MS, READ_WAIT_MS, readyFile, REBUILT, removeAppleDatabase, repairAppleDatabase, rowsOf, type AppleSqlPlugin } from './nativeDb';
+import { makeTables } from '../lib/db';
 import { DB_FILE } from './store';
 
 let SQL: Awaited<ReturnType<typeof initSqlJs>>;
@@ -88,6 +89,30 @@ function fakeSwift(files: Map<string, Uint8Array> = new Map()) {
       const d = open.get(o.db);
       if (d) files.set(o.db, d.export());
       open.delete(o.db);
+    }),
+    // 0.20.0 (plugin version 6), as RestockSql.swift does them.
+    sqlRemove: (o) => later(() => {
+      open.delete(o.db);
+      files.delete(o.db);
+    }),
+    sqlSwap: (o) => later(() => {
+      const shut = (name: string) => {
+        const d = open.get(name);
+        if (d) files.set(name, d.export());
+        open.delete(name);
+      };
+      shut(o.db);
+      shut(o.with);
+      const fresh = files.get(o.with);
+      if (!fresh) throw new Error('Nothing rebuilt to put in place');
+      const old = files.get(o.db);
+      if (o.keep && old) files.set(o.keep, old);
+      files.set(o.db, fresh);
+      files.delete(o.with);
+    }),
+    sqlCheck: (o) => later(() => {
+      const said = String(db(o.db).exec('PRAGMA quick_check(5)')[0]!.values[0]![0]);
+      return { ok: said === 'ok', said };
     }),
   };
   return { p, files, log, db };
@@ -252,5 +277,50 @@ describe('the database in the system SQLite', () => {
     const b = fakeSwift();
     expect(await readyFile(DB_FILE, none, b.p)).toBe(false);
     expect(b.files.has(KEPT[DB_FILE])).toBe(false);
+  });
+  test("0.20.0: once the file has been opened this way, an old copy in the web view's storage is never written over it", async () => {
+    // The live database, opened natively before (its first copy is kept), and newer than what the web view holds.
+    const live = new SQL.Database();
+    live.run('CREATE TABLE t (a)');
+    live.run("INSERT INTO t VALUES ('live')");
+    const old = new SQL.Database();
+    old.run('CREATE TABLE t (a)');
+    old.run("INSERT INTO t VALUES ('old')");
+    const s = fakeSwift(new Map([[DB_FILE, live.export()], [KEPT[DB_FILE], old.export()]]));
+    // The web view's storage still says its copy is the newer one (a flag left from before 0.15.1).
+    const kept = new Map<string, unknown>([['db', old.export()], ['fileBehind', 1]]);
+    const web = { get: async (k: string) => kept.get(k), put: async (k: string, v: unknown) => void kept.set(k, v) };
+    expect(await readyFile(DB_FILE, web, s.p)).toBe(true);
+    const d = new AppleDb(DB_FILE, s.p);
+    expect(await d.query('SELECT a FROM t')).toEqual([{ a: 'live' }]);
+    // And the stale flag is put down, so it's never tried again.
+    expect(kept.get('fileBehind')).toBe(0);
+  });
+
+  test('0.20.0: a repair builds a fresh file from what can be read, puts it in place and keeps the old one; the check and the erase work', async () => {
+    const s = fakeSwift();
+    const d = new AppleDb(DB_FILE, s.p);
+    await makeTables(d);
+    await d.run("INSERT OR REPLACE INTO kv (key, value) VALUES ('settings', '{\"name\":\"Sam\"}')");
+    const device = (await d.query<{ value: string }>("SELECT value FROM sync_meta WHERE key = 'device'"))[0]!.value;
+    expect(await checkAppleDatabase(s.p)).toEqual({ ok: true, said: 'ok' });
+    const said: string[] = [];
+    const r = await repairAppleDatabase((t) => said.push(t), s.p);
+    expect(r.lost).toEqual([]);
+    expect(said.at(-1)).toBe('Putting the mended database in place');
+    expect(s.files.has(REBUILT)).toBe(false);
+    expect(s.files.has(DAMAGED_KEPT)).toBe(true);
+    const again = new AppleDb(DB_FILE, s.p);
+    expect((await again.query<{ value: string }>("SELECT value FROM kv WHERE key = 'settings'"))[0]!.value).toBe('{"name":"Sam"}');
+    expect((await again.query<{ value: string }>("SELECT value FROM sync_meta WHERE key = 'device'"))[0]!.value).toBe(device);
+    expect(await again.query("SELECT 1 FROM sync_meta WHERE key = 'applying'")).toEqual([]);
+    // Erase, when emptying fails: the file is gone, and the next open is an empty database.
+    expect(await removeAppleDatabase(s.p)).toBe(true);
+    expect(s.files.has(DB_FILE)).toBe(false);
+    // An older native side has none of this: said, not thrown somewhere odd.
+    const older = { ...s.p, sqlRemove: undefined, sqlSwap: undefined, sqlCheck: undefined };
+    expect(await checkAppleDatabase(older)).toBeUndefined();
+    expect(await removeAppleDatabase(older)).toBe(false);
+    await expect(repairAppleDatabase(undefined, older)).rejects.toThrow(/can’t repair/);
   });
 });

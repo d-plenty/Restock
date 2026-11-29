@@ -320,7 +320,7 @@ public class RestockNativePlugin extends Plugin {
                     e.put("done", done);
                     e.put("total", total);
                     notifyListeners("checkProgress", e);
-                }, false);
+                }, false, slot);
                 if (owed != null) PriceCheckWorker.markServedNow(getContext(), owed);
                 // 0.11.1: done here, so the safety net has nothing to do; and say so with a notification.
                 PriceCheckWorker.manualFinished(getContext());
@@ -331,6 +331,7 @@ public class RestockNativePlugin extends Plugin {
                 JSObject ret = new JSObject();
                 ret.put("checked", r.checked);
                 ret.put("updated", r.updated);
+                ret.put("shared", r.shared);
                 ret.put("errors", errors);
                 call.resolve(ret);
             } catch (Exception e) {

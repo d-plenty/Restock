@@ -216,9 +216,37 @@ function VerdictBody({ o }: { o: Option }) {
 export function VerdictInfoTag({ o }: { o: Option }) {
   const label = verdictLabel(o.verdict);
   return (
-    <InfoTag className={o.verdict.kind} label={label} title={cap(label)}>
-      <VerdictBody o={o} />
+    <>
+      <InfoTag className={o.verdict.kind} label={label} title={cap(label)}>
+        <VerdictBody o={o} />
+      </InfoTag>
+      {o.onlineOnly && <OnlineOnlyTag chain={o.product.chain} shelf={o.stats.current?.wasPrice} />}
+    </>
+  );
+}
+
+/**
+ * 0.20.0: "ONLINE ONLY": this price is the shop's online-only special, shown because its switch is
+ * on (lib/onlineOnly.ts). A special on the shelf has no such tag.
+ */
+export function OnlineOnlyTag({ chain, shelf }: { chain: Chain; shelf?: number }) {
+  const shop = chainName(chain);
+  return (
+    <InfoTag className="online" label="ONLINE ONLY" title="Online only">
+      <p>
+        This price is only when you order online from {shop}. {shelf ? `On the shelf it's ${money(shelf)}.` : "It isn't the price on the shelf."}
+      </p>
+      <p className="small">You see it because online-only specials are turned on for {shop} (Settings, under the shop). With that off, Restock goes by the shelf price alone.</p>
     </InfoTag>
+  );
+}
+
+/** The same words where there's no room for a tag that opens (a tile's corner, a row's note). */
+export function OnlineOnlyMark() {
+  return (
+    <span className="tag online">
+      <Icon name="online" size={11} /> ONLINE ONLY
+    </span>
   );
 }
 

@@ -14,6 +14,7 @@ import {
 } from '../types';
 import { changed, pricesChangeCount } from './live';
 import { waitingFor } from './waiting';
+import { noteDbFailure } from './damaged';
 import { noteQuiet } from './quietErrors';
 import { listLineWithoutCostco } from './costcoLocal';
 import { applyCustomSections, asListSection, isCustomSection, DEFAULT_SECTION_CATEGORIES, SECTIONS, costcoStateOf, setCostcoState, setCustomShops, setShopTabs, shareTab, shopDef, isGoneShop, withoutGone, type ListSection, type Section } from '../shops';
@@ -90,6 +91,7 @@ async function noted<T>(what: string, run: Promise<T>): Promise<T> {
     return v;
   } catch (e) {
     wait.failed(e);
+    noteDbFailure(e, what);
     throw e;
   }
 }
@@ -120,6 +122,7 @@ const fronted = (d: SqlDriver): SqlDriver => ({
       return [...got] as never;
     } catch (e) {
       wait.failed(e);
+      noteDbFailure(e, firstWords(sql));
       throw e;
     } finally {
       if (recent.get(key) === rows) recent.delete(key);
@@ -143,6 +146,11 @@ export async function initDb(d: SqlDriver): Promise<void> {
   // 0.18.2: another database: nothing read from the last one is kept.
   readCache.gen = -1;
   readCache.map = new Map();
+  await makeTables(d);
+}
+
+/** Every table of the app's database, in a file that may be new (also how a repair builds its fresh one). */
+export async function makeTables(d: SqlDriver): Promise<void> {
   await migrate(d);
   // 0.9.6 (cards): gift cards, on this phone only (schema.ts GIFT_CARDS_TABLE says why it's not a migration).
   await d.run(GIFT_CARDS_TABLE);
@@ -259,6 +267,7 @@ const toReading = (r: Row): PriceReading => ({
   memberOnly: Number(r.member_only) === 1,
   promo: opt(r.promo as string | null),
   source: r.source as PriceReading['source'],
+  ...(typeof r.online_price === 'number' && r.online_price > 0 && r.online_price < Number(r.price) ? { onlinePrice: r.online_price } : {}),
 });
 
 const toEntry = (r: Row): ListEntry => ({
@@ -367,8 +376,8 @@ export const insertGroupOp = (g: Group, replace = false): SqlOp => ({
 });
 
 export const insertReadingOp = (r: Omit<PriceReading, 'id'>): SqlOp => ({
-  sql: `INSERT INTO prices (product_id, date, price, was_price, is_special, member_only, promo, source) VALUES (?,?,?,?,?,?,?,?)`,
-  params: [r.productId, r.date, r.price, n(r.wasPrice), b(r.isSpecial), b(r.memberOnly), n(r.promo), r.source],
+  sql: `INSERT INTO prices (product_id, date, price, was_price, is_special, member_only, promo, source, online_price) VALUES (?,?,?,?,?,?,?,?,?)`,
+  params: [r.productId, r.date, r.price, n(r.wasPrice), b(r.isSpecial), b(r.memberOnly), n(r.promo), r.source, r.onlinePrice && r.onlinePrice < r.price ? r.onlinePrice : null],
 });
 
 // 0.9.6 (review H1): a line is shared, so never at Costco (costcoLocal.ts listLineWithoutCostco).
@@ -1672,6 +1681,25 @@ export function refresh(): void {
   changed();
 }
 
+/** 0.20.0: how to delete the database file outright (set where that's possible: the iPhone and iPad app), and start again. */
+let eraseFile: (() => Promise<boolean>) | undefined;
+let restartApp: () => void = () => globalThis.location?.reload();
+export function setEraseFile(fn: (() => Promise<boolean>) | undefined, restart?: () => void): void {
+  eraseFile = fn;
+  if (restart) restartApp = restart;
+}
+/** What the app keeps outside the database. */
+function clearKept(): void {
+  lastSettings = undefined;
+  for (const store of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      globalThis[store]?.clear();
+    } catch {
+      // Not available here, or blocked.
+    }
+  }
+}
+
 /**
  * "Erase everything and start fresh" (0.8.2): every table emptied, so Restock opens on its first
  * screen again. Nothing is noted for sync (the household was left first), and this phone gets a
@@ -1687,7 +1715,16 @@ export async function eraseEverything(): Promise<void> {
   ops.push({ sql: 'DELETE FROM sync_meta' });
   ops.push({ sql: "INSERT INTO sync_meta (key, value) VALUES ('device', lower(hex(randomblob(8))))" });
   resetHaPairing();
-  await sql().batch(ops);
+  try {
+    await sql().batch(ops);
+  } catch (e) {
+    // 0.20.0: on a damaged file even emptying it fails (it did, on the iPhone this was written for):
+    // the file itself is deleted instead, where the app can (ios/nativeDb.ts), and Restock starts again.
+    if (!eraseFile || !(await eraseFile().catch(() => false))) throw e;
+    clearKept();
+    restartApp();
+    return;
+  }
   // 0.9.0: and what the app keeps outside the database: the settings it remembers, and the
   // browser storage it uses for small things (recent searches, the Pantry's sort, the deal shops
   // on Home). Shop sign-ins, cookies and exported files are cleared on the Android side (eraseNative).

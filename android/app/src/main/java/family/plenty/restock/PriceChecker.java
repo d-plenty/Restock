@@ -48,6 +48,8 @@ final class PriceChecker {
     static final class Result {
         int checked;
         int updated;
+        /** 0.20.0: left out because another phone in the household had checked them today. */
+        int shared;
         final Map<String, String> errors = new LinkedHashMap<>();
     }
 
@@ -65,17 +67,26 @@ final class PriceChecker {
      * stops too when that run has just finished, instead of making a second full check.
      */
     static Result run(Context context, Progress progress, boolean fromBackground) throws Exception {
+        return run(context, progress, fromBackground, fromBackground);
+    }
+
+    /**
+     * 0.20.0: `shared`: an automatic check (the set time, or its catch-up when Restock opens), which
+     * leaves out what another phone in the household has already checked today. A Check now pressed by
+     * hand checks everything.
+     */
+    static Result run(Context context, Progress progress, boolean fromBackground, boolean shared) throws Exception {
         boolean busy = ACTIVE.getAndIncrement() > 0;
         try {
             if (busy && fromBackground) return new Result();
-            return runLocked(context, progress, fromBackground, busy);
+            return runLocked(context, progress, fromBackground, busy, shared);
         } finally {
             ACTIVE.decrementAndGet();
         }
     }
 
     /** Synchronized so "Check now" and the background worker never run at the same time. */
-    private static synchronized Result runLocked(Context context, Progress progress, boolean fromBackground, boolean waited) throws Exception {
+    private static synchronized Result runLocked(Context context, Progress progress, boolean fromBackground, boolean waited, boolean shared) throws Exception {
         Result result = new Result();
         SQLiteDatabase db = RestockDatabase.get(context);
         if (!RestockDatabase.ready(db)) return result;
@@ -165,6 +176,17 @@ final class PriceChecker {
                 if (ids != null) for (int i = 0; i < ids.length(); i++) already.add(ids.optString(i));
             }
         }
+        // 0.20.0: one check for the household. Phones that share their prices were each checking every
+        // product (400 of them, three or four times a morning). Now a phone syncs first, and whatever
+        // another phone has read from the shop today is taken as checked: only the rest is asked for.
+        if (shared) {
+            try {
+                SyncHub.get(context).syncAll();
+            } catch (Exception e) {
+                // No sync (not paired, no connection): everything is checked here, as before.
+            }
+            result.shared = checkedToday(db, already);
+        }
         List<String> doneIds = new ArrayList<>(already);
         int skipped = 0;
         for (List<String[]> list : byChain.values()) {
@@ -176,6 +198,12 @@ final class PriceChecker {
             }
         }
         writeProgress(db, startedAt, doneIds);
+        // 0.20.0: each phone starts at its own place in each shop's list, so two checking at once don't
+        // read the same products in the same order.
+        if (shared) {
+            int turn = Math.abs(deviceTurn(db));
+            for (List<String[]> list : byChain.values()) if (list.size() > 1) java.util.Collections.rotate(list, -(turn % list.size()));
+        }
 
         StoreClient client = new StoreClient();
         client.setWebFetcher(StoreWeb.forAll(context), "browser".equals(settings.optString("connection", "auto")));
@@ -183,6 +211,7 @@ final class PriceChecker {
         JSONObject woolies = accounts != null ? accounts.optJSONObject("woolworths") : null;
         client.useWoolworthsAccount(woolies != null && woolies.optBoolean("signedIn", false));
         int done = skipped;
+        int sinceSwap = 0;
         if (progress != null && skipped > 0) progress.onProgress(done, total);
         // The phone's own calendar day, not UTC's (Deals.localDay).
         String today = Deals.localDay(now());
@@ -214,6 +243,25 @@ final class PriceChecker {
                 if (!s2.isEmpty() && !"null".equals(s2) && !s2.equals(storeId)) second = s2;
             }
             for (String[] p : entry.getValue()) {
+                // 0.20.0: every so often, swap what's been read with the household, and leave out what
+                // another phone has checked meanwhile (two phones checking at the same hour meet in the middle).
+                if (shared) {
+                    if (++sinceSwap >= SHARE_EVERY) {
+                        sinceSwap = 0;
+                        try {
+                            SyncHub.get(context).syncAll();
+                        } catch (Exception e) {
+                            // Carry on checking.
+                        }
+                        result.shared += checkedToday(db, already);
+                    }
+                    if (already.contains(p[0])) {
+                        done++;
+                        doneIds.add(p[0]);
+                        if (progress != null) progress.onProgress(done, total);
+                        continue;
+                    }
+                }
                 try {
                     StoreClient.Quote q;
                     try {
@@ -262,6 +310,7 @@ final class PriceChecker {
                 }
                 done++;
                 doneIds.add(p[0]);
+                already.add(p[0]);
                 if (doneIds.size() % SAVE_EVERY == 0) writeProgress(db, startedAt, doneIds);
                 if (progress != null) progress.onProgress(done, total);
                 Thread.sleep(PAUSE_MS);
@@ -399,6 +448,48 @@ final class PriceChecker {
         return list.size() - list.indexOf(current) - 1;
     }
 
+    /** 0.20.0: a number of this phone's own (from its sync identity), for where it starts a shared check. */
+    static int deviceTurn(SQLiteDatabase db) {
+        try (Cursor c = db.rawQuery("SELECT value FROM sync_meta WHERE key = 'device'", null)) {
+            if (c.moveToFirst() && !c.isNull(0)) return c.getString(0).hashCode() & 0x7fffffff;
+        } catch (Exception e) {
+            // No identity yet: start at the top.
+        }
+        return 0;
+    }
+
+    /** 0.20.0: how many products between swaps with the household during a shared check. */
+    static final int SHARE_EVERY = 40;
+
+    /**
+     * 0.20.0: the products with a price read from the shop today (this phone's calendar day), by any
+     * phone in the household: added to `already`. Returns how many were new to it.
+     */
+    static int checkedToday(SQLiteDatabase db, Set<String> already) {
+        int n = 0;
+        String today = Deals.localDay(now());
+        String since = ISO.format(Instant.now().minusSeconds(26L * 3600L));
+        try (Cursor c = db.rawQuery("SELECT product_id, date FROM prices WHERE source = 'auto' AND date >= ?", new String[] {since})) {
+            while (c.moveToNext()) {
+                if (!today.equals(Deals.localDay(c.getString(1)))) continue;
+                if (already.add(c.getString(0))) n++;
+            }
+        } catch (Exception e) {
+            // Can't tell: nothing is left out.
+        }
+        return n;
+    }
+
+    /** 0.20.0: does the prices table have online_price yet? (Added by the app's own migration, schema.ts.) */
+    static boolean hasOnlinePrice(SQLiteDatabase db) {
+        try (Cursor c = db.rawQuery("PRAGMA table_info(prices)", null)) {
+            while (c.moveToNext()) if ("online_price".equals(c.getString(1))) return true;
+        } catch (Exception e) {
+            // Can't tell: as if not.
+        }
+        return false;
+    }
+
     private static boolean saveIfChanged(SQLiteDatabase db, String productId, StoreClient.Quote q, String today) {
         try (Cursor c = db.rawQuery("SELECT date, price, is_special FROM prices WHERE product_id = ? ORDER BY date DESC LIMIT 1",
             new String[] {productId})) {
@@ -419,6 +510,8 @@ final class PriceChecker {
         if (q.promo != null) v.put("promo", q.promo);
         else v.putNull("promo");
         v.put("source", "auto");
+        // 0.20.0: the online price beside it, once the app has added the column (it does at its next opening).
+        if (q.online != null && q.online < q.price && hasOnlinePrice(db)) v.put("online_price", q.online);
         db.insert("prices", null, v);
         return true;
     }
@@ -494,8 +587,12 @@ final class PriceChecker {
 
         Map<String, List<Deals.Reading>> readings = new HashMap<>();
         String cutoff = ISO.format(Instant.now().minusSeconds((Deals.HISTORY_DAYS + 1L) * 86_400L));
+        // 0.20.0: the newest reading's online price, by product (lib/onlineOnly.ts withOnline).
+        Map<String, Double> lastOnline = new HashMap<>();
+        boolean onlineCol = hasOnlinePrice(db);
         try (Cursor c = db.rawQuery(
-            "SELECT product_id, date, price, was_price, is_special, member_only, promo, source FROM prices WHERE date >= ? ORDER BY date",
+            "SELECT product_id, date, price, was_price, is_special, member_only, promo, source, " + (onlineCol ? "online_price" : "NULL")
+                + " FROM prices WHERE date >= ? ORDER BY date",
             new String[] {cutoff})) {
             while (c.moveToNext()) {
                 List<Deals.Reading> list = readings.get(c.getString(0));
@@ -505,6 +602,27 @@ final class PriceChecker {
                 }
                 list.add(new Deals.Reading(c.getString(1), c.getDouble(2), c.isNull(3) ? null : c.getDouble(3), c.getInt(4) == 1, c.getInt(5) == 1,
                     c.isNull(6) ? null : c.getString(6), "manual".equals(c.getString(7))));
+                lastOnline.put(c.getString(0), c.isNull(8) ? null : c.getDouble(8));
+            }
+        }
+        // Where a shop's online-only specials are switched on (off unless they are), today's price there
+        // is its online one: a special, "was" the shelf price. Those lines say "online only".
+        Set<String> onlineOnly = new HashSet<>();
+        JSONArray onlineShops = settings.optJSONArray("onlineSpecials");
+        if (onlineShops != null && onlineShops.length() > 0) {
+            Set<String> shops = new HashSet<>();
+            for (int i = 0; i < onlineShops.length(); i++) shops.add(onlineShops.optString(i));
+            for (Map.Entry<String, List<Deals.Reading>> e : readings.entrySet()) {
+                Deals.Product prod = products.get(e.getKey());
+                Double online = lastOnline.get(e.getKey());
+                List<Deals.Reading> list = e.getValue();
+                if (prod == null || online == null || list.isEmpty() || !shops.contains(prod.chain)) continue;
+                if (!("woolworths".equals(prod.chain) || "coles".equals(prod.chain))) continue;
+                Deals.Reading last = list.get(list.size() - 1);
+                if (!(online > 0 && online < last.price - 0.005)) continue;
+                double was = last.was != null && last.was > last.price ? last.was : last.price;
+                list.set(list.size() - 1, new Deals.Reading(last.date, online, was, true, false, null, last.manual));
+                onlineOnly.add(e.getKey());
             }
         }
 
@@ -533,6 +651,7 @@ final class PriceChecker {
         JSONObject alerts = settings.optJSONObject("alerts");
         boolean stockUp = alerts == null || alerts.optBoolean("stockUpTips", true);
         int onSpecial = 0;
+        int onSpecialOnline = 0;
         double weekSaving = 0;
         // Shops switched off since a price was saved don't count (verdict.ts shopsOn).
         Set<String> shopsOn = enabledShops(settings);
@@ -550,6 +669,7 @@ final class PriceChecker {
                 Deals.Option onSale = Deals.dealOption(rec);
                 if (onSale != null && onSale.price != null && onSale.stats.current != null && onSale.stats.current.special) {
                     onSpecial++;
+                    if (onlineOnly.contains(onSale.product.id)) onSpecialOnline++;
                     if (onSale.stats.typical != null && onSale.stats.typical > onSale.price) weekSaving += onSale.stats.typical - onSale.price;
                 }
                 if (!dealAlerts) continue;
@@ -564,8 +684,8 @@ final class PriceChecker {
                         seenList.add(tkey);
                         seen.add(tkey);
                         dealItems.add(item.id);
-                        lines.add(String.format(Locale.ROOT, "%s: $%.2f at %s, under your $%.2f target", item.name, rec.best.price,
-                            Deals.chainName(rec.best.product.chain), target));
+                        lines.add(String.format(Locale.ROOT, "%s: $%.2f at %s, under your $%.2f target%s", item.name, rec.best.price,
+                            Deals.chainName(rec.best.product.chain), target, onlineOnly.contains(rec.best.product.id) ? " · online only" : ""));
                     }
                 }
                 if (!Deals.worthAlerting(rec)) continue;
@@ -592,11 +712,13 @@ final class PriceChecker {
                 // 0.10.9: several flavours (scents, colours) at that shop: which of them are on special
                 String flavours = Deals.flavourNoteFor(item, rec, products, readings);
                 if (flavours != null) what += " · " + flavours;
+                // 0.20.0: an online-only special always says so.
+                if (onlineOnly.contains(deal.product.id)) what += " · online only";
                 lines.add(item.name + ": " + rec.headline + what);
                 dealItems.add(item.id);
             }
         }
-        weeklySummary(context, db, settings, onSpecial, weekSaving);
+        weeklySummary(context, db, settings, onSpecial, weekSaving, onSpecialOnline);
         if (!dealAlerts) return;
         if (lines.isEmpty()) {
             if (!seenList.isEmpty()) writeKvRaw(db, "notified", new JSONArray(seenList).toString());
@@ -615,7 +737,7 @@ final class PriceChecker {
      * Once a week, on catalogue day (Wednesday unless changed), after the first price check of the
      * day: "4 of your items are on special this week, saving about $18."
      */
-    static void weeklySummary(Context context, SQLiteDatabase db, JSONObject settings, int onSpecial, double saving) {
+    static void weeklySummary(Context context, SQLiteDatabase db, JSONObject settings, int onSpecial, double saving, int online) {
         if (!summaryDue(db, settings)) return;
         writeKvRaw(db, "weeklySummary", JSONObject.quote(java.time.LocalDate.now().toString()));
         List<String> lines = new ArrayList<>();
@@ -627,6 +749,8 @@ final class PriceChecker {
             return;
         }
         String title = onSpecial == 1 ? "1 of your items is on special this week" : onSpecial + " of your items are on special this week";
+        // 0.20.0: "12 of your items are on special this week, 3 online only".
+        if (online > 0) title += ", " + online + " online only";
         lines.add(saving >= 0.5 ? String.format(Locale.ROOT, "Saving about $%.0f against usual prices. Open Restock to see them.", saving)
             : "Open Restock to see what's worth buying.");
         notify(context, title, lines, NOTIFICATION_ID + 1, "catalogue");

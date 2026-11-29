@@ -145,6 +145,27 @@ enum RestockSql {
         return (Int(sqlite3_changes(db)), sqlite3_last_insert_rowid(db))
     }
 
+    /// 0.20.0: closes a file's connections (on `queue`): the reader first, then the writer, its
+    /// write-ahead log folded in if it can be.
+    static func shut(_ name: String) {
+        readQueue.sync {
+            if let r = readers.removeValue(forKey: name) { sqlite3_close(r) }
+        }
+        if let db = open.removeValue(forKey: name) {
+            _ = try? exec(db, "PRAGMA wal_checkpoint(TRUNCATE)")
+            sqlite3_close(db)
+        }
+    }
+
+    /// 0.20.0: a database file's companions (its write-ahead log and the rest). A file that's
+    /// replaced or deleted while these stay behind reads as "database disk image is malformed".
+    static func removeCompanions(_ name: String) {
+        guard let url = try? RestockStore.file(name) else { return }
+        for tail in ["-wal", "-shm", "-journal"] {
+            try? FileManager.default.removeItem(atPath: url.path + tail)
+        }
+    }
+
     static func name(_ call: CAPPluginCall) -> String { call.getString("db") ?? "restock.sqlite" }
     static func values(_ v: Any?) -> [Any] { (v as? [Any]) ?? [] }
 }
@@ -253,18 +274,78 @@ extension RestockApplePlugin {
         }
     }
 
+    /// 0.20.0: deletes a database file and its companions (Erase everything on a damaged database;
+    /// the next call makes an empty one).
+    @objc func sqlRemove(_ call: CAPPluginCall) {
+        let name = RestockSql.name(call)
+        RestockSql.queue.async {
+            RestockSql.shut(name)
+            do {
+                let url = try RestockStore.file(name)
+                if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+                RestockSql.removeCompanions(name)
+                call.resolve()
+            } catch {
+                call.reject("Couldn't remove \(name): \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// 0.20.0: puts a rebuilt database in a damaged one's place. The damaged one is kept beside it
+    /// (`keep`, replacing an older kept one) until the next repair.
+    @objc func sqlSwap(_ call: CAPPluginCall) {
+        let name = RestockSql.name(call)
+        let with = call.getString("with") ?? ""
+        let keep = call.getString("keep") ?? ""
+        RestockSql.queue.async {
+            RestockSql.shut(name)
+            RestockSql.shut(with)
+            do {
+                let fm = FileManager.default
+                let at = try RestockStore.file(name)
+                let from = try RestockStore.file(with)
+                guard fm.fileExists(atPath: from.path) else {
+                    call.reject("Nothing rebuilt to put in place")
+                    return
+                }
+                if !keep.isEmpty, fm.fileExists(atPath: at.path) {
+                    let old = try RestockStore.file(keep)
+                    if fm.fileExists(atPath: old.path) { try fm.removeItem(at: old) }
+                    try fm.moveItem(at: at, to: old)
+                } else if fm.fileExists(atPath: at.path) {
+                    try fm.removeItem(at: at)
+                }
+                RestockSql.removeCompanions(name)
+                try fm.moveItem(at: from, to: at)
+                RestockSql.removeCompanions(with)
+                call.resolve()
+            } catch {
+                call.reject("Couldn't put the rebuilt database in place: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// 0.20.0: is the file sound? SQLite's own quick check (the tables and their pages; not every
+    /// index entry). Resolves with what it said: "ok", or the first problems.
+    @objc func sqlCheck(_ call: CAPPluginCall) {
+        let name = RestockSql.name(call)
+        RestockSql.queue.async {
+            do {
+                let db = try RestockSql.connection(name)
+                let rows = try RestockSql.rows(db, "PRAGMA quick_check(5)", [])
+                let said = rows.compactMap { $0.values.first as? String }
+                call.resolve(["ok": said == ["ok"], "said": said.joined(separator: "; ")])
+            } catch {
+                call.resolve(["ok": false, "said": error.localizedDescription])
+            }
+        }
+    }
+
     /// Closes a file (before it's replaced by a restore, say). The next call opens it again.
     @objc func sqlClose(_ call: CAPPluginCall) {
         let name = RestockSql.name(call)
         RestockSql.queue.async {
-            // The reader first (a checkpoint can't finish while it's reading), then the writer.
-            RestockSql.readQueue.sync {
-                if let r = RestockSql.readers.removeValue(forKey: name) { sqlite3_close(r) }
-            }
-            if let db = RestockSql.open.removeValue(forKey: name) {
-                _ = try? RestockSql.exec(db, "PRAGMA wal_checkpoint(TRUNCATE)")
-                sqlite3_close(db)
-            }
+            RestockSql.shut(name)
             call.resolve()
         }
     }

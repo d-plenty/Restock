@@ -7,7 +7,7 @@ import { isPressOnlyShop, kindOf, priceSource, sectionOn, tabsOf, type StoreChai
 import { adapterFor } from '../stores';
 import { isNative } from '../stores/http';
 import type { Chain, Settings } from '../types';
-import { allGroups, allProducts, getSettings, nowIso, readingsFor, refresh, saveFindings, updateSettings } from './db';
+import { allGroups, allProducts, getSettings, nowIso, queryRows, readingsFor, refresh, saveFindings, updateSettings } from './db';
 import type { PriceReading } from '../types';
 import { isIos } from './platform';
 import { RestockNative } from './sql/native';
@@ -40,9 +40,32 @@ interface CheckOptions {
   stop?: () => boolean;
   /** 0.18.1, iPhone and iPad: a rest between products (ms), so an older device has time to draw. */
   restMs?: number;
+  /**
+   * 0.20.0, iPhone and iPad: an automatic check, which leaves out what another phone in the household
+   * has already checked today (PriceChecker.java does the same). A Check now by hand checks everything.
+   */
+  shared?: boolean;
 }
 
 let running: Promise<CheckResult> | undefined;
+
+/** 0.20.0: how many products between swaps with the household during a shared check (PriceChecker.SHARE_EVERY). */
+export const SHARE_EVERY = 40;
+/** How a shared check swaps with the household: a sync round, when this phone is in one. (Replaceable, for the tests.) */
+let swapWithHousehold: (() => Promise<unknown>) | undefined = async () => {
+  const i = await RestockNative.syncInfo();
+  if (i.paired) await RestockNative.syncNow();
+};
+export function setHouseholdSwap(fn: (() => Promise<unknown>) | undefined): void {
+  swapWithHousehold = fn;
+}
+/** A number of this phone's own, for where it starts a shared check. */
+async function myTurn(): Promise<number> {
+  const id = (await queryRows<{ value: string }>("SELECT value FROM sync_meta WHERE key = 'device'").catch(() => []))[0]?.value ?? '';
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h;
+}
 
 export function checkPrices(onProgress?: (done: number, total: number) => void, opts?: CheckOptions): Promise<CheckResult> {
   if (!running) running = doCheck(onProgress, opts).finally(() => (running = undefined));
@@ -69,7 +92,7 @@ async function doCheck(onProgress?: (done: number, total: number) => void, opts?
           task?.progress(done, total);
         },
         undefined,
-        { until: opts?.until, stop: () => !!opts?.stop?.() || !!task?.stopped(), restMs: opts?.until ? 0 : isLite() ? 150 : 40 },
+        { until: opts?.until, stop: () => !!opts?.stop?.() || !!task?.stopped(), restMs: opts?.until ? 0 : isLite() ? 150 : 40, shared: opts?.shared ?? !opts?.byHand },
       );
       if (r.complete) {
         await updateSettings({ lastCheck: nowIso() }).catch(quiet('price check'));
@@ -151,8 +174,8 @@ export function iosCheckDue(s: Pick<Settings, 'lastCheck' | 'sync' | 'checkDays'
 export async function checkBySearch(
   onProgress?: (done: number, total: number) => void,
   limit = 400,
-  opts: Pick<CheckOptions, 'until' | 'stop' | 'restMs'> = {},
-): Promise<{ checked: number; updated: number; errors: Partial<Record<Chain, string>>; complete: boolean }> {
+  opts: Pick<CheckOptions, 'until' | 'stop' | 'restMs' | 'shared'> = {},
+): Promise<{ checked: number; updated: number; errors: Partial<Record<Chain, string>>; complete: boolean; shared?: number }> {
   const settings = await getSettings();
   const sources = settings.enabledChains.map(priceSource);
   const [products, groups] = await Promise.all([allProducts(), allGroups()]);
@@ -166,9 +189,30 @@ export async function checkBySearch(
   // 0.15.2: carry on from where a check that was cut off got to (less than a day ago: checkProgress.ts).
   const progress = carryOn(await readProgress());
   const already = new Set(progress.done);
-  const todo = all.filter((p) => !already.has(p.id));
+  // 0.20.0: one check for the household. A phone that shares its prices syncs first, and whatever
+  // another phone has read from the shop today is taken as checked: only the rest is asked for. (An
+  // iPhone opened at lunchtime was checking 400 products its Android household had checked at 4 am.)
+  let shared = 0;
+  const today = localDay(nowIso());
+  const takeShared = async () => {
+    await swapWithHousehold?.().catch(quiet('price check'));
+    const now = await readingsFor(all.filter((p) => !already.has(p.id)).map((p) => p.id));
+    for (const [id, list] of now) {
+      const newest = list[list.length - 1];
+      if (newest && newest.source === 'auto' && localDay(newest.date) === today && !already.has(id)) {
+        already.add(id);
+        shared++;
+      }
+    }
+  };
+  if (opts.shared) await takeShared();
+  // Each phone starts at its own place in the list, so two checking at once don't read the same products in the same order.
+  const turn = opts.shared && all.length > 1 ? (await myTurn()) % all.length : 0;
+  const order = turn ? [...all.slice(turn), ...all.slice(0, turn)] : all;
+  const todo = order.filter((p) => !already.has(p.id));
   const total = all.length;
   const last = await readingsFor(todo.map((p) => p.id));
+  let sinceSwap = 0;
   let checked = 0;
   let updated = 0;
   let done = total - todo.length;
@@ -187,7 +231,17 @@ export async function checkBySearch(
       if (timeUp()) break;
       // 0.18.1: a screen being opened goes first; and a breath between products so the phone can draw.
       await screensFirst(opts.restMs ?? 0);
+      // 0.20.0: every so often, swap with the household and leave out what another phone has checked meanwhile.
+      if (opts.shared && ++sinceSwap >= SHARE_EVERY) {
+        sinceSwap = 0;
+        await takeShared();
+      }
       done++;
+      if (opts.shared && already.has(p.id) && !progress.done.includes(p.id)) {
+        progress.done.push(p.id);
+        onProgress?.(done, total);
+        continue;
+      }
       // A shop that has turned away three in a row isn't asked again this time (nor marked done: next time it is).
       if ((failed.get(p.chain) ?? 0) >= 3) {
         onProgress?.(done, total);
@@ -199,11 +253,12 @@ export async function checkBySearch(
         checked++;
         // Done (a shop that didn't answer isn't: carrying on asks it again).
         progress.done.push(p.id);
+        already.add(p.id);
         if (hit?.imageUrl && !p.imageUrl) found.photo(p.id, hit.imageUrl);
         if (hit && hit.price !== undefined) {
           const prev = (last.get(p.id) ?? []).slice(-1)[0];
           if (!(prev && localDay(prev.date) === localDay(nowIso()) && prev.price === hit.price)) {
-            found.price({ productId: p.id, date: nowIso(), price: hit.price, wasPrice: hit.wasPrice, isSpecial: hit.isSpecial, memberOnly: hit.memberOnly, promo: hit.promo, source: 'auto' });
+            found.price({ productId: p.id, date: nowIso(), price: hit.price, wasPrice: hit.wasPrice, isSpecial: hit.isSpecial, memberOnly: hit.memberOnly, promo: hit.promo, source: 'auto', ...(hit.onlinePrice !== undefined ? { onlinePrice: hit.onlinePrice } : {}) });
             updated++;
           }
         }
@@ -223,7 +278,7 @@ export async function checkBySearch(
     holdRecs(false);
     busyWith('a price check', false);
   }
-  return { checked, updated, errors, complete: finished };
+  return { checked, updated, errors, complete: finished, ...(shared ? { shared } : {}) };
 }
 
 /** 0.15.2: how many products a check reads before saving what it found (one write, one refresh of the screens). */
@@ -292,7 +347,7 @@ async function refreshPagelessProducts(limit = 30): Promise<{ checked: number; u
         // Same day on the phone's own calendar, not UTC's (verdict.ts localDay).
         if (prev && localDay(prev.date) === localDay(nowIso()) && prev.price === hit.price) continue;
         // 0.10.7: stock isn't kept from price checks any more: only "Check stock" on the list asks.
-        found.price({ productId: p.id, date: nowIso(), price: hit.price, wasPrice: hit.wasPrice, isSpecial: hit.isSpecial, memberOnly: hit.memberOnly, promo: hit.promo, source: 'auto' });
+        found.price({ productId: p.id, date: nowIso(), price: hit.price, wasPrice: hit.wasPrice, isSpecial: hit.isSpecial, memberOnly: hit.memberOnly, promo: hit.promo, source: 'auto', ...(hit.onlinePrice !== undefined ? { onlinePrice: hit.onlinePrice } : {}) });
         updated++;
       } catch {
         // that shop isn't answering; the next check tries again

@@ -1,3 +1,4 @@
+import { shelfAndOnline } from './shelfPrice';
 import {
   BlockedError,
   clearCookies,
@@ -85,12 +86,12 @@ export function colesAisle(p: Raw): ColesAisle | undefined {
  * Is a Coles price a sale? Coles tags most products with a promotion type, and most aren't sales:
  * "EVERYDAY" is its ordinary price and "BONUSCOLLECTABLE" a collectables promotion (seen in a real
  * search, 7 Nov 2026). A sale is "SPECIAL" (with a "was" price), a multi-buy, a half price, a
- * "was" price above today's, or the online-special flag. Mirrored in StoreClient.java.
+ * "was" price above today's. (0.20.0: its online-special flag is an online-only special, kept apart:
+ * mapColes.) Mirrored in StoreClient.java.
  */
 function colesOnSale(pricing: Raw, price?: number, was?: number, promo?: string): boolean {
   const type = typeof pricing.promotionType === 'string' ? pricing.promotionType.toUpperCase() : '';
   if (!!was && !!price && was > price) return true;
-  if (pricing.onlineSpecial === true) return true;
   if (/^(SPECIAL|MULTI_?SAVE|MULTIBUY|HALF_?PRICE)$/.test(type)) return true;
   return !!promo && /\d+\s*for\s*\$/i.test(promo);
 }
@@ -115,6 +116,16 @@ export function mapColes(p: Raw): StoreProduct | undefined {
     (typeof pricing.specialType === 'string' && promoLabel(pricing.specialType)) ||
     (typeof pricing.promotionType === 'string' && COLES_LABELS[pricing.promotionType.toUpperCase()]) ||
     undefined;
+  // 0.20.0: Coles flags a special that's only for ordering online (onlineSpecial). Its "was" price is
+  // what the shelf has; the special is kept beside it (stores/shelfPrice.ts).
+  const two = shelfAndOnline({
+    online: price,
+    onlineWas: was,
+    onlineSpecial: false,
+    shelfSpecial: false,
+    saysOnlineOnly: pricing.onlineSpecial === true,
+  });
+  const onlineOnly = two.onlinePrice !== undefined;
   const images = p.imageUris as { uri?: string }[] | undefined;
   const img = images?.[0]?.uri;
   return {
@@ -124,11 +135,12 @@ export function mapColes(p: Raw): StoreProduct | undefined {
     brand,
     size: typeof p.size === 'string' ? p.size : undefined,
     imageUrl: img ? `https://productimages.coles.com.au/productimages${img}` : undefined,
-    price,
-    wasPrice: was && price && was > price ? was : undefined,
-    isSpecial: colesOnSale(pricing, price, was, promoText),
-    memberOnly: looksMemberOnly(pricing.promotionType, promoText, pricing),
-    promo: promoText,
+    price: onlineOnly ? two.price : price,
+    wasPrice: onlineOnly ? undefined : was && price && was > price ? was : undefined,
+    isSpecial: onlineOnly ? false : colesOnSale(pricing, price, was, promoText),
+    memberOnly: onlineOnly ? false : looksMemberOnly(pricing.promotionType, promoText, pricing),
+    promo: onlineOnly ? undefined : promoText,
+    ...(onlineOnly ? { onlinePrice: two.onlinePrice } : {}),
     unitPriceText: typeof pricing.comparable === 'string' ? pricing.comparable : undefined,
     inStock: stockFlag(p.availability),
   };

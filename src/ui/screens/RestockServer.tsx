@@ -66,7 +66,7 @@ const ROWS: { kind: Kind; title: string; sub: string }[] = [
   { kind: 'keg', get title() { return SECTION_NAMES.keg; }, sub: 'Off unless you want the house to see it' },
   { kind: 'pharmacy', get title() { return SECTION_NAMES.pharmacy; }, sub: 'Off unless you want the house to see it' },
   { kind: 'receipts', title: 'Receipts', sub: 'What you spent, and the photos. Off unless you want the house to see them' },
-  { kind: 'cards', title: 'Loyalty cards', sub: 'Best kept on your phone. Turn on only to share cards with the house.' },
+  { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone in the house can scan them. Gift cards never leave this phone.' },
 ];
 
 const THINGS: Record<Kind, string> = { pantry: 'groceries', keg: 'Bottle shop', pharmacy: 'Chemist', receipts: 'receipts', cards: 'loyalty cards' };
@@ -205,7 +205,8 @@ async function showSharedTabs(v: Shares) {
 
 function JoinedPage({ joined, info, onDone }: { joined: { label?: string | null; houseName?: string | null }; info: SyncInfo; onDone: (i: SyncInfo, msg: string) => void }) {
   const [label, setLabel] = useState(info.serverLabel ?? 'Home');
-  const [shares, setShares] = useState<Shares>({ tabs: ['pantry'], receipts: false, cards: false });
+  // 0.20.0: loyalty cards are shared unless turned off here (they were off unless turned on).
+  const [shares, setShares] = useState<Shares>({ tabs: ['pantry'], receipts: false, cards: true });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const house = joined.houseName ?? info.household ?? 'your server';

@@ -1,5 +1,6 @@
 import { looksMemberOnly, num, parseJson, request, stockFlag, viaBrowser } from './http';
 import type { StoreAdapter, StoreProduct } from './types';
+import { shelfAndOnline } from './shelfPrice';
 
 const BASE = 'https://www.woolworths.com.au';
 const NAME = 'Woolworths';
@@ -27,11 +28,22 @@ export function mapWoolworths(p: Raw): StoreProduct | undefined {
   if (id === undefined || id === null) return undefined;
   // A price of $0 or less is a placeholder, not a price (it would read as 100% off). Same in StoreClient.java.
   const positive = (n?: number) => (n !== undefined && n > 0 ? n : undefined);
-  const price = positive(num(p.Price)) ?? positive(num(p.InstorePrice));
-  const was = num(p.WasPrice) ?? num(p.InstoreWasPrice);
-  const isSpecial = p.IsOnSpecial === true || p.IsHalfPrice === true || p.InstoreIsOnSpecial === true || (!!was && !!price && was > price);
+  // 0.20.0: Woolworths gives two prices: on its website, and in the shop (Instore…). They differ when a
+  // special is only for ordering online, and Restock used the website's: a "special" that the shelf
+  // didn't have. The shelf's is the price now; the website's is kept beside it when it's lower.
   const centreTag = (p.CentreTag as Raw | undefined)?.TagContent;
+  const { price, was, isSpecial, onlinePrice } = shelfAndOnline({
+    online: positive(num(p.Price)),
+    onlineWas: num(p.WasPrice),
+    onlineSpecial: p.IsOnSpecial === true || p.IsHalfPrice === true,
+    shelf: positive(num(p.InstorePrice)),
+    shelfWas: num(p.InstoreWasPrice),
+    shelfSpecial: p.InstoreIsOnSpecial === true,
+    saysOnlineOnly: /online\s*only/i.test(`${typeof p.PromotionDescription === 'string' ? p.PromotionDescription : ''} ${typeof centreTag === 'string' ? centreTag : ''}`),
+  });
+  // An online-only special's words ("1/2 price") aren't the shelf's.
   const promo =
+    onlinePrice !== undefined ? undefined :
     (typeof p.PromotionDescription === 'string' && p.PromotionDescription) ||
     (p.IsHalfPrice === true ? '1/2 price' : undefined) ||
     (typeof centreTag === 'string' ? centreTag.replace(/<[^>]+>/g, '').trim() || undefined : undefined);
@@ -54,6 +66,7 @@ export function mapWoolworths(p: Raw): StoreProduct | undefined {
     isSpecial,
     memberOnly: looksMemberOnly(p.IsMemberPrice === true ? 'member price' : undefined, promo, p.MemberPriceData),
     promo: promo || undefined,
+    ...(onlinePrice !== undefined ? { onlinePrice } : {}),
     unitPriceText: typeof p.CupString === 'string' ? p.CupString : undefined,
     inStock: p.IsInStock === false || p.IsAvailable === false ? false : stockFlag(p.IsInStock, p.IsAvailable),
   };

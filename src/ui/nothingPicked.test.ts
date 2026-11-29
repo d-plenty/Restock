@@ -54,7 +54,7 @@ describe("0.12.6: a shop's specials say the kind of deal", () => {
   });
   it("the ones Restock doesn't count as a special are shown after the real ones, and not counted", () => {
     expect(shop).toContain('doubtfulDeals(recs, chain');
-    expect(shop).toContain('`${real} of yours on special`');
+    expect(shop).toContain('`${real} of yours on special${onlineCount');
     expect(read('../lib/mySpecials.ts')).toContain('doubt(a) - doubt(b) || by[sort](a, b)');
   });
 });

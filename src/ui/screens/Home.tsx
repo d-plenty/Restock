@@ -68,7 +68,7 @@ export function HomeScreen() {
     return ownCounts(r, yourShops(s), e);
   }, []);
   if (!allRecs || !settings || !allEntries) return <ScreenWaiting back={false} name="Home" />;
-  const { on, recs, totals, openLines, worth, saving } = weekDeals(allRecs, settings, allEntries);
+  const { on, recs, totals, openLines, worth, saving, onlineWorth } = weekDeals(allRecs, settings, allEntries);
   const shops = yourShops(settings);
   // Only warn about shops you still use, on a tab that's switched on.
   const failing = failingAll.filter((f) => on.some((sec) => searchChainsIn(settings.enabledChains, sec).includes(f.chain)));
@@ -180,6 +180,7 @@ export function HomeScreen() {
         <div className="navy-sum">
           <span>
             {worth.length} of your items {worth.length === 1 ? 'is' : 'are'} on special
+            {onlineWorth > 0 ? `, ${onlineWorth} online only` : ''}
           </span>
           <span className="navy-sum-big num">{saving > 0 ? `Save about ${money(saving)}` : 'Worth a look'}</span>
         </div>
@@ -355,8 +356,10 @@ function weekDeals(allRecs: Recommendation[], settings: Settings, allEntries: Li
   const skips = recs.filter((r) => r.action === 'skip' && atShop(r));
   const normal = recs.filter((r) => r.action === 'none' && atShop(r));
   const worth = [...buys, ...altDeals];
+  // 0.20.0: how many of those are online-only specials (only with a shop's switch on).
+  const onlineWorth = worth.filter((r) => (r.action === 'alt' ? r.alt : r.best)?.onlineOnly).length;
   const saving = worth.reduce((sum, r) => sum + (r.saving ?? 0), 0);
-  return { on, recs, pantryIds, entries, openLines, listed, totals, oneStop, listSaving, dealChain, dealRecs, dealShops, showing, buys, altDeals, smalls, waits, skips, normal, worth, saving };
+  return { onlineWorth, on, recs, pantryIds, entries, openLines, listed, totals, oneStop, listSaving, dealChain, dealRecs, dealShops, showing, buys, altDeals, smalls, waits, skips, normal, worth, saving };
 }
 
 /**

@@ -594,7 +594,10 @@ final class SyncEngine {
         boolean receipts = shareReceipts();
         String rwas = meta("receipts_eff");
         boolean receiptsOn = receipts && !"1".equals(rwas);
-        boolean again = (before != null && !before.containsAll(now)) || receiptsOn;
+        // 0.20.0: Resync (lib/resync.ts) asks for it outright: sync_meta 'resync', taken down once done.
+        boolean asked = "1".equals(meta("resync"));
+        boolean again = (before != null && !before.containsAll(now)) || receiptsOn || asked;
+        if (asked) db.exec("DELETE FROM sync_meta WHERE key = 'resync'");
         if (again) {
             db.transaction(() -> {
                 db.exec("UPDATE sync_peers SET got = 0");

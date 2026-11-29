@@ -78,6 +78,14 @@ extension RestockApplePlugin {
                 }
                 do {
                     let url = try RestockStore.file(name)
+                    // 0.20.0: a database written whole over an older one: the older one's write-ahead log
+                    // must not stay beside it (SQLite would apply it to the new file and read it as damaged).
+                    if name.hasSuffix(".sqlite") {
+                        RestockSql.queue.sync {
+                            RestockSql.shut(name)
+                            RestockSql.removeCompanions(name)
+                        }
+                    }
                     try data.write(to: url, options: [.atomic])
                     call.resolve(["bytes": data.count])
                 } catch {

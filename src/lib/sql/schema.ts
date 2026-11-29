@@ -466,6 +466,9 @@ export const MIGRATIONS: string[][] = [
   SYNC_094,
   // 0.14.0: a loyalty card can have an expiry date (it syncs with the card, where cards are shared).
   ['ALTER TABLE cards ADD COLUMN expiry TEXT'],
+  // 0.20.0: a price that's only for ordering online (an online-only special), beside the price in the
+  // shop. `price`, `was_price` and `is_special` are the shelf's; this is set only when online is cheaper.
+  ['ALTER TABLE prices ADD COLUMN online_price REAL'],
 ];
 
 /**

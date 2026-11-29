@@ -15,6 +15,8 @@ export interface StoreProduct {
   memberOnly: boolean;
   promo?: string;
   unitPriceText?: string;
+  /** 0.20.0: the online price when it's lower than the shelf price (an online-only special). `price`, `wasPrice` and `isSpecial` are the shelf's. */
+  onlinePrice?: number;
   /** Online stock as the store reports it; undefined when the store doesn't say. */
   inStock?: boolean;
   /** 0.9.6: what only Costco's pages say (src/stores/costco.ts). Kept on this phone (Send prices back sends only the price and product facts). */

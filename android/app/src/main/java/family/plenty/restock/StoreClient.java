@@ -30,6 +30,8 @@ final class StoreClient {
         boolean special;
         boolean member;
         String promo;
+        /** 0.20.0: the online price when it's lower than the shelf's (an online-only special); price, was and special are the shelf's. */
+        Double online;
         String imageUrl;
         /** Online stock, or null when the store doesn't say. Same rules as the app's store adapters. */
         Boolean inStock;
@@ -398,26 +400,66 @@ final class StoreClient {
         return mapWoolworths(p != null ? p : data);
     }
 
+    /** The shelf's price, with the online price beside it when that's lower (stores/shelfPrice.ts shelfAndOnline). */
+    static final class Shelf {
+        Double price;
+        Double was;
+        boolean special;
+        Double online;
+    }
+
+    private static final java.util.regex.Pattern ONLINE_ONLY = java.util.regex.Pattern.compile("online\\s*only", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    private static boolean lower(double a, double b) {
+        return a < b - 0.005;
+    }
+
+    static Shelf shelfAndOnline(Double online, Double onlineWas, boolean onlineSpecial, Double shelf, Double shelfWas, boolean shelfSpecial, boolean saysOnlineOnly) {
+        Shelf out = new Shelf();
+        if (shelf != null && online != null && lower(online, shelf)) {
+            out.price = shelf;
+            out.was = shelfWas != null && lower(shelf, shelfWas) ? shelfWas : null;
+            out.special = shelfSpecial || out.was != null;
+            out.online = online;
+            return out;
+        }
+        if (saysOnlineOnly && online != null && onlineWas != null && lower(online, onlineWas)) {
+            out.price = onlineWas;
+            out.special = false;
+            out.online = online;
+            return out;
+        }
+        out.price = online != null ? online : shelf;
+        out.was = onlineWas != null ? onlineWas : shelfWas;
+        out.special = onlineSpecial || shelfSpecial || (out.was != null && out.price != null && out.was > out.price);
+        return out;
+    }
+
     static Quote mapWoolworths(JSONObject p) {
-        Double price = positive(num(p.opt("Price")));
-        if (price == null) price = positive(num(p.opt("InstorePrice")));
-        if (price == null) return null;
-        Double was = num(p.opt("WasPrice"));
-        if (was == null) was = num(p.opt("InstoreWasPrice"));
+        // 0.20.0: the shelf's price and the website's, told apart (stores/shelfPrice.ts, woolworths.ts).
+        JSONObject centreTag = p.optJSONObject("CentreTag");
+        Object tagContent = centreTag != null ? centreTag.opt("TagContent") : null;
+        String words = (str(p, "PromotionDescription") != null ? str(p, "PromotionDescription") : "") + " " + (tagContent instanceof String ? (String) tagContent : "");
+        Shelf two = shelfAndOnline(
+            positive(num(p.opt("Price"))), num(p.opt("WasPrice")), p.optBoolean("IsOnSpecial") || p.optBoolean("IsHalfPrice"),
+            positive(num(p.opt("InstorePrice"))), num(p.opt("InstoreWasPrice")), p.optBoolean("InstoreIsOnSpecial"),
+            ONLINE_ONLY.matcher(words).find());
+        if (two.price == null) return null;
+        double price = two.price;
         Quote q = new Quote();
         q.price = price;
-        q.was = was != null && was > price ? was : null;
-        q.special = p.optBoolean("IsOnSpecial") || p.optBoolean("IsHalfPrice") || p.optBoolean("InstoreIsOnSpecial") || q.was != null;
+        q.was = two.was != null && two.was > price ? two.was : null;
+        q.special = two.special;
+        q.online = two.online;
         String promo = str(p, "PromotionDescription");
         if (promo == null && p.optBoolean("IsHalfPrice")) promo = "1/2 price";
         // The tag on the product tile ("<b>Member Price</b>"), without its markup (woolworths.ts).
-        JSONObject centreTag = p.optJSONObject("CentreTag");
-        Object tagContent = centreTag != null ? centreTag.opt("TagContent") : null;
         if (promo == null && tagContent instanceof String) {
             String t = ((String) tagContent).replaceAll("<[^>]+>", "").trim();
             if (!t.isEmpty()) promo = t;
         }
-        q.promo = promo;
+        // An online-only special's words ("1/2 price") aren't the shelf's.
+        q.promo = two.online != null ? null : promo;
         q.member = p.optBoolean("IsMemberPrice") || (q.promo != null && MEMBER_TEXT.matcher(q.promo).find()) || looksMember(p.opt("MemberPriceData"));
         String img = str(p, "MediumImageFile");
         q.imageUrl = img != null ? img : str(p, "SmallImageFile");
@@ -521,12 +563,21 @@ final class StoreClient {
         q.promo = promo;
         // Most Coles promotion types aren't sales ("EVERYDAY" is the ordinary price). Mirrors colesOnSale in coles.ts.
         q.special = q.was != null
-            || pricing.optBoolean("onlineSpecial")
             || (type != null && type.toUpperCase().matches("SPECIAL|MULTI_?SAVE|MULTIBUY|HALF_?PRICE"))
             || (promo != null && promo.matches("(?is).*\\d+\\s*for\\s*\\$.*"));
         q.member = hasMemberFlag(pricing)
             || (promo != null && MEMBER_TEXT.matcher(promo).find())
             || (str(pricing, "promotionType") != null && MEMBER_TEXT.matcher(str(pricing, "promotionType")).find());
+        // 0.20.0: Coles flags a special that's only for ordering online: its "was" price is the shelf's (coles.ts).
+        Shelf two = shelfAndOnline(price, was, false, null, null, false, pricing.optBoolean("onlineSpecial"));
+        if (two.online != null) {
+            q.price = two.price;
+            q.was = null;
+            q.special = false;
+            q.member = false;
+            q.promo = null;
+            q.online = two.online;
+        }
         JSONArray images = p.optJSONArray("imageUris");
         if (images != null && images.length() > 0) {
             String uri = images.optJSONObject(0) != null ? str(images.optJSONObject(0), "uri") : null;

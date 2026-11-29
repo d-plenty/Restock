@@ -6,7 +6,8 @@ import { noteTicksSoon } from '../../lib/spending';
 import { countTicks } from '../../lib/inventory';
 import { useFullRefresh } from '../refresh';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { clearTrip, loadTrip, reopensTrip, resumeAsked, subscribeTrip, takeResume, type SavedTrip } from '../../lib/trip';
+import { clearTrip, loadTrip, reopensTrip, resumeAsked, saveTrip, subscribeTrip, takeResume, type SavedTrip } from '../../lib/trip';
+import { asMine, endSharedTrip, othersTrips, stillShopping, tripWords } from '../../lib/sharedTrip';
 import { nameHasSize } from '../../lib/naming';
 import { lookupBarcode, scanBarcode } from '../../lib/barcode';
 import { cleanSearch } from '../../lib/searchText';
@@ -297,6 +298,8 @@ export function ListScreen() {
   const [openShops, setOpenShops] = useState<Set<ShopKey>>(new Set());
   // 0.9.3: lines from Home Assistant to pick a pantry item for ("Pick my milk"), on every phone and the web (listPicks.ts).
   const toPick = useLive(linesToPick, []);
+  // 0.20.0: the household's shopping trips (lib/sharedTrip.ts).
+  const others = useLive(othersTrips, []);
   const [picking, setPicking] = useState<ListEntry>();
   // 0.10.2: a line's "Add to pantry": the same Pick sheet, straight to the shop search.
   const [pantrying, setPantrying] = useState<ListEntry>();
@@ -582,7 +585,17 @@ export function ListScreen() {
   const resumeTrip = (t: SavedTrip) => resumeWith(t, sums);
   /** A trip you stepped out of, for this list, with things still to get. */
   const paused = !shopping && trip && trip.section === section && open.length > 0 ? trip : undefined;
+  // 0.20.0: someone else in the household's trip for this list (lib/sharedTrip.ts): who's shopping, or a
+  // shop left unfinished that this phone can carry on. This phone's own kept trip comes first.
+  const theirs = !shopping && !paused && open.length > 0 ? others?.find((t) => t.section === section) : undefined;
+  const carryOn = (t: NonNullable<typeof theirs>) => {
+    saveTrip(asMine(t));
+    const mine = loadTrip();
+    if (mine) resumeTrip(mine);
+  };
   const startShopping = () => {
+    // Starting fresh ends the household's trip for this list too, whoever's it was.
+    if (theirs) void endSharedTrip(section).catch(() => undefined);
     clearTrip();
     setResumed(undefined);
     setSkipToday(new Set());
@@ -1021,6 +1034,21 @@ export function ListScreen() {
               <button className="btn" onClick={startShopping}>
                 Start fresh
               </button>
+            </div>
+          ) : theirs ? (
+            // 0.20.0: the household's trip for this list: join it or carry it on, or begin again
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <span className="small trip-who" role="status">
+                <Icon name="cart" size={16} /> {tripWords(theirs, (id) => chainName(id as Chain))}
+              </span>
+              <div className="two trip-pair">
+                <button className="btn primary" onClick={() => carryOn(theirs)}>
+                  {stillShopping(theirs) ? 'Join the shop' : 'Resume shopping'}
+                </button>
+                <button className="btn" onClick={startShopping}>
+                  Start fresh
+                </button>
+              </div>
             </div>
           ) : (
             <button className="btn primary block" onClick={startShopping}>

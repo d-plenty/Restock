@@ -14,6 +14,8 @@
 // doesn't see until the engine has finished (as with any other database).
 import { noteSpeed } from '../lib/speedLog';
 import { waitingFor } from '../lib/waiting';
+import { makeTables } from '../lib/db';
+import { rebuildInto, type RepairReport } from '../lib/repair';
 import type { RunResult, SqlDriver, SqlOp, SqlValue } from '../lib/sql/driver';
 import type { AsyncSyncDb, Row } from '../server-mode/engine';
 import { appleHere, RestockApple } from './apple';
@@ -34,6 +36,10 @@ export interface AppleSqlPlugin {
   sqlBatch(o: { db: string; ops: { sql: string; values: SqlValue[] }[] }): Promise<void>;
   sqlKeepCopy(o: { name: string; copy: string }): Promise<{ copied: boolean; found: boolean }>;
   sqlClose(o: { db: string }): Promise<void>;
+  /** 0.20.0 (plugin version 6): delete a file and its companions; swap a rebuilt file in; SQLite's quick check. */
+  sqlRemove?(o: { db: string }): Promise<void>;
+  sqlSwap?(o: { db: string; with: string; keep?: string }): Promise<void>;
+  sqlCheck?(o: { db: string }): Promise<{ ok: boolean; said: string }>;
 }
 const plugin = (): AppleSqlPlugin => RestockApple as unknown as AppleSqlPlugin;
 
@@ -232,11 +238,53 @@ export async function readyFile(file: typeof DB_FILE | typeof MARKET_FILE, web: 
       await store.persist(bytes);
     }
   };
-  if (await web.get(names.behind).catch(() => undefined)) await fromWeb();
+  // 0.20.0: only before this file was first opened in the system's SQLite (no copy kept yet). Once it
+  // has been, the file on the disk is the live database: writing an old copy from the web view's
+  // storage over it loses everything since, and beside a write-ahead log it reads as damaged.
   let kept = await p.sqlKeepCopy({ name: file, copy: KEPT[file] });
+  if (kept.found && !kept.copied) {
+    if (await web.get(names.behind).catch(() => undefined)) await web.put(names.behind, 0).catch(() => undefined);
+    return true;
+  }
+  if (await web.get(names.behind).catch(() => undefined)) await fromWeb();
   if (!kept.found) {
     await fromWeb();
     kept = await p.sqlKeepCopy({ name: file, copy: KEPT[file] });
   }
   return kept.found;
+}
+
+/** 0.20.0: the files of a repair: the fresh one being built, and the damaged one kept afterwards. */
+export const REBUILT = 'restock-rebuilt.sqlite';
+export const DAMAGED_KEPT = 'restock-damaged.sqlite';
+const REPAIR_VERSION = 6;
+export const canRepairHere = async (): Promise<boolean> => (await pluginVersion()) >= REPAIR_VERSION;
+
+/** SQLite's quick check of the main database (undefined where the native side can't: older, or not an iPhone). */
+export async function checkAppleDatabase(p: AppleSqlPlugin = plugin()): Promise<{ ok: boolean; said: string } | undefined> {
+  if (!p.sqlCheck) return undefined;
+  return p.sqlCheck({ db: DB_FILE });
+}
+
+/**
+ * Mends the main database: a fresh file with everything that can be read (lib/repair.ts), put in
+ * the damaged one's place (which is kept beside it). The app must be started again afterwards.
+ */
+export async function repairAppleDatabase(said: (text: string) => void = () => undefined, p: AppleSqlPlugin = plugin()): Promise<RepairReport> {
+  if (!p.sqlRemove || !p.sqlSwap) throw new Error('This version of the app on your phone can’t repair the database');
+  await p.sqlRemove({ db: REBUILT });
+  const from = new AppleDb(DB_FILE, p);
+  const to = new AppleDb(REBUILT, p);
+  await makeTables(to);
+  const report = await rebuildInto(from, to, said);
+  said('Putting the mended database in place');
+  await p.sqlSwap({ db: DB_FILE, with: REBUILT, keep: DAMAGED_KEPT });
+  return report;
+}
+
+/** Deletes the main database file outright (Erase everything, when emptying it fails). */
+export async function removeAppleDatabase(p: AppleSqlPlugin = plugin()): Promise<boolean> {
+  if (!p.sqlRemove) return false;
+  await p.sqlRemove({ db: DB_FILE });
+  return true;
 }

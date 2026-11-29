@@ -88,19 +88,18 @@ export function CodeText({ code }: { code: string }) {
 
 /** Yes / No buttons for "share my loyalty cards?" (asked when pairing). */
 export function CardsQuestion({ onAnswer }: { onAnswer: (share: boolean) => void }) {
+  // 0.20.0: loyalty cards are shared in a household unless you say no (they were kept back unless you
+  // said yes, and most households then found only one phone had the Flybuys card). Gift cards never are.
   return (
     <div className="card" style={{ gap: 10 }}>
-      <strong>Share your loyalty cards with the household's other phones?</strong>
-      <span className="small">Your Flybuys and Everyday Rewards numbers would be copied to them.{' '}<More title="Sharing loyalty cards"><p>Your Flybuys and Everyday Rewards numbers would be copied to them, so member prices count on every phone and anyone can show the card at the
-        checkout. You can change this any time on this screen.</p></More></span>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button className="btn primary" style={{ flex: 1 }} onClick={() => onAnswer(true)}>
-          Yes, share them
-        </button>
-        <button className="btn" style={{ flex: 1 }} onClick={() => onAnswer(false)}>
-          No, keep them here
-        </button>
-      </div>
+      <strong>Your loyalty cards are shared with the household</strong>
+      <span className="small">Flybuys, Everyday Rewards and the like are copied to the household's other phones, so anyone can scan them at the checkout. Gift cards never leave this phone.{' '}<More title="Sharing loyalty cards"><p>Each phone in the household shows every shared card on its Cards screen. You can stop sharing later in Settings → Sync → Resync, and choose then whether the cards stay on this phone.</p></More></span>
+      <button className="btn primary block" onClick={() => onAnswer(true)}>
+        Continue
+      </button>
+      <button className="btn block" onClick={() => onAnswer(false)}>
+        Don't share my cards
+      </button>
     </div>
   );
 }

@@ -72,6 +72,12 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
                 {busy ? 'Syncing…' : 'Sync now'}
               </button>
             )}
+            {/* 0.20.0: what this phone shares, and a full compare (ui/screens/Resync.tsx) */}
+            {setUp && syncAvailable() && (
+              <button className="btn small" disabled={busy} onClick={() => nav.push({ name: 'resync' })}>
+                Resync…
+              </button>
+            )}
           </div>
           {status.cells.length > 0 && (
             <div className="sync-strip-cells">

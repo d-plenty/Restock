@@ -422,6 +422,25 @@ describe('the engine as the server (role "server", node:sqlite)', () => {
     expect(web.db.query("SELECT 1 FROM list_entries WHERE id = 'l1'").length).toBe(0);
   });
 
+  it("0.20.0: Resync's request (sync_meta 'resync'): everything is gone through again, once", async () => {
+    const raw = new DatabaseSync(':memory:');
+    await migrate(raw);
+    const e = new WebSyncEngine(syncDbOfNode(raw), verifySig, signedText);
+    e.setMeta('device', 'web-R1');
+    e.setMeta('tabs', 'pantry');
+    e.noteTabs();
+    e.db.exec("INSERT INTO sync_peers (device, got) VALUES ('peer1', 41)");
+    // Nothing asked: nothing done.
+    expect(e.noteTabs()).toBe(false);
+    expect(e.db.query('SELECT got FROM sync_peers')).toEqual([{ got: 41 }]);
+    e.setMeta('resync', '1');
+    expect(e.noteTabs()).toBe(true);
+    expect(e.db.query('SELECT got FROM sync_peers')).toEqual([{ got: 0 }]);
+    expect(e.db.query("SELECT 1 FROM sync_meta WHERE key = 'resync'")).toEqual([]);
+    // And only once.
+    expect(e.noteTabs()).toBe(false);
+  });
+
   it('Keep data for: old prices and receipts never come in; prune drops them without deletes', async () => {
     const cut = new Date(NOW - 90 * 86_400_000).toISOString();
     const { e } = await house({ keepFrom: cut });

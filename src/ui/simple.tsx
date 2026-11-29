@@ -21,12 +21,13 @@ export function recNote(r: Recommendation): { text: string; tone: NoteTone } | u
   if (r.outOfStock) return { text: 'Out of stock', tone: 'warn' };
   if (r.shelf?.changed.some((c) => c.change.toQty < c.change.fromQty)) return { text: 'Smaller pack', tone: 'warn' };
   switch (r.action) {
+    // 0.20.0: an online-only special always says so (lib/onlineOnly.ts).
     case 'buy':
-      return { text: r.best?.verdict.kind === 'great' ? 'Great deal' : 'On special', tone: 'good' };
+      return { text: `${r.best?.verdict.kind === 'great' ? 'Great deal' : 'On special'}${r.best?.onlineOnly ? ' · online only' : ''}`, tone: 'good' };
     case 'alt':
-      return { text: 'Cheaper swap', tone: 'good' };
+      return { text: `Cheaper swap${r.alt?.onlineOnly ? ' · online only' : ''}`, tone: 'good' };
     case 'small':
-      return { text: 'Small saving', tone: 'good' };
+      return { text: `Small saving${r.best?.onlineOnly ? ' · online only' : ''}`, tone: 'good' };
     case 'wait':
       return { text: 'Wait for a better special', tone: 'warn' };
     case 'skip':

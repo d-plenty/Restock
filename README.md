@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Release candidate 0.19.0" src="https://img.shields.io/badge/status-release%20candidate%200.19.0-ffcd00">
+  <img alt="Release candidate 0.20.0" src="https://img.shields.io/badge/status-release%20candidate%200.20.0-ffcd00">
   <img alt="Android 8.0 or newer" src="https://img.shields.io/badge/Android-8.0%2B-00843d">
   <img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-012169">
   <img alt="No account, no ads, no tracking" src="https://img.shields.io/badge/no%20account%20·%20no%20ads%20·%20no%20tracking-grey">
@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="#get-it">Get it</a> ·
-  <a href="#new-in-0190">New in 0.19.0</a> ·
+  <a href="#new-in-0200">New in 0.20.0</a> ·
   <a href="#accessibility">Accessibility</a> ·
   <a href="#your-own-restock-server">Restock server</a> ·
   <a href="#iphone-and-ipad">On iPhone</a> ·
@@ -143,6 +143,17 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 ## iPhone and iPad
 
 Restock runs on iPhone and iPad (one app for both), with the same screens as Android. It is not on the App Store or TestFlight yet, so for now it's installed from a computer, and with a free Apple Account it has to be installed again every 7 days (your data stays). It syncs with a Restock server, with an Android phone over your Wi-Fi, and with other iPhones and iPads through a shared iCloud Drive folder or a Nextcloud or WebDAV folder. Prices are checked in the background too: a little at a time, and a longer check from your set time while the iPhone is charging and on Wi-Fi (iOS picks the exact moment). One thing isn't possible because of Apple's restrictions: the app updating itself. Still to come there: the App Store, and home screen widgets. **[How to install it, the warnings, and what's different](docs/IPHONE.md).** The file is `restock-<version>-unsigned.ipa` on the [releases page](https://github.com/d-plenty/Restock/releases).
+
+## New in 0.20.0
+
+Shelf prices instead of online-only specials, one price check for the whole household, a shopping trip everyone can see, Resync, and a repair for a damaged database.
+
+- **Online-only specials.** A household was told its coffee pods were half price at Woolworths; that was only for ordering online, and the shelf said $8.50. Woolworths answers with two prices (its website's and the shop's) and Coles flags online-only specials; Restock now goes by the shelf at both. Each has a switch in the shop's settings, **Show online-only specials**, off unless you turn it on. With it on, those specials show, count and notify, always marked **Online only**, and the counts say so ("12 of yours on special, 3 online only"). Price history keeps the shelf price. Other shops don't tell the two apart, and the shop's settings say so. *(Checked against saved shop answers; not yet against live ones.)*
+- **One price check for the household.** Phones that share their prices each checked every product: three phones, three checks of the same 400 things. Now an automatic check syncs first and leaves out whatever another phone has read from the shop today, and swaps again every 40 products, so two phones checking at the same hour meet in the middle. An iPhone opened at lunchtime uses the prices the Android phone read at 4 am. **Check now** by hand still checks everything.
+- **A shopping trip the household can see.** While you shop, the other phones' lists say who is shopping and where. If your phone is put away mid-shop, whoever opens the list next gets **Resume shopping** or **Start fresh**; while you're still at it they can **Join the shop**. Ticks sync as they always did.
+- **Resync** (Settings → Sync → Resync…). What this phone shares (Bottle shop, Chemist, receipts on a server, loyalty cards), changed in one place, then everything compared again, both ways. Starting to share something never mixes two copies: **Use the household's** (the default; this phone's copy is replaced, and a backup of this phone is kept first) or **Keep mine** (the household's is replaced, for everyone, after a second yes). If the household turns out to have none, this phone's is kept and shared. Stopping asks: **Delete from this phone** (the default) or **Keep what's here**. The same on a Restock server and between phones.
+- **Loyalty cards are shared in a household unless you say no** when you start or join one. Gift cards still never leave the phone. The privacy policy says so.
+- **A damaged database is found and mended.** One iPhone's database file was damaged ("database disk image is malformed"), which is why its Home, Pantry and list never loaded, and Erase everything failed too. Restock now notices (at the first failed read, and with a daily check), shows a plain screen, and offers **Repair now**: a fresh database with everything that can still be read, which is often all of it. Erase everything deletes the file if emptying it fails. The one place that could write an old copy over the live database at start-up is gone.
 
 ## New in 0.19.0
 

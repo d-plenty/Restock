@@ -11,15 +11,15 @@ export interface VersionNotes {
 
 export const WHATS_NEW: VersionNotes[] = [
   {
-    version: '0.19.0',
-    about: 'A screen that stays on “Loading…” now says why and keeps trying, Restock opens quicker, and the code for versions before 0.14.0 is gone.',
+    version: '0.20.0',
+    about: 'Shelf prices not online-only specials, one price check for the whole household, a shopping trip everyone can see, Resync, and a repair for a damaged database.',
     changes: [
-      'A screen still loading after a few seconds says what it’s waiting for and what went wrong, with Copy for a report and Try again.',
-      'A read that never gets an answer is tried again by itself (it used to wait for good), and on iPhone and iPad it’s also asked a second way.',
-      'Opening Restock asks its database for less: the same question asked by several screens at once is answered once.',
-      'Checks with GitHub and barcode look-ups give up after a few seconds instead of waiting. Closing the share menu is no longer noted as a problem.',
-      'Code for Restock and Restock servers before 0.14.0 is gone, which makes the app and the server smaller.',
-      'The server’s web page: Test both on Addresses now asks the server, so it’s right for an address the page isn’t open on.',
+      'A special that’s only for ordering online no longer counts: Restock goes by the shelf price at Woolworths and Coles. Each has a switch (in the shop’s settings, off unless you turn it on) to show online-only specials, always marked “Online only”.',
+      'One price check for the household: a phone syncs first and skips what another phone has already checked today, so an iPhone opened at lunchtime doesn’t check 400 products again.',
+      'A shopping trip shows on the household’s other phones: who is shopping and where. If the shopper’s phone is put away mid-shop, whoever opens the list next can resume it or start fresh.',
+      'Resync (Settings → Sync): change what this phone shares and compare everything again. Starting to share something never mixes the two copies: you keep the household’s or yours. Stopping asks whether to delete it from this phone.',
+      'Loyalty cards are shared in a household unless you say no. Gift cards still never leave the phone.',
+      'A damaged database is noticed (it left an iPhone on “Loading…” for good) and can be repaired in one press; Erase everything works on one too.',
     ],
   },
 ];

@@ -1,4 +1,7 @@
-import { loadTrip, reopensTrip } from '../lib/trip';
+import { loadTrip, reopensTrip, setTripSharer } from '../lib/trip';
+import { endSharedTrip, setTripName, shareTrip } from '../lib/sharedTrip';
+import { nameOf } from '../lib/myName';
+import { quiet } from '../lib/quietErrors';
 import { afterScreens, CHECK_AFTER_OPEN_MS, screensReady } from '../lib/screensFirst';
 import { watchBusy } from '../lib/speedLog';
 import { App as CapApp } from '@capacitor/app';
@@ -16,12 +19,20 @@ import { wireKeyboard } from '../lib/keyboard';
 import { allCards, allCategories, allListEntries, cachedSettings, getKV, getSettings, pruneHistory, putKV, refresh, updateSettings } from '../lib/db';
 import { loadRecommendations } from '../lib/recs';
 import { nameReads } from '../lib/waiting';
+import { DamagedScreen, useDamage } from './Damaged';
 import { checkForUpdate, learnChannel, SELF_UPDATE, weeklyCheckDue } from '../lib/updates';
 import { version as appVersion } from '../../package.json';
 import { setConnectionMode } from '../stores/http';
 import { applyTheme, isDark, syncInsets } from '../lib/theme';
 import { scheduleReminders } from '../lib/notify';
 import { useLive } from '../lib/useLive';
+
+// 0.20.0: a shopping trip is told to the household as it's saved (lib/sharedTrip.ts).
+setTripSharer({
+  saved: (t) => void shareTrip(t).catch(quiet('shared trip')),
+  ended: (section) => void endSharedTrip(section).catch(quiet('shared trip')),
+});
+setTripName(async () => nameOf(await getSettings()) ?? '');
 
 // 0.19.0: what a screen that's still loading says it's waiting for (lib/waiting.ts).
 nameReads([
@@ -78,6 +89,7 @@ const CardsScreen = lazyScreen(() => import('./screens/Cards').then((m) => m.Car
 const CataloguesScreen = lazyScreen(() => import('./screens/Catalogues').then((m) => m.CataloguesScreen));
 const PermissionsScreen = lazyScreen(() => import('./screens/Permissions').then((m) => m.PermissionsScreen));
 const HouseholdScreen = lazyScreen(() => import('./screens/Household').then((m) => m.HouseholdScreen));
+const ResyncScreen = lazyScreen(() => import('./screens/Resync').then((m) => m.ResyncScreen));
 const CategoriesScreen = lazyScreen(() => import('./screens/Categories').then((m) => m.CategoriesScreen));
 const PicksScreen = lazyScreen(() => import('./screens/Picks').then((m) => m.PicksScreen));
 const SetupScreen = lazyScreen(() => import('./screens/Setup').then((m) => m.SetupScreen));
@@ -125,6 +137,7 @@ export default function App() {
 function RestockApp() {
   const [ready, setReady] = useState(false);
   const [bootError, setBootError] = useState<string>();
+  const damage = useDamage();
   // 0.12.10: closed mid-shop and opened again soon after: straight back to the list, which reopens the trip.
   const [tab, setTab] = useState<Tab>(() => (reopensTrip(loadTrip(), Date.now()) ? 'list' : 'home'));
   const [section, setSection] = useState<Section>('pantry');
@@ -587,6 +600,22 @@ function RestockApp() {
     };
   }, [onboarded, toast]);
 
+  // 0.20.0: after a repair (ui/Damaged.tsx) and the restart: what was mended, said once.
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      const raw = localStorage.getItem('restock.mended');
+      if (!raw) return;
+      localStorage.removeItem('restock.mended');
+      const m = JSON.parse(raw) as { at: number; text: string };
+      if (Date.now() - m.at < 10 * 60_000) toast(`${m.text} If this phone shares a household, press Resync in Settings → Sync.`);
+    } catch {
+      // Nothing to say.
+    }
+  }, [ready, toast]);
+
+  // 0.20.0: a damaged database takes the whole app's place, with a repair (ui/Damaged.tsx).
+  if (damage) return <DamagedScreen why={damage.why} />;
   if (bootError) {
     return (
       <div className="app">
@@ -627,6 +656,7 @@ function RestockApp() {
               {stack[stack.length - 1].name === 'serverAdmin' && <ServerAdminScreen page={(stack[stack.length - 1] as { page?: 'phones' | 'passphrase' | 'settings' | 'backups' }).page} />}
               {stack[stack.length - 1].name === 'homeAssistant' && <HomeAssistantScreen />}
               {stack[stack.length - 1].name === 'household' && <HouseholdScreen />}
+              {stack[stack.length - 1].name === 'resync' && <ResyncScreen />}
               {stack[stack.length - 1].name === 'categories' && <CategoriesScreen section={(stack[stack.length - 1] as { section: Section }).section} />}
               {stack[stack.length - 1].name === 'diagnostics' && <DiagnosticsScreen />}
               {stack[stack.length - 1].name === 'soon' && <SoonScreen id={(stack[stack.length - 1] as { id: string }).id} />}
@@ -716,6 +746,7 @@ function RestockApp() {
         {top.name === 'serverAdmin' && <ServerAdminScreen page={top.page} />}
         {top.name === 'homeAssistant' && <HomeAssistantScreen />}
         {top.name === 'household' && <HouseholdScreen />}
+        {top.name === 'resync' && <ResyncScreen />}
         {top.name === 'categories' && <CategoriesScreen section={top.section} />}
         {top.name === 'setup' && <SetupScreen />}
         {top.name === 'diagnostics' && <DiagnosticsScreen />}

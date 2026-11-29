@@ -133,6 +133,13 @@ export interface PriceReading {
   memberOnly: boolean; // needs Flybuys / Everyday Rewards
   promo?: string;
   source: 'auto' | 'manual' | 'demo' | 'imported';
+  /**
+   * 0.20.0: the price when ordering online, where the shop says it's lower than on the shelf (an
+   * online-only special). `price`, `wasPrice` and `isSpecial` are always the shelf's.
+   */
+  onlinePrice?: number;
+  /** 0.20.0: this reading is shown at its online price (lib/onlineOnly.ts: the shop's switch is on). Never stored. */
+  onlineOnly?: boolean;
 }
 
 /** A shop receipt kept in Restock (the Receipts add-on). The photo lives in Restock's private storage, not the phone's photos. */
@@ -304,6 +311,11 @@ export interface Settings {
   stores: Partial<Record<StoreChain, StoreChoice>>;
   /** The shops you use, in every section. */
   enabledChains: StoreChain[];
+  /**
+   * 0.20.0: the shops whose online-only specials you want shown (lib/onlineOnly.ts). Off for every
+   * shop unless turned on in its settings: Restock goes by the shelf. This phone's own choice.
+   */
+  onlineSpecials?: StoreChain[];
   /** Keg and Pharmacy tabs (0.10.3: and Baby and Pets): switched on? (They also need at least one shop picked.) */
   sections: { keg: boolean; pharmacy: boolean } & Partial<Record<CustomSection, boolean>>;
   /** 0.10.7: each custom section's name, colour and icon (shops.ts customDef; shared with the household). */

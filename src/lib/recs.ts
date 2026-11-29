@@ -1,6 +1,7 @@
 import { type Product, type Settings } from '../types';
 import { stockFresh, stockPlaces } from './stockWhere';
 import { customShop, priceSource, sectionOn, shopDef, tabsOf } from '../shops';
+import { showsOnline, withOnline } from './onlineOnly';
 import { allGroups, cardChains, getProducts, getProductsByBarcode, getSettings, groupProductIds, readingsFor } from './db';
 import { hasSize } from './unitPrice';
 import { recommend, type Recommendation } from './verdict';
@@ -141,7 +142,12 @@ export function resetRecsForTests(): void {
 async function workOutRecommendations(): Promise<Recommendation[]> {
   const [groups, cards, settings] = await Promise.all([allGroups(), cardChains(), getSettings()]);
   const ids = [...new Set(groups.flatMap(groupProductIds))];
-  const [productRows, readings] = await Promise.all([getProducts(ids), readingsFor(ids)]);
+  const [productRows, shelfReadings] = await Promise.all([getProducts(ids), readingsFor(ids)]);
+  // 0.20.0: where a shop's online-only specials are switched on, today's price there is its online one (lib/onlineOnly.ts).
+  const chainOf = new Map(productRows.map((p) => [p.id, p.chain]));
+  const readings = settings.onlineSpecials?.length
+    ? new Map([...shelfReadings].map(([id, list]) => [id, withOnline(list, showsOnline(settings, chainOf.get(id) ?? ''))]))
+    : shelfReadings;
   // Stock only counts when it's about your own store (Woolworths signed in, Coles with your branch).
   // 0.10.7: and only from a "Check stock" in the last few hours: it isn't checked in the background
   // any more, and older answers aren't shown (stock changes during the day).

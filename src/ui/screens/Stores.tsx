@@ -1,5 +1,6 @@
 import { canOpenShop } from '../../stores/http';
 import { isIos } from '../../lib/platform';
+import { canShowOnline, showsOnline } from '../../lib/onlineOnly';
 /** iPhone app: what a button for the shop's own page says where that page can't open. */
 const notHere = () => (isIos() ? 'Not on iPhone yet' : 'Works in the Android app');
 import { useState, type ReactNode } from 'react';
@@ -1524,6 +1525,35 @@ function ShopEditSheet({ settings, chain, onClose }: { settings: Settings; chain
       <p className="small" style={{ margin: 0 }}>
         {stockLine(settings, chain)}
       </p>
+
+      {/* 0.20.0: online-only specials, off unless turned on (lib/onlineOnly.ts). Only for shops that tell them from specials on the shelf. */}
+      <div className="eyebrow">Online-only specials</div>
+      {canShowOnline(chain) ? (
+        <label className="check">
+          <input
+            type="checkbox"
+            className="switch"
+            checked={showsOnline(settings, chain)}
+            aria-label={`Show online-only specials at ${chainName(chain)}`}
+            onChange={(e) => {
+              const rest = (settings.onlineSpecials ?? []).filter((c) => c !== chain);
+              void updateSettings({ onlineSpecials: e.target.checked ? [...rest, chain] : rest });
+            }}
+          />
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <span className="title" style={{ fontSize: 15 }}>
+              Show online-only specials
+            </span>
+            <span className="small">
+              Off: Restock goes by the price on the shelf, and a special that's only for ordering online isn't counted. On: for people who order from {chainName(chain)} online. Those specials show, count and notify, always marked "Online only".
+            </span>
+          </span>
+        </label>
+      ) : (
+        <p className="small" style={{ margin: 0 }}>
+          {chain === 'aldi' ? 'Aldi has no online store: its prices are the shelf’s.' : `${chainName(chain)} doesn't tell Restock which specials are online only, so Restock can't tell them apart here.`}
+        </p>
+      )}
 
       {chain === 'aldi' && <AldiAbout />}
       {!signIn && chain !== 'aldi' && (

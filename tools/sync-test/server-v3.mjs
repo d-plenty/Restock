@@ -120,9 +120,17 @@ switch (cmd) {
   }
   case 'history': {
     const w = await web3();
-    const r = await w.get('/api/v3/history?product=' + encodeURIComponent(args[0] ?? ''));
-    if (r.status !== 200) fail('history', r);
-    console.log(JSON.stringify(r.body));
+    // 0.20.0: from the Data page's export of prices (the old /api/v3/history went with 0.19.0).
+    const prices = [];
+    let after = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = await w.get(`/api/v3/data/export/prices?after=${after}&limit=1000`);
+      if (r.status !== 200) fail('history', r);
+      for (const row of r.body.rows ?? []) if (row.product_id === (args[0] ?? '')) prices.push(row);
+      if (!r.body.next) break;
+      after = r.body.next;
+    }
+    console.log(JSON.stringify({ prices }));
     break;
   }
   case 'health': {

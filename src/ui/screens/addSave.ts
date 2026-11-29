@@ -53,6 +53,7 @@ export async function saveStoreProducts(picks: Iterable<StoreProduct>, barcodeFo
         memberOnly: sp.memberOnly,
         promo: sp.promo,
         source: 'auto',
+        ...(sp.onlinePrice !== undefined ? { onlinePrice: sp.onlinePrice } : {}),
       });
     }
     if (!ids.includes(id)) ids.push(id);

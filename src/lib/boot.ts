@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { ensureDefaults, initDb, setMarketDriver } from './db';
+import { ensureDefaults, initDb, setEraseFile, setMarketDriver } from './db';
 import { createNativeDriver } from './sql/native';
 import { MIGRATIONS } from './sql/schema';
 import type { SqlDriver } from './sql/driver';
@@ -9,6 +9,7 @@ import type { SqlValue } from './sql/driver';
 import { isIos } from './platform';
 import { noteSaved, noteSaveFailed, saveState, setSaveFlusher } from './saveState';
 import { quiet } from './quietErrors';
+import { noteCheckFailed, noteDbFailure } from './damaged';
 
 /** A save writes the whole file: with the shared price history in it (several megabytes) it waits a little longer after a change. */
 const BIG_DB = 4_000_000;
@@ -168,7 +169,7 @@ export async function syncDatabase(): Promise<typeof syncDb> {
 
 /** The iPhone and iPad app on the system's SQLite: the same two files, kept as they were first (ios/nativeDb.ts). */
 async function openAppleDatabase(): Promise<void> {
-  const { AppleDb, readyFile, readLaneHere } = await import('../ios/nativeDb');
+  const { AppleDb, readyFile, readLaneHere, checkAppleDatabase, removeAppleDatabase } = await import('../ios/nativeDb');
   const { DB_FILE, MARKET_FILE } = await import('../ios/store');
   const web = {
     get: (key: string) => idb<unknown>('readonly', (s) => s.get(key)),
@@ -179,8 +180,15 @@ async function openAppleDatabase(): Promise<void> {
   // 0.15.2: reads on a lane of their own, where this build's native side has one.
   const readLane = await readLaneHere();
   const main = new AppleDb(DB_FILE, undefined, { readLane });
-  const updated = await versionChanged(main);
-  await initDb(main);
+  let updated = false;
+  try {
+    updated = await versionChanged(main);
+    await initDb(main);
+  } catch (e) {
+    // 0.20.0: a damaged file fails here or at the first read: remembered, so the app offers to mend it.
+    noteDbFailure(e, 'opening the database');
+    throw e;
+  }
   if (updated) {
     await main.run("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('rehousehold', '1')").catch(quiet('database'));
     await main.run("DELETE FROM sync_meta WHERE key LIKE 'folder_seen:%' OR key LIKE 'folder_ver:%'").catch(quiet('database'));
@@ -192,9 +200,28 @@ async function openAppleDatabase(): Promise<void> {
   setMarketDriver(market);
   // Every change is on the disk once it answers: nothing waits to be saved.
   setSaveFlusher(async () => undefined);
+  setEraseFile(() => removeAppleDatabase());
   syncDb = { db: main.forEngine(), saved: () => undefined };
-  await ensureDefaults();
+  await ensureDefaults().catch((e: unknown) => {
+    noteDbFailure(e, 'the first settings');
+    throw e;
+  });
+  // 0.20.0: SQLite's own check of the file, once a day, a while after opening (it holds up saves for
+  // a second or two on a big database). A file that fails it is offered a repair before anything else breaks.
+  setTimeout(() => {
+    void (async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const last = await main.query<{ value: string }>("SELECT value FROM kv WHERE key = 'dbChecked'").catch(() => []);
+      if (last[0]?.value === JSON.stringify(today)) return;
+      const r = await checkAppleDatabase().catch(() => undefined);
+      if (!r) return;
+      if (r.ok) await main.run("INSERT OR REPLACE INTO kv (key, value) VALUES ('dbChecked', ?)", [JSON.stringify(today)]).catch(quiet('database'));
+      else noteCheckFailed(r.said);
+    })();
+  }, DB_CHECK_AFTER_MS);
 }
+/** How long after opening the iPhone's database is checked. */
+const DB_CHECK_AFTER_MS = 25_000;
 
 /**
  * Whether this is a different version from last time (or the database needs upgrading). 0.9.6: Restock
