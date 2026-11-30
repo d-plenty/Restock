@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { extrasAllowed } from '../../lib/extras';
 import { backupJson, EVERYTHING, exportBackup, exportCounts, GIFT_NO_PASSWORD_WARNING, giftCardsUnlocked, type ExportParts } from '../../lib/backup';
 import { confirmAction } from '../../lib/confirm';
 import { getSettings, priceHistorySpan } from '../../lib/db';
@@ -6,7 +7,7 @@ import { SECTION_NAMES, SECTIONS, type Section, slots } from '../../shops';
 import { historyLabel, type Settings } from '../../types';
 import { cardsCount } from '../../lib/giftCards';
 import { canSendDirect, deviceLan, offerData, type Offer } from '../../lib/handover';
-import { Icon, Sheet } from '../components';
+import { Brief, Icon, Sheet } from '../components';
 import { PairingQr } from './SyncCodes';
 
 /** What can be picked in a backup, and how many of each there are. */
@@ -129,9 +130,9 @@ export function PartsPicker({
         sec === 'pantry' && counts.hasExtras
           ? row(
               'extras',
-              'Beta features (custom tabs and other shops)',
+              'Extra shops and tabs',
               extrasOn
-                ? 'Your custom tabs, and everything from shops besides Coles, Woolworths and Aldi. Where it goes, Beta testing features is turned on.'
+                ? 'Your custom tabs, and everything from shops besides Coles, Woolworths and Aldi. Where it goes, Extra shops and tabs is turned on.'
                 : 'Left out: only Coles, Woolworths and Aldi and the Pantry go. Custom tabs, and products, prices and receipts from other shops, stay behind.',
               true,
               extrasOn,
@@ -234,7 +235,7 @@ export function ExportSheet({ onClose, onDone }: { onClose: () => void; onDone: 
   const pwProblem = !lock ? undefined : pw.length < 8 ? 'At least 8 characters.' : pw !== pw2 ? 'The two don’t match yet.' : undefined;
   useEffect(() => {
     void Promise.all([exportCounts(), getSettings(), priceHistorySpan().catch(() => undefined)]).then(([c, s, span]) => {
-      setCounts({ ...c, hasSettings: true, pricesNote: pricesIn(s, span), hasExtras: c.extras });
+      setCounts({ ...c, hasSettings: true, pricesNote: pricesIn(s, span), hasExtras: c.extras && extrasAllowed() });
       setParts((p) => ({
         ...p,
         sections: SECTIONS.filter((s) => c.bySection[s] > 0),
@@ -358,7 +359,7 @@ export function ExportSheet({ onClose, onDone }: { onClose: () => void; onDone: 
             <span className="title" style={{ fontSize: 15 }}>
               Lock it with a password
             </span>
-            <span className="small">The whole file is encrypted on this phone. Without the password nobody can open it, including you.</span>
+            <span className="small"><Brief title="Lock it with a password">The whole file is encrypted on this phone. Without the password nobody can open it, including you.</Brief></span>
           </span>
         </label>
         {lock && (
@@ -386,14 +387,14 @@ export function ExportSheet({ onClose, onDone }: { onClose: () => void; onDone: 
               Connections (Restock server, Home Assistant)
             </span>
             <span className="small">
-              So the new phone joins your server as a phone of its own, and Home Assistant just works (its token goes too). Only in a file locked with a password, or one sent straight to
-              another phone.
+              <Brief title="Connections (Restock server, Home Assistant)">So the new phone joins your server as a phone of its own, and Home Assistant just works (its token goes too). Only in a file locked with a password, or one sent straight to
+              another phone.</Brief>
             </span>
           </span>
         </label>
         {parts.connections && !lock && (
           <p className="small" style={{ margin: '0 14px 12px', color: 'var(--amber-ink)' }}>
-            Lock it with a password to save them in a file. Sending straight to another phone takes them as it is.
+            <Brief title="Connections (Restock server, Home Assistant)">Lock it with a password to save them in a file. Sending straight to another phone takes them as it is.</Brief>
           </p>
         )}
       </div>

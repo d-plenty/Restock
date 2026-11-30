@@ -288,6 +288,15 @@ final class SyncFolder {
             }
             if (ver != null) e.setMeta(verKey, ver);
             String device = m.optString("device", "");
+            // 0.20.3: a file written by a Restock older than this one syncs with is passed over (the Sync
+            // screen says which phone). Its next file, once that phone is updated, is read as usual.
+            if (SyncEngine.appTooOld(m.optString("app", ""))) {
+                e.noteOldPeer(device, m.optString("name", null), m.optString("app"));
+                e.setMeta(seenKey, sum);
+                e.setMeta(catchKey, null);
+                continue;
+            }
+            e.noteOldPeer(device, null, null);
             // 0.9.2: on a server each file is its writer's own (the server lets a phone or browser write only
             // its own name), so a file that names another device inside is passed over: a browser can't pose
             // as a phone (or as another browser) by what it puts in its file.
@@ -527,6 +536,8 @@ final class SyncFolder {
             out.put("v", 1);
             out.put("device", me);
             out.put("name", e.name());
+            // 0.20.3: which Restock wrote it (a phone doesn't take a file from one older than SyncEngine.MIN_APP)
+            if (PhoneSummary.appVersion != null) out.put("app", PhoneSummary.appVersion);
             out.put("keyv", keyv());
             out.put("at", now);
             JSONArray entries = c.getJSONArray("entries");

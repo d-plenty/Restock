@@ -1019,6 +1019,31 @@ versions pass along without reading.
   Deleting the row deletes the gift card on every phone that shares them.
 - **0.20.2** Android `RestockNative.checkNow({ slot, byHand })`: `byHand` (a pressed Check now) is the only check
   that doesn't leave out what another phone read today. Inside the app; nothing on the wire.
+- **0.20.3** the oldest Restock a server takes is **0.20.0** (`MIN_APP`; it was 0.14.0): an older phone gets
+  403 `old-app`. A phone asks `GET /api/v3/health` when a code is scanned and doesn't join a server whose
+  `version` is older than 0.20.0. Backup files carry `madeWith` (the Restock that wrote them); one without it and
+  dated before 28 November 2026, or with an older `madeWith`, isn't opened. The household's `beta` row is now
+  called **Extra shops and tabs** on screen; the row and the API field keep their names. Copies of the app
+  from Google Play and the App Store take no notice of the row.
+- **0.20.3** phones say their Restock version to each other: `app` (for example `"0.20.3"`) in every message on
+  the Wi-Fi (the `hello` and each answer) and in a phone's own `restock-sync-<device>.bin`. A `hello` whose
+  `app` is older than `MIN_APP` is answered `{ error: "Update Restock on this phone to 0.20.0 or newer…" }`; an
+  asker that gets an older `app` back stops there; a file with an older `app` is passed over (marked seen).
+  Each side notes it in `sync_meta` `old_peer` (`{ device, name, app }`, never sent) for the Sync screen, and
+  clears it when that device next says a version that's fine. No `app` at all (0.20.2 and older) is taken as
+  before. The server's own file carries none; the server judges phones by `X-Restock-App` as it always has.
+- **0.20.3** "Add when it's on special", shared with the household: `household_settings` `wait:<group id>` →
+  JSON `{ at }` (when it was asked). Written by a phone that shares it (`settings.shareWaiting`, on unless
+  false; its own choice in Resync), deleted when the item goes on the list or someone stops it. The list line a
+  phone adds has the id `ws-<group id>-<at in ms>`, so two phones that find the special at once add the same
+  row. Servers and older phones carry the rows without reading them. A phone outside a household, or with
+  sharing off, keeps its own in `kv` `waitForSpecial` (`{ <group id>: <at> }`), never sent.
+- **0.20.3** "Every week", shared the same way: `household_settings` `weekly:<group id>` → `{ at }` for each
+  item, and one row `weekly-plan` → `{ day, every, from, ran }`: the big shop's day (0 Sunday to 6 Saturday),
+  every 1 to 4 weeks, counted from `from`, and `ran`, the time (ms) of the last round a phone added, so another
+  phone doesn't add that round again. A round is due at 18:00 the day after the shop day. Its list lines have the
+  id `wk-<group id>-<round in ms>`. Outside a household, or with sharing off: `kv` `weeklyItems`, `kv`
+  `weeklyRan` and `settings.bigShop`.
 - **0.20.1** `GET /api/v3/settings` adds `beta` (the switch, or `betaInUse`) and `betaInUse` (the household's
   rows hold a `tab:<section>` that's `true`, or a `shop:<chain>` with `on: true` for a shop besides `coles`,
   `woolworths` and `aldi`). `PUT /api/v3/settings { beta: true | false }`: anything but a boolean is 400 `beta`;

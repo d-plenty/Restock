@@ -1,3 +1,6 @@
+import { DAY_NAMES, everyWords, setWeekly, shopPlan, weeklyItems } from '../../lib/weekly';
+import { OptionTile, ShopDaySheet, weeklySub } from '../WhereTo';
+import { setWaitingForSpecial, specialNow, waitingForSpecial } from '../../lib/waitForSpecial';
 import { useNow } from '../useNow';
 import { ShelfNotices } from './ShelfNotices';
 import { useRef, useState } from 'react';
@@ -20,7 +23,7 @@ import { ALERT_LEVELS, computeStats, HISTORY_DAYS, multiBuy, optionStyle, produc
 
 const wordList = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 import { chainName, HISTORY_WEEKS, historyLabel, LEARNING_DAYS, type Group, type PriceReading } from '../../types';
-import { Hold, MoreInfo, RowInfo, previewFromOption, ProductPreview, ChainDot, Icon, Sheet, SwapBox, TopBar, ScreenWaiting } from '../components';
+import { Hold, More, MoreInfo, RowInfo, previewFromOption, ProductPreview, ChainDot, Icon, Sheet, SwapBox, TopBar, ScreenWaiting } from '../components';
 import { CheapestInfoTag, MemberInfoTag, MultiInfoTag, StockInfoTag, SwapInfoTag, VerdictInfoTag } from '../tagInfo';
 import { useNav } from '../nav';
 import { costcoIsOn, isLocalOnlyShop, searchChainsIn, type StoreChain } from '../../shops';
@@ -140,12 +143,15 @@ export function ItemScreen({ groupId }: { groupId: string }) {
   const data = useLive(async () => {
     const group = await getGroup(groupId);
     if (!group) return null;
-    const [recs, readings, categories, onList, cards] = await Promise.all([
+    const [recs, readings, categories, onList, cards, waitingIds, weeklyIds, plan] = await Promise.all([
       loadRecommendations(),
       readingsFor(groupProductIds(group)),
       allCategories(),
       openEntryForGroup(groupId),
       cardChains(),
+      waitingForSpecial(),
+      weeklyItems(),
+      shopPlan(),
     ]);
     // Deleted on another phone (or a moment ago): show "Item removed".
     const rec = recs.find((r) => r.group.id === groupId);
@@ -157,12 +163,18 @@ export function ItemScreen({ groupId }: { groupId: string }) {
       categories: categories.filter((c) => c.section === (group.section ?? 'pantry')),
       onList,
       cards,
+      // 0.20.3: waiting to go on the list when it's on special (lib/waitForSpecial.ts)
+      waiting: waitingIds.has(groupId),
+      // 0.20.3: goes back on the list after each big shop (lib/weekly.ts)
+      weekly: weeklyIds.has(groupId),
+      plan,
     };
   }, [groupId]);
   const [selected, setSelected] = useState<string>();
   const [sheet, setSheet] = useState<'edit' | 'alerts' | 'price' | 'menu' | { option: Option; wantUnit?: 'g' | 'ml' | 'ea' }>();
   // 0.13.1: inventory (Inventory.tsx)
   const inv = useInventory();
+  const [askDay, setAskDay] = useState(false);
   const [haveOpen, setHaveOpen] = useState(false);
   // 0.12.8: the Products I buy fold, so Edit can open it (a hook: kept above the early returns)
   const productsFold = useRef<HTMLDetailsElement>(null);
@@ -181,7 +193,7 @@ export function ItemScreen({ groupId }: { groupId: string }) {
     );
   }
 
-  const { group, rec, readings, categories, onList, cards } = data;
+  const { group, rec, readings, categories, onList, cards, waiting, weekly, plan } = data;
   // Listed in the order picked on this page (0.7.6): by shop then size, cheapest first, or A to Z.
   const order = appSettings?.productOrder ?? 'size';
   const ordered = orderOptions(rec.options, order);
@@ -257,6 +269,35 @@ export function ItemScreen({ groupId }: { groupId: string }) {
     } finally {
       adding.current = false;
     }
+  };
+
+  // 0.20.3: "Every week": back on the list after each big shop. The first time, which day that is gets asked.
+  const toggleWeekly = async () => {
+    if (weekly) {
+      await setWeekly(group.id, false);
+      nav.toast(`${group.name} is no longer added ${everyWords(plan?.every ?? 1).toLowerCase()}`);
+    } else if (!plan) setAskDay(true);
+    else {
+      await setWeekly(group.id, true);
+      nav.toast(`${group.name} goes on your list after each ${DAY_NAMES[plan.day]} shop`);
+    }
+  };
+
+  // 0.20.3: "Add when it's on special": wanted, but not until it's on sale. On special already: it goes on now.
+  const waitForSpecial = async () => {
+    if (waiting) {
+      await setWaitingForSpecial(group.id, false);
+      nav.toast(`No longer waiting for a special on ${group.name}`);
+      return;
+    }
+    if (specialNow(rec)) {
+      const added = await addToListUndoable(group);
+      if (!added) nav.toast('Already on your shopping list');
+      else nav.toast(`${group.name} is on special now, so it’s on your shopping list`);
+      return;
+    }
+    await setWaitingForSpecial(group.id, true);
+    nav.toast(`${group.name} goes on your shopping list when it’s on special`);
   };
 
   const row = (o: Option, tag?: 'cheapest' | 'swap') => (
@@ -406,9 +447,42 @@ export function ItemScreen({ groupId }: { groupId: string }) {
 
       <AlertsPrompt name={group.name} />
 
-      <button className={`btn block ${onList ? '' : 'primary'}`} onClick={addToList}>
-        <Icon name={onList ? 'cartCheck' : 'cartPlus'} size={18} /> {onList ? 'On your shopping list' : 'Add to shopping list'}
-      </button>
+      {/* 0.20.3: one card for getting it onto the list: now, when it's on special, or every week (WhereTo.tsx).
+          Each box is a switch: green with a tick when it's on, saved as it's tapped. */}
+      <div className="card auto-card">
+        <div className="auto-card-head">
+          <strong>Put it on my shopping list</strong>
+          <span className="small">
+            Tap to turn on or off.{' '}
+            <More title="Put it on my shopping list">
+              <p>
+                <strong>Now</strong> puts it on the list for this trip.
+              </p>
+              <p>
+                <strong>When it&rsquo;s on special</strong> is for something you want, but not until it&rsquo;s on sale. Restock keeps checking its price as usual, and when a price check finds it on special at one of your shops it goes on your
+                shopping list and you&rsquo;re told. That happens once: turn it on again to wait for the next special.
+              </p>
+              <p>
+                <strong>{everyWords(plan?.every ?? 1)}</strong> is for what you buy every shop. It goes back on your list the evening after your big shop, unless it&rsquo;s already there. Change the day, or how often, in Settings, Shopping
+                list and receipts.
+              </p>
+              <p>What&rsquo;s set is listed at the bottom of your shopping list. In a household it&rsquo;s shared; Sync, Resync has a switch for that, on unless you turn it off.</p>
+            </More>
+          </span>
+        </div>
+        <OptionTile icon="cart" title="Now" sub={onList ? 'On your shopping list' : 'For this trip'} on={!!onList} onClick={addToList} />
+        <OptionTile icon="tag" title="When it’s on special" sub={waiting ? 'Waiting: added when the price drops' : 'Restock adds it when the price drops'} on={waiting} onClick={() => void waitForSpecial()} />
+        <OptionTile icon="refresh" title={everyWords(plan?.every ?? 1)} sub={weeklySub(plan)} on={weekly} onClick={() => void toggleWeekly()} />
+      </div>
+      {askDay && (
+        <ShopDaySheet
+          onClose={() => setAskDay(false)}
+          onSaved={(p) => {
+            setAskDay(false);
+            void setWeekly(group.id, true).then(() => nav.toast(`${group.name} goes on your list after each ${DAY_NAMES[p.day]} shop`));
+          }}
+        />
+      )}
 
       {/* 0.13.1: how much is at home, when this item's tab keeps an inventory; a tap changes it */}
       {inv.tabs.has(group.section ?? 'pantry') && (

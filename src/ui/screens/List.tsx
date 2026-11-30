@@ -1,3 +1,4 @@
+import { WaitingForSpecial } from './WaitingForSpecial';
 import { autoClearOn } from '../../lib/listAutoClear';
 import { useResetOn } from '../useResetOn';
 import { useChunks } from '../useChunks';
@@ -1160,6 +1161,9 @@ export function ListScreen() {
           </button>
         </Sheet>
       )}
+
+      {/* 0.20.3: pantry items waiting to go on the list when they're on special */}
+      {!selecting && <WaitingForSpecial recs={allRecs} />}
 
       {picking && <PickItemSheet entry={picking} fromHa={!!toPick?.has(picking.id)} onClose={() => setPicking(undefined)} />}
       {pantrying && <PickItemSheet entry={pantrying} toPantry fromHa={false} onClose={() => setPantrying(undefined)} />}

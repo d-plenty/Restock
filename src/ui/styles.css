@@ -5556,6 +5556,218 @@ svg.icon-info {
   width: min(220px, 70vw);
 }
 
+/* 0.20.3: the boxes for where an item goes (WhereTo.tsx): green with a tick when on */
+.opt-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.opt-tile.tall {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 124px;
+  padding: 14px;
+}
+.opt-tile-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  color: var(--ink);
+}
+.opt-tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.opt-tile-text .title {
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+.opt-tile-tick {
+  color: var(--green);
+  flex: none;
+}
+.opt-tile.tall .opt-tile-tick {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+.opt-tile[aria-pressed='true'] {
+  border-color: var(--green);
+  background: var(--green-bg);
+}
+.opt-tile[aria-pressed='true'] .opt-tile-icon {
+  background: var(--green-solid);
+  color: var(--on-accent);
+}
+.opt-tile:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.opt-tile[aria-disabled='true'] {
+  cursor: default;
+}
+.auto-card {
+  gap: 12px;
+}
+.auto-card-head,
+.where-to-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.auto-card-head strong,
+.where-to-head strong {
+  font-size: var(--fs-lg);
+}
+.where-to {
+  gap: 12px;
+}
+.where-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.where-to-says {
+  margin: 0;
+  text-align: center;
+}
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.day-grid .chip {
+  justify-content: center;
+  min-height: var(--hit);
+}
+
+/* 0.20.3: an item's "Add when it's on special", under Add to shopping list */
+.wait-special {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wait-special .small {
+  text-align: center;
+}
+.auto-adds {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.auto-adds-head .link-btn {
+  font-size: var(--fs-sm);
+}
+.auto-adds-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wait-list-name {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wait-special .btn[aria-pressed='true'] {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* 0.20.3: Settings → About: which copy this is, then where its updates come from */
+.page-hero {
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 20px 16px 18px;
+}
+.page-hero .page-hero-tile {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-lg);
+  margin-bottom: 4px;
+}
+.page-hero-lead {
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  line-height: 1.2;
+}
+.page-hero .small {
+  max-width: 34ch;
+}
+/* a row that's a link reads as a row, not as a link (the arrow on its right says it leaves the app) */
+.card > a.row,
+.card > a.row:visited {
+  color: inherit;
+  text-decoration: none;
+}
+.about-version {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.about-come {
+  margin: 0;
+  padding: 12px 14px;
+}
+.about-updates .update-way .grow .title {
+  font-size: var(--fs-body);
+}
+.about-updates .update-way {
+  flex-wrap: nowrap;
+}
+.about-updates .update-way .grow {
+  flex: 1 1 0;
+}
+.about-updates .update-way-btns {
+  flex: none;
+}
+.about-updates .update-way-btns .btn {
+  min-width: 128px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.about-line {
+  border-top: 1px solid var(--line);
+}
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--green);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* 0.11.0: Price checks → Custom: the days of the week as chips */
 .day-picks {
   display: flex;

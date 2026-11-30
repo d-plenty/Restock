@@ -26,7 +26,7 @@ import {
 import { MIN_HA_VERSION, tooOld } from '../../lib/haSync';
 import { agoText } from '../../lib/sync';
 import { useLive } from '../../lib/useLive';
-import { LoadingBar, TopBar, More, ScreenWaiting } from '../components';
+import { PageHero, LoadingBar, TopBar, More, ScreenWaiting } from '../components';
 import { useNav } from '../nav';
 // 0.9.5 (save): the switch, the list and the address wait for Save settings; Test connection and Sync now run straight away.
 import { saveFirst, stage, staged } from '../../lib/settingsDraft';
@@ -274,12 +274,11 @@ export function HomeAssistantScreen() {
 
       {!haAvailable() && <NotHereBanner title="Home Assistant works in the Android app" />}
 
-      <div className="card" style={{ gap: 8 }}>
-        <strong>Your shopping list in Home Assistant, both ways</strong>
+      <PageHero icon="home" tone="blue" lead="Your shopping list in Home Assistant, both ways">
         <span className="small">Your Restock list and Home Assistant's list stay the same, both ways.{' '}<More title="How it works"><p>What you add, tick or take off in Restock shows on Home Assistant's list, and the other way round. Say "Okay Nabu, add milk to my
           shopping list" and milk is on your Restock list next time you open it.</p><p>If it's clearly one of your pantry items, it's added as that item. If not, it's added as "milk", with a <strong>Pick my milk</strong> button
           so you can say which one you mean.</p></More></span>
-      </div>
+      </PageHero>
 
       {on && <NotServerWide />}
 

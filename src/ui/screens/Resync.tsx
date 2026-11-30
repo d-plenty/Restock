@@ -2,6 +2,7 @@
 // one place, then everything compared again (lib/resync.ts). Starting to share something is never a
 // merge: the household's copy (the default) or this phone's. Stopping asks whether this phone's copy
 // goes (the default) or stays. The same screen on a Restock server and between phones.
+import { setWaitSharing } from '../../lib/waitForSpecial';
 import { useEffect, useState } from 'react';
 import { saveCopyInApp } from '../../lib/backup';
 import { askChoice, confirmAction } from '../../lib/confirm';
@@ -11,7 +12,7 @@ import { getSettings, updateSettings } from '../../lib/db';
 import { resyncWords, runResync, type ResyncPlan, type Use } from '../../lib/resync';
 import { RestockNative, type SyncInfo, type TakeBack } from '../../lib/sql/native';
 import { SECTION_NAMES, SECTIONS, type Section } from '../../shops';
-import { ScreenWaiting, TopBar } from '../components';
+import { Brief, More, PageHero, ScreenWaiting, TopBar } from '../components';
 import { useNav } from '../nav';
 
 type Kind = 'keg' | 'pharmacy' | 'receipts' | 'cards';
@@ -38,6 +39,8 @@ export function ResyncScreen() {
   // 0.20.2: gift cards have a switch of their own (lib/giftShare.ts): off unless turned on, and only with loyalty cards shared.
   const giftOn = !!useLive(getSettings, [])?.shareGiftCards;
   const [giftSaid, setGiftSaid] = useState<string>();
+  // 0.20.3: "Add when it's on special" is shared unless turned off (lib/waitForSpecial.ts); saved straight away.
+  const waitOn = useLive(getSettings, [])?.shareWaiting !== false;
   const setGift = async (on: boolean) => {
     setGiftSaid(undefined);
     try {
@@ -84,8 +87,8 @@ export function ResyncScreen() {
   const withWhat = server ? 'your server' : 'the other phones';
   const now = sharedNow(info);
   const rows: { kind: Kind; title: string; sub: string }[] = [
-    { kind: 'keg', title: SECTION_NAMES.keg, sub: 'Its items and list · A beta feature' },
-    { kind: 'pharmacy', title: SECTION_NAMES.pharmacy, sub: 'Its items and list · A beta feature' },
+    { kind: 'keg', title: SECTION_NAMES.keg, sub: 'Its items and list · An extra' },
+    { kind: 'pharmacy', title: SECTION_NAMES.pharmacy, sub: 'Its items and list · An extra' },
     // Between phones, receipts are the household owner's one switch (Sync → Household), not each phone's.
     ...(server ? [{ kind: 'receipts' as Kind, title: 'Receipts', sub: 'What you spent, and the photos' }] : []),
     { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone can scan them. Gift cards have their own switch, below.' },
@@ -162,10 +165,17 @@ export function ResyncScreen() {
   return (
     <div className="screen">
       <TopBar title="Resync" />
-      <p className="small" style={{ margin: 0 }}>
-        Check what this phone shares with {withWhat}, then Restock compares everything again, both ways. Use it when phones seem out of step, or to start or stop sharing something.
-        {!server && ' On the other phones, open Resync too if they should share the same things.'}
-      </p>
+      <PageHero icon="refresh" tone="green" lead="Compare everything again" sub="Pick what this phone shares, then sync from scratch, both ways.">
+        <span className="small">
+          For when phones seem out of step.{' '}
+          <More title="Resync">
+            <p>
+              Check what this phone shares with {withWhat}, then Restock compares everything again, both ways. Use it when phones seem out of step, or to start or stop sharing something.
+              {!server && ' On the other phones, open Resync too if they should share the same things.'}
+            </p>
+          </More>
+        </span>
+      </PageHero>
 
       <div className="eyebrow">This phone shares</div>
       <div className="card flush">
@@ -212,6 +222,32 @@ export function ResyncScreen() {
             {giftSaid}
           </p>
         )}
+      </div>
+
+      {/* 0.20.3: what's waiting for a special: shared unless turned off, saved straight away */}
+      <div className="card flush">
+        <label className="check">
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <span className="title" style={{ fontSize: 15 }}>
+              Added for you
+            </span>
+            <span className="small">
+              <Brief title="Added for you">
+                What Restock adds to the list by itself: every-week items and what’s waiting for a special. On, anyone in the household can set or stop them, the big shop day is the household’s, and each is added once. Off, this phone keeps a copy of what’s set now and carries on by itself.
+              </Brief>
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            className="switch"
+            checked={waitOn}
+            disabled={!!doing}
+            aria-label="Share what’s added for you"
+            onChange={(e) => {
+              void setWaitSharing(e.target.checked).then(() => void RestockNative.syncNow().catch(() => undefined));
+            }}
+          />
+        </label>
       </div>
 
       {turningOn.map((k) => (

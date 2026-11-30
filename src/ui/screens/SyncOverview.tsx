@@ -1,3 +1,4 @@
+import { MIN_APP } from '../../lib/minVersion';
 import { IosBox } from '../IosWhy';
 import { deviceWord, isIos } from '../../lib/platform';
 import { useState } from 'react';
@@ -5,7 +6,7 @@ import { RestockNative } from '../../lib/sql/native';
 import { protection, suggestLocalText, syncStatus, wifiSyncOn } from '../../lib/protection';
 import { agoText, canSync, dayAndTime, serverName, syncAvailable, syncNowMessage, type SyncInfo } from '../../lib/sync';
 import type { Settings } from '../../types';
-import { Icon, More } from '../components';
+import { Brief, Icon, More } from '../components';
 import { useNav } from '../nav';
 import { SuggestLocalBackup } from './Backups';
 import { serverSummary } from './Sync';
@@ -62,6 +63,15 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
 
   return (
     <>
+      {/* 0.20.3: a phone in the household on a Restock too old to sync with: said here until it's updated */}
+      {info?.oldPeer && (
+        <div className="banner amber" role="status">
+          <strong>{info.oldPeer.name || 'A phone in your household'} needs updating</strong>
+          <span style={{ fontSize: 13 }}>
+            It's on Restock {info.oldPeer.app}. This phone syncs with {MIN_APP} or newer, so nothing is swapped with it until it's updated. It keeps everything it has.
+          </span>
+        </div>
+      )}
       {info && p.covered && (
         <div className={`sync-strip${status.ok ? ' ok' : ' warn'}`} role="status">
           <div className="sync-strip-head">
@@ -174,8 +184,8 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
               </summary>
               <div className="fold-body" style={{ padding: '4px 14px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <span className="small">
-                  Two iPhones or iPads can swap changes straight to each other on the same Wi-Fi. It only happens while Restock is open on screen on
-                  both at the same moment, so changes can sit for days without either of you noticing. iCloud sync doesn't have that problem.
+                  <Brief title="Advanced">Two iPhones or iPads can swap changes straight to each other on the same Wi-Fi. It only happens while Restock is open on screen on
+                  both at the same moment, so changes can sit for days without either of you noticing. iCloud sync doesn't have that problem.</Brief>
                 </span>
                 <button className="btn small" style={{ alignSelf: 'flex-start' }} onClick={() => nav.push({ name: 'wifiSync', apple: true })}>
                   Set it up anyway

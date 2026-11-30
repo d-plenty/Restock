@@ -68,7 +68,15 @@ async function myTurn(): Promise<number> {
 }
 
 export function checkPrices(onProgress?: (done: number, total: number) => void, opts?: CheckOptions): Promise<CheckResult> {
-  if (!running) running = doCheck(onProgress, opts).finally(() => (running = undefined));
+  if (!running)
+    running = doCheck(onProgress, opts)
+      .then((r) => {
+        // 0.20.3: anything waiting for a special that now has one goes on the shopping list (lib/waitForSpecial.ts)
+        void import('./waitForSpecial').then((w) => w.specialsToListNow()).catch(() => undefined);
+        void import('./weekly').then((w) => w.weeklyToListNow()).catch(() => undefined);
+        return r;
+      })
+      .finally(() => (running = undefined));
   return running;
 }
 

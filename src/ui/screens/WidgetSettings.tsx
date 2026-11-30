@@ -1,4 +1,5 @@
 // 0.9.5 (save): waits for Save settings on a settings screen (settingsDraft.ts).
+import { Brief } from '../components';
 import { afterSave, updateSettings } from '../../lib/settingsDraft';
 import { useState } from 'react';
 import { isDark, textOn } from '../../lib/theme';
@@ -100,7 +101,7 @@ export function WidgetSettings({ settings }: { settings: Settings }) {
         </div>
       </div>
       <p className="small" style={{ margin: 0 }}>
-        "Like the app" uses your theme colour, with the title in your accent colour and Quick actions in your app icon&rsquo;s colour. "Automatic" text picks white or dark, whichever is easier to read on the background.
+        <Brief title="Widget colours">"Like the app" uses your theme colour, with the title in your accent colour and Quick actions in your app icon&rsquo;s colour. "Automatic" text picks white or dark, whichever is easier to read on the background.</Brief>
       </p>
     </div>
   );

@@ -200,7 +200,7 @@ describe('picking what to restore', () => {
     const product = (await allProducts()).find((p) => p.id === g.usualProductId)!;
     await updateGroup(g.id, { name: `${product.name} 2 pack` });
     const tables = await snapshot();
-    const file = JSON.stringify({ app: 'restock', version: 2, exportedAt: '2026-11-01T00:00:00Z', tables });
+    const file = JSON.stringify({ app: 'restock', version: 2, exportedAt: '2026-11-30T00:00:00Z', tables });
 
     // This phone has its own list, card and theme.
     await removeDemo();
@@ -398,7 +398,7 @@ describe('restoring settings', () => {
     await updateSettings({ sections: { keg: false, pharmacy: false }, stores: {} });
     const old = await snapshot();
     old.kv = old.kv.map((k) => (k.key === 'settings' ? { ...k, value: { ...(k.value as object), setup: undefined, look: undefined } } : k));
-    const file = JSON.stringify({ app: 'restock', version: 2, exportedAt: '2026-10-01T00:00:00Z', tables: old });
+    const file = JSON.stringify({ app: 'restock', version: 2, exportedAt: '2026-11-30T00:00:00Z', tables: old });
     // This phone: set up with Keg and Pharmacy on and a store picked.
     await removeDemo();
     await updateSettings({

@@ -6,7 +6,7 @@ import { useLive } from '../../lib/useLive';
 import { chainName } from '../../shops';
 import { isNative } from '../../stores/http';
 import type { Settings } from '../../types';
-import { Icon, Sheet, timeAgo, More } from '../components';
+import { Brief, Icon, Sheet, timeAgo, More } from '../components';
 import { useNav } from '../nav';
 
 // 0.10.0: Shared prices, one switch (Settings → Privacy and sharing, and setup): this phone gets
@@ -182,7 +182,7 @@ export function SharedPricesSection({ settings }: { settings: Settings }) {
                 <span className="title" style={{ fontSize: 15 }}>
                   Only on Wi-Fi
                 </span>
-                <span className="small">Downloads wait for Wi-Fi. Download now always goes ahead. Sending is a few kilobytes, so it goes any time.</span>
+                <span className="small"><Brief title="Only on Wi-Fi">Downloads wait for Wi-Fi. Download now always goes ahead. Sending is a few kilobytes, so it goes any time.</Brief></span>
               </span>
             </label>
             <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>

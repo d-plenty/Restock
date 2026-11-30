@@ -6,6 +6,18 @@ import type { VersionNotes } from './whatsNew';
 
 export const EARLIER: VersionNotes[] = [
   {
+    version: '0.20.2',
+    about: 'Online-only specials at Woolworths are caught properly, a new phone no longer re-checks every price, the Cards screen is tidier, and Settings search finds things by the words you’d use.',
+    changes: [
+      'Woolworths online-only specials: some still showed as ordinary specials. Woolworths marks them with a badge Restock wasn’t reading; now it does, so they show the shelf price unless you turn on Show online-only specials for that shop. The next price check corrects the ones you have.',
+      'Android: a newly added phone (or any check that isn’t a Check now you pressed) no longer reads every product again when another phone in the household has already checked today.',
+      'Cards: a card that runs out within a month says Expires soon, and one that has says Expired, on the list and on the card. It still opens and scans. The expiry date shows an Add a date button when there’s none.',
+      'Move your cards has moved from the Cards screen to Settings → Backups.',
+      'Gift cards can be shared with your household if you want: a switch of their own in Settings → Sync → Resync, off unless you turn it on. Everyone then sees each card’s number, PIN and balance. Every phone needs 0.20.2.',
+      'Settings search understands more words: “internet” finds online-only specials, “theme” finds colours, “upgrade” finds updates. Settings kept on other screens (a shop’s own switches, the list’s View options, Resync) come up too, and a tap opens them.',
+    ],
+  },
+  {
     version: '0.20.1',
     about: 'Getting ready for 1.0: Restock no longer updates itself, custom tabs and the other shops move behind Beta testing features, and ticked items clear themselves after a day.',
     changes: [

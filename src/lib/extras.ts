@@ -1,4 +1,4 @@
-// 0.20.1: Beta testing features (Settings → Advanced), now one switch for everything that isn't
+// 0.20.1: Extra shops and tabs (Settings → Advanced), now one switch for everything that isn't
 // ready for 1.0: custom tabs (Bottle shop, Chemist, Baby, Pets and the ones you make) and every
 // shop that isn't Coles, Woolworths or Aldi (Costco, IGA, the chemists, shops you added). The rules,
 // with no database here (extrasState.ts has that), so the phone, the server's page and the tests
@@ -23,9 +23,21 @@ export const CORE_SHOPS = ['coles', 'woolworths', 'aldi'] as const;
 /** A shop that needs no beta switch: one of the three, or "other" (a price typed in by hand, not a shop). */
 export const isCoreShop = (c: string | null | undefined): boolean => !c || c === 'other' || (CORE_SHOPS as readonly string[]).includes(c);
 
-/** What "Beta testing features" covers, wherever it's said. */
+/** What "Extra shops and tabs" covers, wherever it's said. */
 export const BETA_COVERS = 'custom tabs and every shop besides Coles, Woolworths and Aldi';
 export const BETA_WHY = 'They aren’t ready for the official version yet, so they’re kept behind this switch while Restock gets ready for 1.0.';
+
+/**
+ * 0.20.3: the copies of Restock from Google Play and the App Store have the Pantry and the three
+ * supermarkets only. There the switch isn't shown and never comes on, whatever a household, a server
+ * or a backup says; anything of the extras that arrives is put away (nothing is deleted).
+ * updates.ts learnChannel sets it once the app knows which copy it is.
+ */
+let allowed = true;
+export const extrasAllowed = (): boolean => allowed;
+export function setExtrasAllowed(on: boolean): void {
+  allowed = on;
+}
 
 /** The extras as they're put away while the switch is off (Settings.betaKept). */
 export interface BetaKept {
@@ -50,8 +62,14 @@ export const betaOn = (s: Pick<Settings, 'beta'> | undefined): boolean => !!s?.b
  */
 export function putAway(s: Settings): Partial<Settings> {
   const sections = Object.fromEntries(MADE_SECTIONS.filter((t) => s.sections?.[t]).map((t) => [t, true])) as Partial<Record<MadeSection, boolean>>;
-  const kept: BetaKept = { enabledChains: s.enabledChains.filter((c) => !isCoreShop(c)), sections, customShops: s.customShops };
-  const has = kept.enabledChains.length > 0 || Object.keys(sections).length > 0 || kept.customShops.length > 0;
+  // 0.20.3: beside anything already put away (settings can come to hold extras again without the switch being pressed)
+  const k = s.betaKept;
+  const kept: BetaKept = {
+    enabledChains: [...new Set([...(k?.enabledChains ?? []), ...s.enabledChains.filter((c) => !isCoreShop(c))])],
+    sections: { ...k?.sections, ...sections },
+    customShops: [...s.customShops, ...(k?.customShops ?? []).filter((c) => !s.customShops.some((x) => x.id === c.id))],
+  };
+  const has = kept.enabledChains.length > 0 || Object.keys(kept.sections).length > 0 || kept.customShops.length > 0;
   return {
     beta: { enabled: false },
     enabledChains: s.enabledChains.filter((c) => isCoreShop(c)),
@@ -86,7 +104,7 @@ const decode = (v: string | undefined): unknown => {
   }
 };
 
-/** The household's `beta` row: a Restock server's "Beta testing features" switch (true), written by the server. */
+/** The household's `beta` row: a Restock server's "Extra shops and tabs" switch (true), written by the server. */
 export const BETA_ROW = 'beta';
 export const serverSaysBeta = (rows: ReadonlyMap<string, string>): boolean => decode(rows.get(BETA_ROW)) === true;
 
@@ -123,7 +141,7 @@ export function lockedBy(s: Settings, house: { tabs: ReadonlySet<Section>; rows:
 }
 
 export const LOCKED_WORDS: Record<'server' | 'household', string> = {
-  server: 'You can’t turn this off: your Restock server has beta features on, so every phone joined to it has them. An admin can turn it off in the server’s settings.',
+  server: 'You can’t turn this off: your Restock server has extra shops and tabs on, so every phone joined to it has them. An admin can turn it off in the server’s settings.',
   household: 'You can’t turn this off while your household uses custom tabs or other shops: they’re shared, so turning it off here would take them away from everyone. Remove them first, or leave the household.',
 };
 

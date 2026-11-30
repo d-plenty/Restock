@@ -1,4 +1,4 @@
-import { snapshotHasExtras } from '../../lib/extras';
+import { extrasAllowed, snapshotHasExtras } from '../../lib/extras';
 import { useEffect, useRef, useState } from 'react';
 import { decodePhoto, scanBarcode } from '../../lib/barcode';
 import { canSendDirect, deviceLan, fetchData, isSendCode } from '../../lib/handover';
@@ -9,7 +9,7 @@ import { RestockNative } from '../../lib/sql/native';
 import { syncInfo } from '../../lib/sync';
 import { readBackup, restoreBackup, type BackupSummary } from '../../lib/backup';
 import { lastAddCounts, type RestoreParts } from '../../lib/db';
-import { Icon, Sheet } from '../components';
+import { Brief, Icon, Sheet } from '../components';
 import { SECTION_NAMES, SECTIONS } from '../../shops';
 import { PartsPicker } from './BackupParts';
 
@@ -170,7 +170,7 @@ export function RestoreSheet({
               <span className="title" style={{ fontSize: 15 }}>
                 Add alongside what's here
               </span>
-              <span className="small">Nothing on this phone is replaced. Anything with the same name as something already here is skipped.</span>
+              <span className="small"><Brief title="Add alongside what's here">Nothing on this phone is replaced. Anything with the same name as something already here is skipped.</Brief></span>
             </span>
           </label>
           <label className="check">
@@ -179,7 +179,7 @@ export function RestoreSheet({
               <span className="title" style={{ fontSize: 15 }}>
                 Replace what's here
               </span>
-              <span className="small">What you tick replaces this phone's own. Everything you don't tick stays exactly as it is.</span>
+              <span className="small"><Brief title="Replace what's here">What you tick replaces this phone's own. Everything you don't tick stays exactly as it is.</Brief></span>
             </span>
           </label>
         </div>
@@ -198,7 +198,7 @@ export function RestoreSheet({
           receipts: c.receipts,
           photos: c.photos,
           shopTabs: add ? [] : c.shopTabs,
-          hasExtras: snapshotHasExtras(summary.snapshot),
+          hasExtras: extrasAllowed() && snapshotHasExtras(summary.snapshot),
         }}
         parts={{ ...parts, prices: true }}
         restoring
@@ -356,7 +356,7 @@ export function ImportSheet({ onPicked, onClose, onError }: { onPicked: (s: Back
 
   return (
     <Sheet title="Import data" onClose={onClose}>
-      <p className="small">Bring in a pantry, shopping lists, cards, receipts or settings. You pick what comes in on the next step.</p>
+      <p className="small"><Brief title="Import data">Bring in a pantry, shopping lists, cards, receipts or settings. You pick what comes in on the next step.</Brief></p>
       {error && (
         <p className="banner amber small" role="alert">
           {error}

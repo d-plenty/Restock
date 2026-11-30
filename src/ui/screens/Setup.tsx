@@ -20,7 +20,7 @@ import { ensureNotificationPermission } from '../../lib/notify';
 import { DEFAULT_SETTINGS } from '../../types';
 import { isNative } from '../../stores/http';
 import type { Settings } from '../../types';
-import { BETA_NOTE, CUSTOM_BETA_NOTE, Icon, Logo, TopBar, useBackHandler, More, ScreenWaiting } from '../components';
+import { PageHero, BETA_NOTE, CUSTOM_BETA_NOTE, Icon, Logo, TopBar, useBackHandler, More, ScreenWaiting } from '../components';
 import { useNav } from '../nav';
 import { AutoBackupSettings, SuggestLocalBackup } from './Backups';
 import { protection, suggestLocalText } from '../../lib/protection';
@@ -87,7 +87,7 @@ const ALL_TILES: Tile[] = [
   {
     id: 'keg',
     title: 'Bottle shops',
-    sub: 'Beer, wine and spirits · 18+ · Beta',
+    sub: 'Beer, wine and spirits · 18+ · Extra',
     icon: 'keg',
     heading: 'Track bottle shops too?',
     intro: `Beer, wine and spirits on a Bottle shop tab of their own, kept apart from groceries, so a search for chips never goes to a bottle shop. ${BETA_NOTE}`,
@@ -95,7 +95,7 @@ const ALL_TILES: Tile[] = [
   {
     id: 'pharmacy',
     title: 'Chemists',
-    sub: 'Medicine and personal care · Beta',
+    sub: 'Medicine and personal care · Extra',
     icon: 'pharmacy',
     heading: 'Track chemists too?',
     intro: `Medicine, first aid and personal care on a Chemist tab of its own, kept apart from groceries. ${BETA_NOTE}`,
@@ -103,7 +103,7 @@ const ALL_TILES: Tile[] = [
   {
     id: 'custom',
     title: 'Custom tabs',
-    sub: 'Pets, tools, automotive, baby and more · Beta',
+    sub: 'Pets, tools, automotive, baby and more · Extra',
     icon: 'pack:star',
     heading: 'Compare other kinds of shops?',
     intro:
@@ -269,7 +269,7 @@ export function tileStatus(s: Settings, id: TileId, cover?: Cover): { text: stri
 
 /** 0.12.0: Bottle shop and Chemist have a tile only once they're switched on (they're starts under "Make a custom section" before that). */
 // 0.13.0: they have no tile of their own at all: they're tabs you make, counted on the Custom tabs tile with the rest.
-// 0.20.1: Custom sections only with Beta testing features on (Settings → Advanced; lib/extras.ts).
+// 0.20.1: Custom sections only with Extra shops and tabs on (Settings → Advanced; lib/extras.ts).
 export const tilesFor = (s: Settings) => TILES.filter((t) => !isTabTile(t.id) && (t.id !== 'custom' || !!s.beta?.enabled));
 
 /** Tiles that still need a look: not done and not skipped. (Recall alerts are on by default, so they count as done.) */
@@ -1260,7 +1260,7 @@ export function SetupScreen() {
       {!tile && (
         <>
           <TopBar title="Setup checklist" />
-          <p className="sub">What&rsquo;s still to set up. Nothing has to be done first: Restock asks for each thing when it&rsquo;s needed.</p>
+          <PageHero icon="sliders" tone="blue" lead="What’s still to set up" sub="Nothing has to be done first: Restock asks for each thing when it’s needed." />
           <SetupTiles
             settings={settings}
             inSettings

@@ -10,7 +10,7 @@ import { RestockNative } from '../../lib/sql/native';
 import { isNative } from '../../stores/http';
 import { isIos } from '../../lib/platform';
 import type { Settings } from '../../types';
-import { Icon, More, timeAgo } from '../components';
+import { Brief, Icon, More, timeAgo } from '../components';
 import { pricesIn } from './BackupParts';
 import { LOCAL_SUGGESTED } from '../../lib/protection';
 import { useNav } from '../nav';
@@ -128,7 +128,7 @@ export function AutoBackupSettings({ settings, inSetup }: { settings: Settings; 
               Where they go
             </span>
             <span className="small">
-              The Files app → On My iPhone → Restock → Restock backups. From there you can copy one to iCloud Drive or send it to another phone.
+              <Brief title="Where they go">The Files app → On My iPhone → Restock → Restock backups. From there you can copy one to iCloud Drive or send it to another phone.</Brief>
             </span>
           </span>
         </div>

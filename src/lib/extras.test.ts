@@ -1,7 +1,7 @@
-// 0.20.1: Beta testing features: custom tabs and every shop besides Coles, Woolworths and Aldi
+// 0.20.1: Extra shops and tabs: custom tabs and every shop besides Coles, Woolworths and Aldi
 // are behind one switch (lib/extras.ts, lib/extrasState.ts).
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Settings } from '../types';
 
 const { ensureDefaults, getKV, getSettings, initDb, putKV, runOps, updateSettings } = await import('./db');
@@ -310,5 +310,58 @@ describe('a real backup and restore', () => {
       expect(activeSections(s).includes('keg')).toBe(extras);
       expect((await betaSaid())?.v).toBe(extras ? 'on' : 'off');
     }
+  });
+});
+
+// 0.20.3: the copies from Google Play and the App Store have the Pantry and three supermarkets only.
+const { setChannel } = await import('./updates');
+const { extrasAllowed } = await import('./extras');
+describe('a store’s copy never has the extras', () => {
+  beforeEach(() => setChannel('play'));
+  afterEach(() => setChannel('github'));
+
+  it('the channel decides: Google Play and the App Store no, every other copy yes', () => {
+    expect(extrasAllowed()).toBe(false);
+    for (const c of ['github', 'sideload', 'fdroid'] as const) (setChannel(c), expect(extrasAllowed(), c).toBe(true));
+    setChannel('appstore');
+    expect(extrasAllowed()).toBe(false);
+  });
+
+  it('settings that hold extras (a move from the APK, a household’s rows, a restore) are put away, not deleted, and the pickers list three shops', async () => {
+    setChannel('github');
+    await updateSettings({ ...kegOn, enabledChains: [...kegOn.enabledChains!, 'iga'] as Settings['enabledChains'] });
+    expect(betaOn(await getSettings())).toBe(true);
+    setChannel('play');
+    const s = await getSettings();
+    expect(betaOn(s)).toBe(false);
+    expect(s.enabledChains).toEqual(['coles', 'woolworths', 'aldi']);
+    expect(activeSections(s)).toEqual(['pantry']);
+    expect(s.betaKept?.enabledChains.sort()).toEqual(['danmurphys', 'iga']);
+    expect(shopsIn('pantry')).toHaveLength(3);
+    expect(shopsIn('keg')).toEqual([]);
+    // the same phone with the APK again: turning the switch on brings everything back
+    setChannel('github');
+    expect(await setBeta(true)).toEqual({ ok: true });
+    const back = await getSettings();
+    expect(back.enabledChains.slice().sort()).toEqual(['aldi', 'coles', 'danmurphys', 'iga', 'woolworths']);
+    expect(activeSections(back)).toContain('keg');
+  });
+
+  it('nothing turns it on: not the switch, the server’s row, the first look or a restore; and nothing is said about it', async () => {
+    await household({ beta: true });
+    expect(await reconcileBeta()).toBeNull();
+    expect(await setBeta(true)).toEqual({ ok: true });
+    await betaAfterRestore();
+    expect(betaOn(await getSettings())).toBe(false);
+    await putKV('betaSaid', undefined as never).catch(() => undefined);
+    await betaFirstLook();
+    expect((await betaSaid())?.notice).toBeUndefined();
+  });
+
+  it('putting away twice keeps what was put away the first time', () => {
+    const base = { enabledChains: ['coles', 'iga'], sections: { keg: false, pharmacy: false }, customShops: [], betaKept: { enabledChains: ['danmurphys'], sections: { keg: true }, customShops: [] } } as unknown as Settings;
+    const put = putAway(base);
+    expect(put.betaKept?.enabledChains.sort()).toEqual(['danmurphys', 'iga']);
+    expect(put.betaKept?.sections).toEqual({ keg: true });
   });
 });

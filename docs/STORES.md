@@ -8,8 +8,60 @@ release and attached to it **unsigned**, so they're ready when the accounts are.
 - what's left to do, in order
 - drafts of the forms each store asks you to fill in
 
-The APK on GitHub and in Restock's own F-Droid repo stays as it is. It's the full version: it updates
-itself, and it's the one to use if you don't want a store.
+The APK on GitHub and in Restock's own F-Droid repo stays as it is. It's the full version, with Extra
+shops and tabs, and it's the one to use if you don't want a store.
+
+## 0.20.3: what changed for the stores, and what the review found
+
+**Changed in the app**
+
+- **Settings → About is made for each copy** (`src/ui/screens/AboutPage.tsx`). Google Play's says Google
+  Play keeps it up to date, with one button to its Play page. The App Store's says the App Store does.
+  Neither mentions F-Droid, Obtainium, an APK, an .ipa or installing from a computer, and neither has
+  "Tell me when there's an update". A test checks those words aren't there.
+- **The store copies have the Pantry with Coles, Woolworths and Aldi only.** Extra shops and tabs
+  (custom tabs, Costco, IGA, every other shop, shops you add, and the testing tools) isn't shown and
+  can't come on (`extrasAllowed`, set from the channel). That settles the Costco question below: no
+  store copy offers it. If a store copy joins a household that uses extras, they're put away on that
+  phone; nothing is deleted anywhere.
+- **No "release candidate" or "beta" wording in the store copies.** The switch is called Extra shops and
+  tabs everywhere now; the store copies don't show it at all, and their footer says only the version.
+- **What's new in a store copy** lists that copy's own changes (`inStores`), not the versions before it,
+  and has no link to the releases page (which offers the APK).
+- **Same signing key (decided 30 November 2026).** The Play copy and the APK are signed with the same
+  key and share an app ID, so one installs over the other and nothing is lost. For that, enrol the
+  existing key in Play App Signing when you create the app ("Use an existing key" / export and upload
+  from the Java keystore), not a key Google makes. Moving from the APK to Play puts Extra shops and
+  tabs away on that phone; moving back and turning the switch on brings them back.
+
+**Found in review: decide or do before you submit**
+
+1. **Play's closed test comes first** for a personal account: 12 testers opted in for 14 days in a
+   row, then the production application (see below). Nothing in the app shortens that.
+2. **The Data safety and App Privacy drafts were wrong to say nothing goes to the developer.** Two
+   things do, and both must be declared (the drafts below are corrected):
+   - **Send feedback** goes to `restock-prices.plenty.family`: what the person wrote, up to three
+     screenshots they chose, and diagnostics unless they untick it. Only when they press Send.
+   - **Shared prices** (on unless turned off): the shelf prices the phone read from Coles, Woolworths
+     and Aldi (shop, product, size, barcode, price, day). Nothing about the person.
+3. **Reading the shops' websites is the main review risk, most of all at Apple** (guideline 5.2.2: an
+   app that uses a third party's service should be allowed to). Restock reads public pages for one
+   household at a person's pace, never signs in for prices, and says "not affiliated" in its fine
+   print. Say that in the review notes; be ready for a rejection on it, and for a shop to complain.
+4. **Signing in to Woolworths** happens on Woolworths' own page inside Restock. Apple may ask why;
+   the answer is stock at the person's own branch. If they object, that button can be left out of the
+   App Store copy without touching the rest.
+5. **The App Store copy still names Android** where it's part of what the app does (sync with an
+   Android phone, the server). Apple's rule against naming other platforms (2.3.10) is about
+   marketing them; these are functions. Keep "Android" and "Google Play" out of the store listing
+   text and screenshots.
+6. **Foreground service videos** (Play) are still to record: Ready to sync, and the shop search test.
+   The search test is behind Extra shops and tabs, so it can't be reached in the Play copy; say so in
+   the form, or drop `dataSync` from the Play manifest in a later version.
+7. **No App Store button yet.** The App Store copy's About says the App Store keeps it up to date but
+   can't link to its page until the app has an ID. Add it then (`updates.ts`).
+8. **Swift isn't compiled here.** The iPhone side of 0.20.3 is TypeScript only; GitHub's build is the
+   check.
 
 Checked in November 2026. Store rules change, so look again before you submit. The sources are at
 the end.
@@ -53,10 +105,9 @@ doesn't belong in that version.
    testers in a closed test, each opted in for 14 days in a row**, before it can apply for production
    access. Google then usually reviews within seven days. Family and friends with Android phones count.
 3. **App signing.** Play App Signing holds the key that signs what people install. You upload with an
-   upload key, which can be the key that signs the GitHub APK (`~/.restock/signing.properties`) or a
-   new one. Never put it in the repository. One thing to know: the Play version and the APK share an
-   app ID, so a phone can't have both. Changing from one to the other means uninstalling first, and
-   because they're signed differently, Android won't treat one as an update of the other.
+   upload key. **Decided: the same key signs both** (`~/.restock/signing.properties`), enrolled in Play
+   App Signing as the app signing key, so the Play version and the APK install over each other. Never
+   put it in the repository. They share an app ID, so a phone has one or the other, not both.
 4. **Foreground services.** Play Console asks why the app uses each kind:
    - `connectedDevice`: Ready to sync, which keeps Restock listening for the household's phones on
      the Wi-Fi. It's off unless turned on, and it shows a notification.
@@ -67,8 +118,8 @@ doesn't belong in that version.
    target audience (not for children), the privacy policy address, and the store listing (text,
    icon, screenshots, feature graphic).
 6. **Before you submit, decide:**
-   - **Costco.** It stays off by default in every version. Decide whether the Play version offers it
-     at all.
+   - **Costco.** Decided in 0.20.3: no store copy offers it (it's behind Extra shops and tabs, which
+     the store copies don't have).
    - **Reading shop websites.** Restock reads the shops' public websites the way a browser does. Play
      has no rule against that, but a shop could complain to Google. Be ready to explain what Restock
      does: it reads prices for one person or household, at the rate a person would.
@@ -130,7 +181,7 @@ any source, not just Play:
    - **Shop websites.** Restock opens the shops' own public pages to read prices, like a browser.
    - **A demo.** Reviewers need to try it without a household: an empty Home's "Look around with sample
      items" does that.
-6. **Decide Costco** (as for Play).
+6. **Costco:** decided in 0.20.3, as for Play: not in the App Store copy.
 
 ## Drafts for the forms
 
@@ -150,7 +201,14 @@ any source, not just Play:
 
 The questions are about what the app sends off the phone to the developer or to others.
 
-- **Does the app collect or share user data?** Restock sends nothing to its developer. It sends:
+- **Does the app collect or share user data?** Yes, declare these two (0.20.3 review):
+  - **Send feedback** (optional, only when the person presses Send): their message, screenshots they
+    chose and diagnostics go to Restock's own server. Declare "Other user-generated content" and
+    "Diagnostics", collected, optional, for app functionality, not shared, not used for tracking.
+  - **Shared prices** (on unless turned off): shop prices the phone read. They aren't about the
+    person and carry no identifier; if Google's form has no fitting type, say so in the notes.
+
+  It also sends, as part of what the person asked for:
   - to the shops: what you search for and the products whose prices it checks, as a browser would
   - to your household's own folder or your own server: your household's data, sealed
   - to Open Food Facts: a barcode, when you look one up
@@ -165,8 +223,9 @@ The questions are about what the app sends off the phone to the developer or to 
 ### App Store: App Privacy
 
 - **Data used to track you:** none.
-- **Data linked to you / not linked to you:** answer as for Play. If the answer is that the developer
-  collects nothing, it's "Data Not Collected".
+- **Data linked to you / not linked to you:** answer as for Play: feedback ("Other User Content",
+  "Diagnostics"; not linked to you, since there's no account) and shared prices. It isn't "Data Not
+  Collected".
 
 ### Privacy policy
 

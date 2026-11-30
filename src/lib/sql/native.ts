@@ -275,6 +275,8 @@ export interface SyncInfo {
   /** 0.16.0: what it's called when no one has named it (Android: the model; iPhone: "iPhone" or "iPad"). */
   defaultName?: string;
   household?: string;
+  /** 0.20.3: a phone in the household on a Restock too old to sync with (it's told to update; nothing is swapped). */
+  oldPeer?: { name?: string; app: string };
   shareCards?: boolean;
   keepReady?: boolean;
   peers?: { device: string; name: string | null; syncedAt: string | null }[];
@@ -381,6 +383,8 @@ export interface ServerCodeCheck {
   mode?: string;
   house?: string;
   empty?: boolean;
+  /** 0.20.3: the server's version, when it answered (one before 0.20.0 is asked to update first). */
+  version?: string;
   inHousehold: boolean;
   isOwner?: boolean;
   household?: string;

@@ -14,7 +14,7 @@ import { deviceWord, IosUnavailable } from '../lib/platform';
 import { readPhoto, writePhoto } from '../lib/receiptFiles';
 import type { ServerCodeCheck, SyncInfo, SyncNowResult } from '../lib/sql/native';
 import { signedText, signWithPkcs8, verifySig } from '../server-mode/crypto';
-import { ALL_TABS, AsyncSyncEngine, parseServerRow, parseTabs } from '../server-mode/engine';
+import { ALL_TABS, AsyncSyncEngine, parseServerRow, parseTabs, sayAppVersion } from '../server-mode/engine';
 import type { Section } from '../shops';
 import { appleHere, RestockApple } from './apple';
 import { FolderHouse, FolderProblem, type FolderIo } from './folderHouse';
@@ -150,8 +150,20 @@ async function davFolderOf(e: AsyncSyncEngine): Promise<FolderIo | undefined> {
 const DAV_SECRET = 'restock-dav-password';
 
 /** The engine, the house and the iCloud household on this app's database (made once it's open). */
+/** sync_meta old_peer, as the Sync screen shows it. */
+function oldPeerOf(raw: string | null): { name: string; app: string } | undefined {
+  try {
+    const o = raw ? (JSON.parse(raw) as { name?: unknown; app?: unknown }) : null;
+    return o && typeof o.app === 'string' ? { name: typeof o.name === 'string' ? o.name : '', app: o.app } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function hub() {
   if (made) return made;
+  // 0.20.3: this copy's version goes in its own file and its messages on the Wi-Fi (engine.ts sayAppVersion)
+  sayAppVersion(typeof __APP_VERSION__ === 'string' && __APP_VERSION__ ? __APP_VERSION__ : undefined);
   const sql = await syncDatabase();
   if (!sql) throw new Error("Restock's data isn't open yet. Try again in a moment.");
   // Only a household's owner device holds the key that signs its changes (an iCloud household's first device).
@@ -194,6 +206,8 @@ export async function info(): Promise<SyncInfo> {
   const { e, house, folder, wifi } = await hub();
   const h = (await house.info());
   const notice = (await e.meta('notice'));
+  // 0.20.3: a phone in the household that's too old to sync with (engine noteOldPeer)
+  const oldPeer = oldPeerOf((await e.meta('old_peer')));
   const f = (await folder.info());
   const w = (await wifi.info());
   if (!h.joined && !f.joined && !w.joined) return { paired: false, batteryExempt: true, device: (await e.device()), name: (await e.meta('name')) ?? undefined, notice };
@@ -233,6 +247,8 @@ export async function info(): Promise<SyncInfo> {
       isOwner: w.owner,
       members,
       notice,
+    ...(oldPeer ? { oldPeer } : {}),
+      ...(oldPeer ? { oldPeer } : {}),
       householdTabs: sections((await e.householdTabs())),
       myTabs: sections(parseTabs((await e.meta('tabs')))),
       tabs: sections((await e.tabs())),
@@ -261,6 +277,8 @@ export async function info(): Promise<SyncInfo> {
       isOwner: f.owner,
       members,
       notice,
+    ...(oldPeer ? { oldPeer } : {}),
+      ...(oldPeer ? { oldPeer } : {}),
       householdTabs: sections((await e.householdTabs())),
       myTabs: sections(parseTabs((await e.meta('tabs')))),
       tabs: sections((await e.tabs())),
@@ -292,6 +310,7 @@ export async function info(): Promise<SyncInfo> {
     isOwner: false,
     members,
     notice,
+    ...(oldPeer ? { oldPeer } : {}),
     householdTabs: sections((await e.householdTabs())),
     myTabs: sections(parseTabs((await e.meta('tabs')))),
     tabs: sections((await e.tabs())),
@@ -420,6 +439,7 @@ export async function checkServer(code: string): Promise<ServerCodeCheck> {
     mode: c.mode,
     house: c.house,
     empty: c.empty,
+    ...(c.version ? { version: c.version } : {}),
     inHousehold: c.inHousehold || i.paired,
     // 0.15.0: the owner of a household on the Wi-Fi or in iCloud can bring it onto an empty server.
     ...(c.inHousehold || i.paired ? { isOwner: (await ownsBringable()), household: i.household ?? 'your household', members: i.members?.length ?? 0, sameHouse: false } : {}),

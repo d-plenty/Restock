@@ -81,6 +81,16 @@ function webAddress(v: unknown): string | undefined {
  * page is anywhere else is left out altogether. Otherwise (this phone's own shops) only that
  * search page is dropped, and Restock finds the search page on the shop's own site again.
  */
+/** 0.20.3: the big shop's plan, when it's one (lib/weekly.ts). */
+function bigShopOf(v: unknown): { day: number; every: 1 | 2 | 3 | 4; from: string } | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const { day, every, from } = v as { day?: unknown; every?: unknown; from?: unknown };
+  if (typeof day !== 'number' || !Number.isInteger(day) || day < 0 || day > 6) return undefined;
+  if (every !== 1 && every !== 2 && every !== 3 && every !== 4) return undefined;
+  if (typeof from !== 'string' || Number.isNaN(Date.parse(from))) return undefined;
+  return { day, every, from };
+}
+
 export function checkCustomShop(v: unknown, strict = false): CustomShop | undefined {
   if (!isObj(v)) return undefined;
   const id = typeof v.id === 'string' && CUSTOM_ID.test(v.id) ? (v.id as CustomShop['id']) : undefined;
@@ -221,7 +231,7 @@ export function checkSettings(raw: unknown, opts: { strict?: boolean } = {}): Se
     household: { name: name(obj(s.household).name, 80) ?? D.household.name },
     sharePrices: oneOf(s.sharePrices, ['unasked', 'yes', 'no'] as const, D.sharePrices),
     ...(isObj(s.beta) ? { beta: { enabled: bool(s.beta.enabled, false) } } : {}),
-    // 0.20.1: what Beta testing features put away while it's off (lib/extras.ts), checked like the settings it came from
+    // 0.20.1: what Extra shops and tabs put away while it's off (lib/extras.ts), checked like the settings it came from
     ...(() => {
       if (!isObj(s.betaKept)) return {};
       const k = s.betaKept;
@@ -274,6 +284,9 @@ export function checkSettings(raw: unknown, opts: { strict?: boolean } = {}): Se
     theme: oneOf(s.theme, ['system', 'light', 'dark'] as const, D.theme),
     listCompare: oneOf(s.listCompare, ['unit', 'price'] as const, D.listCompare),
     ...(s.shareGiftCards === true ? { shareGiftCards: true } : {}),
+    ...(bigShopOf(s.bigShop) ? { bigShop: bigShopOf(s.bigShop) } : {}),
+    // 0.20.3: only written when turned off
+    ...(s.shareWaiting === false ? { shareWaiting: false } : {}),
     // 0.20.1: only written when turned off
     ...(s.listAutoClear === false ? { listAutoClear: false } : {}),
     shopAroundMin: number(s.shopAroundMin, D.shopAroundMin, 0, 1000),

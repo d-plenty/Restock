@@ -906,7 +906,8 @@ public class RestockNativePlugin extends Plugin {
     public void openApp(PluginCall call) {
         String url = call.getString("url", "");
         String fallback = call.getString("fallback", "");
-        boolean ours = url.startsWith("fdroidrepos://") || url.startsWith("obtainium://");
+        // 0.20.3: and Restock's own page in Google Play (the Play copy's About page), nothing else of the market's.
+        boolean ours = url.startsWith("fdroidrepos://") || url.startsWith("obtainium://") || url.equals("market://details?id=family.plenty.restock");
         if (!ours || (!fallback.isEmpty() && !fallback.startsWith("https://"))) {
             call.reject("Not a link Restock opens.");
             return;
@@ -1218,6 +1219,9 @@ public class RestockNativePlugin extends Plugin {
                 o.put("household", hh != null ? hh : hub.engine.meta("household"));
                 o.put("isOwner", hub.paired() && hub.household.isOwner());
                 o.put("notice", hub.engine.meta("notice"));
+                // 0.20.3: a phone in the household that's too old to sync with (SyncEngine.noteOldPeer)
+                String oldPeer = hub.engine.meta("old_peer");
+                if (oldPeer != null) o.put("oldPeer", new JSONObject(oldPeer));
                 JSArray members = new JSArray();
                 if (hub.paired()) for (JSONObject m : hub.household.members()) members.put(m);
                 o.put("members", members);

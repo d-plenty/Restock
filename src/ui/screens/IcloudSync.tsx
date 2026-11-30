@@ -12,7 +12,7 @@ import { agoText } from '../../lib/sync';
 import { useSettings } from '../../lib/useLive';
 import { isFolderCode } from '../../ios/folderHouse';
 import { icloud, type IcloudStatus } from '../../ios/sync';
-import { Icon, Sheet, TopBar, More } from '../components';
+import { PageHero, Icon, Sheet, TopBar, More } from '../components';
 import { NotHereBanner } from '../IosWhy';
 import { useNav } from '../nav';
 import { CodeText, PairingQr } from './SyncCodes';
@@ -186,12 +186,11 @@ export function IcloudSyncScreen() {
 
       {st && !st.available && <NotHereBanner reason="icloud" title="iCloud sync works in the iPhone and iPad app" />}
 
-      <div className="card" style={{ gap: 8 }}>
-        <strong>One shared folder in iCloud Drive</strong>
+      <PageHero icon="folder" tone="blue" lead="One shared folder in iCloud Drive">
         <span className="small">Your household shares one sealed folder in iCloud Drive. No server, no account.{' '}<More title="iCloud sync"><p>Your household shares one folder. Each iPhone and iPad puts its changes there and picks up everyone else's, at home or away. No server, and
           no account with Restock. What's in the folder is sealed, so only your household's devices can read it.</p></More></span>
         <span className="small">Syncs while Restock is open, not while it's closed.</span>
-      </div>
+      </PageHero>
 
       {st?.inHouse ? (
         <div className="banner grey" role="status">

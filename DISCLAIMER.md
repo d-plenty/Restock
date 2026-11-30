@@ -48,9 +48,9 @@ Shared prices, while it's on, downloads the shared price history for your shops 
 
 Restock is free, open-source software provided "as is", without warranty of any kind. Its makers aren't responsible for any loss, missed saving or decision made using it. See the licence in the source code for the full terms.
 
-## Beta software
+## Still being finished
 
-Restock 0.14.0 is a release candidate: everything is in, and it's being tested before 1.0, so things can still change between versions. The Bottle shop and Chemist tabs, and Costco, IGA and the shops added in 0.10.3, are marked Beta: they work the same way as the rest, they just haven't been tested as thoroughly yet, and they'll keep being tested before they come out of beta. Features under Settings → Advanced are for testing and can change or disappear. If something goes wrong, Settings → Send feedback tells us. Keep a backup of anything you'd hate to lose.
+Restock is close to version 1.0 and still being finished, so things can change between versions. Custom tabs and every shop besides Coles, Woolworths and Aldi (Extra shops and tabs, in the copies of Restock that have it) work the same way as the rest but haven't been tested as thoroughly yet. Features under Settings → Advanced are for testing and can change or disappear. If something goes wrong, Settings → Send feedback tells us. Keep a backup of anything you'd hate to lose.
 
 ---
 

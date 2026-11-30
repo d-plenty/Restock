@@ -25,7 +25,7 @@ import {
 import { useLive } from '../../lib/useLive';
 import { syncBackgroundSchedule } from '../../lib/check';
 import { scheduleReminders } from '../../lib/notify';
-import { Icon, LoadingBar, Sheet, TopBar, More } from '../components';
+import { PageHero, Brief, Icon, LoadingBar, Sheet, TopBar, More } from '../components';
 import { useNav } from '../nav';
 // 0.9.5 (save): the sharing switches and this phone's name wait for Save settings.
 import { stage } from '../../lib/settingsDraft';
@@ -41,8 +41,8 @@ import { RecoverySheet, TakeOverSheet, MemberSheet, AwayChoices, NextcloudSheet,
 export const SHARE_TABS: { tab: Section; title: string; sub: string }[] = [
   // 0.20.1: every tab but Groceries is a beta feature (lib/extras.ts); the custom tabs you make and the other grocery shops travel with Groceries
   { tab: 'pantry', title: 'Groceries', sub: 'Pantry, its shopping list (and General) and prices. Custom tabs you make go with it.' },
-  { tab: 'keg', get title() { return SECTION_NAMES.keg; }, sub: '18+ · A beta feature' },
-  { tab: 'pharmacy', get title() { return SECTION_NAMES.pharmacy; }, sub: 'Its own tab · A beta feature' },
+  { tab: 'keg', get title() { return SECTION_NAMES.keg; }, sub: '18+ · An extra' },
+  { tab: 'pharmacy', get title() { return SECTION_NAMES.pharmacy; }, sub: 'Its own tab · An extra' },
 ];
 
 /** 0.9.5 (save): changes to this phone's sync settings, held until Save (SyncScreen). */
@@ -628,6 +628,7 @@ export function SyncScreen({ invite }: { invite?: boolean } = {}) {
   return (
     <div className="screen">
       <TopBar title={isHouse ? 'Phone sharing' : 'Phones and sharing'} />
+      <PageHero icon="wifi" tone="green" lead="Your household’s phones" sub="Who’s in it, what this phone shares, and adding or removing a phone." />
 
       {!syncAvailable() && <NotHereBanner title="Sync works in the Android app" />}
 
@@ -712,7 +713,7 @@ export function SyncScreen({ invite }: { invite?: boolean } = {}) {
         </div>
       )}
       {info && !info.paired && (
-        <p className="small group-note">A cloud drive folder (for phones away from home without a server) is set up here once this phone is in a household.</p>
+        <p className="small group-note">Set up here once this phone is in a household.</p>
       )}
 
       {info?.paired && isHouse && (
@@ -995,7 +996,7 @@ export function SyncScreen({ invite }: { invite?: boolean } = {}) {
           <div className="eyebrow">Cloud drive folder</div>
           <div className="card" style={{ gap: 8 }}>
             {info.house || info.serverApi === 3 ? (
-              <span className="small">Not used with your Restock server: the server already syncs away from home, and hands out new keys itself.</span>
+              <span className="small">Not used with your Restock server, which syncs away from home itself.</span>
             ) : info.folder ? (
               <>
                 <span className="title" style={{ fontSize: 15 }}>
@@ -1097,7 +1098,7 @@ export function SyncScreen({ invite }: { invite?: boolean } = {}) {
             }}
           />
           <p className="small" style={{ marginTop: -4 }}>
-            What isn't shared stays on this phone only. Turning one on brings the household's things for it across at the next sync.
+            <Brief title="What this phone shares">What isn't shared stays on this phone only. Turning one on brings the household's things for it across at the next sync.</Brief>
           </p>
           <div className="card flush">
             <label className="check">

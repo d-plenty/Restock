@@ -1,18 +1,18 @@
 // 0.20.1: once after updating, when the "what's new" box has been read or put away: Restock is
 // getting ready for 1.0. It says where updates come from now (the APK no longer updates itself:
-// F-Droid, Obtainium or GitHub, with buttons that open them), and whether Beta testing features is
+// F-Droid, Obtainium or GitHub, with buttons that open them), and whether Extra shops and tabs is
 // on or off on this phone, and why (lib/extrasState.ts betaFirstLook). A new install never sees it.
 import { updatesByHand } from '../lib/updates';
 import type { BetaSaid } from '../lib/extrasState';
 import { Sheet } from './components';
 import { UpdateWays } from './UpdateWays';
 
-/** What the notice says about Beta testing features, for this phone. */
+/** What the notice says about Extra shops and tabs, for this phone. */
 export function betaNoticeWords(said: Pick<BetaSaid, 'v' | 'why'>): { head: string; body: string } {
   if (said.v === 'off')
     return {
-      head: 'Beta features are off for you',
-      body: 'Custom tabs and every shop besides Coles, Woolworths and Aldi are now beta features, while they’re made ready for the official version. You weren’t using any of them, so nothing you have has changed. If you’d like to use them, turn on Beta testing features in Settings, Advanced.',
+      head: 'Extra shops and tabs are off for you',
+      body: 'Custom tabs and every shop besides Coles, Woolworths and Aldi are now extras that are still being tested, while they’re made ready for the official version. You weren’t using any of them, so nothing you have has changed. If you’d like to use them, turn on Extra shops and tabs in Settings, Advanced.',
     };
   const why =
     said.why === 'server'
@@ -21,8 +21,8 @@ export function betaNoticeWords(said: Pick<BetaSaid, 'v' | 'why'>): { head: stri
         ? 'They’re on because you already had testing features turned on.'
         : 'Restock turned them on for you because you’re using custom tabs or shops besides Coles, Woolworths and Aldi, so everything you have stays just as it was.';
   return {
-    head: 'Beta features are on for you',
-    body: `Custom tabs and every shop besides Coles, Woolworths and Aldi are now beta features, while they’re made ready for the official version. ${why} The switch is in Settings, Advanced.`,
+    head: 'Extra shops and tabs are on for you',
+    body: `Custom tabs and every shop besides Coles, Woolworths and Aldi are now extras that are still being tested, while they’re made ready for the official version. ${why} The switch is in Settings, Advanced.`,
   };
 }
 

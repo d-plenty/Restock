@@ -5,7 +5,6 @@ import { phoneNoticesOn } from '../../lib/adminNotices';
 import { myRole } from '../../lib/serverPhones';
 import { isIos } from '../../lib/platform';
 import { useEffect, useState, type ReactNode } from 'react';
-import { version } from '../../../package.json';
 import { afterSave, updateSettings } from '../../lib/settingsDraft';
 import { syncBackgroundSchedule } from '../../lib/check';
 import { CHECK_TIME_0110, checkChoice, type CheckChoice, dayWords, isCheckTime, presetDays, timeWords } from '../../lib/checkSchedule';
@@ -15,8 +14,6 @@ import { chainName, WEEKDAYS, type Settings } from '../../types';
 import { ChainDot, Icon, Sheet, timeAgo, More } from '../components';
 import { UnblockButton } from '../Unblock';
 import { getHealth, testConnections, type ConnectionTest, type StoreChain } from '../../lib/health';
-import { appChannel, updatesByHand, updateWaiting } from '../../lib/updates';
-import { UpdateWays, WHY_NO_UPDATER } from '../UpdateWays';
 import { GROUP_LABEL, shopGroups } from './Settings';
 
 export function ConnectionsSheet({ settings, onClose }: { settings: Settings; onClose: () => void }) {
@@ -307,7 +304,12 @@ export function NotificationSettings({ settings }: { settings: Settings }) {
             <span className="title" style={{ fontSize: 15 }}>
               Great deals, straight away
             </span>
-            <span className="small">When a price check finds a deal that matches an item's alert setting, or an item is under its target price.</span>
+            <span className="small">
+              As soon as a price check finds one.{' '}
+              <More title="Great deals, straight away">
+                <p>When a price check finds a deal that matches an item's alert setting, or an item is under its target price.</p>
+              </More>
+            </span>
           </span>
         </label>
         <label className="check">
@@ -316,7 +318,7 @@ export function NotificationSettings({ settings }: { settings: Settings }) {
             <span className="title" style={{ fontSize: 15 }}>
               Stock-up tips
             </span>
-            <span className="small">On deals for things that only go on special every few weeks: "a good time to stock up".</span>
+            <span className="small">For things that are rarely on special.</span>
           </span>
         </label>
         {admin && (
@@ -357,83 +359,3 @@ export function Fold({ title, sub, children }: { title: string; sub?: string; ch
   );
 }
 
-/**
- * 0.20.1: Settings, About: Restock doesn't update itself any more (lib/updates.ts). Check for
- * updates stays as a greyed row that says why, with the ways to get the next version under it.
- */
-export function UpdateRows({ settings }: { settings: Settings }) {
-  // iPhone app: on an iPhone the section stays, greyed, and says why (Apple doesn't let an app update itself).
-  if (isIos())
-    return (
-      <div className="row" aria-disabled="true">
-        <span className="grow">
-          <span className="title">Check for updates</span>
-          <span className="small">
-            You have {version}. Updating from inside the app: not possible on iPhone due to Apple's restrictions. New versions come from where you
-            installed Restock.
-          </span>
-        </span>
-      </div>
-    );
-  if (!updatesByHand())
-    return (
-      <div className="row">
-        <span className="grow">
-          <span className="title">Updates</span>
-          <span className="small">
-            Restock {version}. {appChannel() === 'play' ? 'Google Play' : appChannel() === 'fdroid' ? 'F-Droid' : 'Where you installed Restock'} keeps it up to date.
-          </span>
-        </span>
-      </div>
-    );
-  const u = settings.updates;
-  const waiting = updateWaiting(u, version);
-  return (
-    <>
-      <div className="row" aria-disabled="true">
-        <span className="grow">
-          <span className="title">Check for updates</span>
-          <span className="small">
-            You have {version}. {WHY_NO_UPDATER} New versions come one of these ways:
-          </span>
-        </span>
-      </div>
-      {waiting && (
-        <p className="banner green small" role="status" style={{ margin: '0 14px 12px' }}>
-          <strong>Restock {waiting} is out.</strong> Get it one of these ways.
-        </p>
-      )}
-      <UpdateWays />
-      <label className="check" style={{ borderTop: '1px solid var(--line)' }}>
-        <input type="checkbox" className="switch" checked={!!u?.notify} onChange={(e) => void updateSettings({ updates: { ...u, notify: e.target.checked } })} />
-        <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-          <span className="title" style={{ fontSize: 15 }}>
-            Tell me when there's an update
-          </span>
-          <span className="small">
-            When you open Restock it asks GitHub for the newest version number, at most this often, and sends a notification that brings you here. Nothing is downloaded or installed.
-          </span>
-        </span>
-      </label>
-      {u?.notify && (
-        <label className="check">
-          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-            <span className="title" style={{ fontSize: 15 }}>
-              How often
-            </span>
-          </span>
-          <select
-            className="input"
-            style={{ width: 'auto' }}
-            value={u.everyDays === 7 ? 7 : 1}
-            aria-label="How often to check for updates"
-            onChange={(e) => void updateSettings({ updates: { ...u, everyDays: e.target.value === '1' ? 1 : 7 } })}
-          >
-            <option value={1}>Every 24 hours (default)</option>
-            <option value={7}>Every 7 days</option>
-          </select>
-        </label>
-      )}
-    </>
-  );
-}

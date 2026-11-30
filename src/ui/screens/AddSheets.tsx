@@ -1,5 +1,8 @@
 // 0.15.0: the Add screen's sheets and buttons (moved out of Add.tsx, past 3,000 lines): which shop,
 // adding by hand, and the pick buttons.
+import { setWaitingForSpecial } from '../../lib/waitForSpecial';
+import { setWeekly } from '../../lib/weekly';
+import { WhereTo } from '../WhereTo';
 import { tidyItemName } from '../../lib/itemName';
 import { useRef, useState } from 'react';
 import { guessCategoryId } from '../../lib/categoryGuess';
@@ -15,7 +18,7 @@ import { isLocalOnlyShop, SECTION_NAMES, SECTION_PLACE, type Section, type Store
 import { ChainDot, Icon, Sheet } from '../components';
 import { pickedWords } from './addSave';
 import { CategoryPick } from './Categories';
-import { AddBtn, AddPair, addButtonsNote, AlwaysTick, pickButtonsNote, toPantryNote } from './addPickWords';
+import { AddBtn, AddPair, AlwaysTick, pickButtonsNote, toPantryNote } from './addPickWords';
 import { TAP, type ForLine, type Target, FIRST_SHOPS } from './addShared';
 
 /** 0.12.0: "Where do you shop?", asked by a new phone's first search in place of the setup step. */
@@ -94,7 +97,8 @@ export function ManualSheet({
   const takenItem = attachTo ? undefined : sameNameItem(everyItem, name);
   const [takenSaid, setTakenSaid] = useState(false);
 
-  const save = async (target: Target) => {
+  // 0.20.3: `auto`: the new item also waits for a special, or goes on the list every week (WhereTo's boxes)
+  const save = async (target: Target, auto?: { special?: boolean; weekly?: boolean }) => {
     if (!name.trim() || savingRef.current) return;
     if (target !== 'list' && takenItem) {
       setTakenSaid(true);
@@ -105,7 +109,7 @@ export function ManualSheet({
     setSaving(true);
     setBusyAs(target);
     try {
-      await saveAs(target);
+      await saveAs(target, auto);
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -113,7 +117,7 @@ export function ManualSheet({
     }
   };
 
-  const saveAs = async (target: Target) => {
+  const saveAs = async (target: Target, auto?: { special?: boolean; weekly?: boolean }) => {
     const n = name.trim();
     // 0.9.5 (undo): whatever this adds is one Undo; what to do after comes back from it.
     const next = await act(
@@ -163,6 +167,8 @@ export function ManualSheet({
             after: () => forLine.onDone({ id: groupId, name: n }, true, linked),
           };
         }
+        if (auto?.special) await setWaitingForSpecial(groupId, true);
+        if (auto?.weekly) await setWeekly(groupId, true);
         if (target === 'both') {
           await addListEntry({ id: uid(), text: n, groupId, categoryId: categoryId || undefined, section, checked: false, createdAt: nowIso() });
         }
@@ -237,12 +243,17 @@ export function ManualSheet({
         </button>
       ) : (
         <>
-          {/* 0.9.12: the same layout as the search results and Pick my…. */}
-          <AddBtn target="both" busy={busyAs} blocked={!name.trim()} className="btn primary" onClick={() => void save('both')}>
-            Add to both
-          </AddBtn>
-          <AddPair section={section} category={categories.find((c) => c.id === categoryId)?.name} disabled={!name.trim()} busy={busyAs} onPantry={() => void save('pantry')} onList={() => void save('list')} />
-          <p className="small" style={{ margin: 0 }}>{addButtonsNote(SECTION_PLACE[section], categories.find((c) => c.id === categoryId)?.name)}</p>
+          {/* 0.20.3: the same four boxes as the search results (WhereTo.tsx). A hand-added item is always kept,
+              so the pantry is ticked and stays ticked. */}
+          <WhereTo
+            place={SECTION_PLACE[section]}
+            pantryTitle={SECTION_NAMES[section]}
+            start={{ pantry: true }}
+            keep
+            busy={!!busyAs}
+            blocked={!name.trim()}
+            onDone={(w) => void save(w.list ? 'both' : 'pantry', { special: w.special, weekly: w.weekly })}
+          />
         </>
       )}
     </Sheet>

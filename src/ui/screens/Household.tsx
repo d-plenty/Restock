@@ -5,7 +5,7 @@ import { SaveBar, useDraftState, useSettingsDraft } from '../SaveBar';
 import { useLive, useDraftSettings } from '../../lib/useLive';
 import { RestockNative } from '../../lib/sql/native';
 import { MAX_SYNC_PHONES, syncInfo } from '../../lib/sync';
-import { Icon, TopBar, ScreenWaiting } from '../components';
+import { PageHero, Icon, TopBar, ScreenWaiting } from '../components';
 import { useNav } from '../nav';
 import { CategoryEditor } from './Categories';
 import { activeSections, SECTION_NAMES, type Section } from '../../shops';
@@ -23,6 +23,7 @@ export function HouseholdScreen() {
   return (
     <div className="screen">
       <TopBar title="Household" />
+      <PageHero icon="home" tone="green" lead="Your household" sub="The name everyone sharing with you sees." />
 
       <label className="field">
         <span>Household name</span>

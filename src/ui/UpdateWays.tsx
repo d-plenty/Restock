@@ -1,16 +1,12 @@
-// 0.20.1: where the next version of Restock comes from, now it doesn't update itself: F-Droid
-// (Restock's own repo), Obtainium, or the APK from GitHub. Shown in Settings, About (in place of
-// Check for updates) and once after updating (ReadyNotice). The F-Droid and Obtainium buttons open
+// 0.20.1: where the next version of the APK comes from, now Restock doesn't update itself: F-Droid
+// (Restock's own repo), Obtainium, or the APK from GitHub. Shown in Settings, About (AboutPage,
+// the APK's copy only) and once after updating (ReadyNotice). 0.20.3: one line and one button each. The F-Droid and Obtainium buttons open
 // those apps at Restock when they're on the phone, and their web pages when they aren't.
 import { lazy, Suspense, useState } from 'react';
 import { FDROID_REPO, FDROID_REPO_ADDRESS, LATEST_RELEASE, openUpdater, RELEASES } from '../lib/updates';
 import { Icon, LoadingBar } from './components';
 
 const RepoQr = lazy(() => import('./screens/SyncCodes').then((m) => ({ default: m.PairingQr })));
-
-/** Why "Check for updates" went, in one sentence, wherever it's said. */
-export const WHY_NO_UPDATER =
-  'Restock no longer updates itself. This gets it ready for 1.0, the official version for the App Store and Google Play, where an app can’t install its own updates.';
 
 export function UpdateWays() {
   const [qr, setQr] = useState(false);
@@ -25,14 +21,16 @@ export function UpdateWays() {
       <div className="update-way">
         <span className="grow">
           <span className="title">F-Droid</span>
-          <span className="small">Add Restock’s own repository to F-Droid once, and F-Droid tells you about each new version and installs it.</span>
+          <span className="small">
+            Add Restock’s repository once and F-Droid installs each new version.{' '}
+            <button className="link-btn" aria-expanded={qr} onClick={() => setQr((v) => !v)}>
+              {qr ? 'Hide the QR code' : 'Show its QR code'}
+            </button>
+          </span>
         </span>
         <span className="update-way-btns">
           <button className="btn small primary" onClick={() => void open('fdroid')}>
             Open F-Droid
-          </button>
-          <button className="btn small" aria-expanded={qr} onClick={() => setQr((v) => !v)}>
-            {qr ? 'Hide QR code' : 'QR code'}
           </button>
         </span>
       </div>
@@ -53,7 +51,7 @@ export function UpdateWays() {
       <div className="update-way">
         <span className="grow">
           <span className="title">Obtainium</span>
-          <span className="small">Obtainium watches Restock’s GitHub releases and installs each new version.</span>
+          <span className="small">Watches Restock’s releases on GitHub and installs each new version.</span>
         </span>
         <span className="update-way-btns">
           <button className="btn small" onClick={() => void open('obtainium')}>
@@ -63,13 +61,12 @@ export function UpdateWays() {
       </div>
       <div className="update-way">
         <span className="grow">
-          <span className="title">By hand, from GitHub</span>
+          <span className="title">By hand</span>
           <span className="small">
-            Download the newest APK and install it over the top. Nothing is lost.{' '}
+            Download the newest APK from GitHub and install it over the top.{' '}
             <a href={RELEASES} target="_blank" rel="noreferrer">
-              More information on GitHub
+              Every release
             </a>
-            .
           </span>
         </span>
         <span className="update-way-btns">

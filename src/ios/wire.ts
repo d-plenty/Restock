@@ -11,7 +11,8 @@
 import { strToU8 } from 'fflate';
 import { hmac } from '@noble/hashes/hmac';
 import { sha256 } from '@noble/hashes/sha2';
-import { ALL_TABS, joinTabs, ownerOnly, parseTabs, type Entry, type Row, type AsyncSyncEngine } from '../server-mode/engine';
+import { ALL_TABS, appVersionSaid, joinTabs, ownerOnly, parseTabs, type Entry, type Row, type AsyncSyncEngine } from '../server-mode/engine';
+import { appTooOld, MIN_APP, oldAppWords } from '../lib/minVersion';
 import { b64u, base32, ecdh, hex, newEcdhKey, newJavaKeyPair, openJson, random, sealJson, signWithPkcs8, signedText, unb64, unbase32 } from '../server-mode/crypto';
 import { forgetHousehold, myKeys } from './household';
 
@@ -574,7 +575,14 @@ export class WifiHouse {
     (await e.noteTabs());
     const me = (await e.device());
     let mine = (await e.tabs());
-    const h = await this.send(c, { op: 'hello', device: me, name: (await this.name()), port: myPort }, false);
+    const app = appVersionSaid();
+    const h = await this.send(c, { op: 'hello', device: me, name: (await this.name()), port: myPort, ...(app ? { app } : {}) }, false);
+    // 0.20.3: the other phone says it's older than this one syncs with: nothing is swapped, and the screen says why (SyncEngine.syncWith).
+    if (typeof h.app === 'string' && appTooOld(h.app)) {
+      (await e.noteOldPeer(String(h.device ?? ''), str(h.name), h.app));
+      throw new WifiProblem(`${str(h.name) || 'The other phone'} is on Restock ${h.app}. Update it to ${MIN_APP} or newer to sync with it.`);
+    }
+    (await e.noteOldPeer(String(h.device ?? ''), null, null));
     const r = { peer: String(h.device ?? ''), peerName: str(h.name), household: str(h.household), removed: h.removed === true, rekey: str(h.rekey), received: 0, sent: 0, photos: 0 };
     if (r.removed || r.rekey) return r;
     if (!r.peer || r.peer === me) return r;
@@ -946,13 +954,20 @@ export class WifiHouse {
     const e = this.e;
     const op = String(req.op ?? '');
     const peer = String(req.device ?? '');
-    const res: Msg = { device: (await e.device()), name: (await this.name()), v: VERSION };
+    const said = appVersionSaid();
+    const res: Msg = { device: (await e.device()), name: (await this.name()), v: VERSION, ...(said ? { app: said } : {}) };
     const to = typeof req.to === 'string' ? req.to : '';
     if (to && to !== (await e.device())) return { ...res, error: 'That message was for another phone.' };
     if ('nonce' in req) res.nonce = String(req.nonce ?? '');
     const modern = numOf(req.v) >= VERSION;
     switch (op) {
       case 'hello':
+        // 0.20.3: a phone that says it's older than MIN_APP is told to update, and nothing is swapped (SyncEngine.handle).
+        if (typeof req.app === 'string' && appTooOld(req.app)) {
+          (await e.noteOldPeer(peer, str(req.name), req.app));
+          return { ...res, error: oldAppWords() };
+        }
+        (await e.noteOldPeer(peer, null, null));
         (await e.noteTabs());
         (await this.notePeer(peer, str(req.name), host, numOf(req.port)));
         res.household = (await e.meta('household')) ?? (await e.householdValue('name'));

@@ -23,7 +23,7 @@ import {
   type Section,
 } from '../../shops';
 import type { Settings } from '../../types';
-import { BetaTag, CUSTOM_BETA_NOTE, Icon, Sheet } from '../components';
+import { Brief, BetaTag, CUSTOM_BETA_NOTE, Icon, Sheet } from '../components';
 import { useNav } from '../nav';
 
 /** Ready-made starts: a name, a colour and an icon (the shops are picked next). */
@@ -224,7 +224,7 @@ export function NewCustomSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="Create a custom tab" titleTag={<BetaTag />} onClose={onClose}>
       <p className="small" style={{ margin: 0 }}>
-        Compare any shops you like: bottle shops, chemists, pet shops, tools, automotive and more. Pick a start, then its shops.
+        <Brief title="Your own">Compare any shops you like: bottle shops, chemists, pet shops, tools, automotive and more. Pick a start, then its shops.</Brief>
       </p>
       <p className="small" role="note" style={{ margin: 0 }}>
         {CUSTOM_BETA_NOTE}

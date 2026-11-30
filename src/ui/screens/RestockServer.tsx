@@ -1,3 +1,4 @@
+import { appTooOld, oldServerWords } from '../../lib/minVersion';
 import { NotHereBanner } from '../IosWhy';
 import { deviceWord, isIos } from '../../lib/platform';
 import { useEffect, useRef, useState } from 'react';
@@ -23,7 +24,7 @@ import {
 } from '../../lib/sync';
 import { useSettings } from '../../lib/useLive';
 import { SECTION_NAMES, SECTIONS, sectionOn, type Section } from '../../shops';
-import { Icon, LoadingBar, Sheet, TopBar, More } from '../components';
+import { PageHero, Brief, Icon, LoadingBar, Sheet, TopBar, More } from '../components';
 import { useNav } from '../nav';
 import { PhoneBackupCard, RestoreOfferSheet } from './PhoneBackup';
 import { restoreOffer, type RestoreOffer } from '../../lib/serverBackup';
@@ -647,6 +648,8 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
     } finally {
       setWorking(undefined);
     }
+    // 0.20.3: a server from before 0.20.0 isn't joined (as it turns away phones that old).
+    if (check.version && appTooOld(check.version)) return setError(oldServerWords(check.version));
     const at = where[0] ?? 'your server';
     if (check.inHousehold && check.sameHouse) {
       return run('Connecting to your server…', async () => {
@@ -675,6 +678,7 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
   return (
     <div className="screen">
       <TopBar title={joined ? 'Join your server' : v3 ? serverName(info) : 'Restock server'} />
+      <PageHero icon="server" tone="slate" lead="Your own Restock server" sub="A computer at home that keeps your household in sync, at home and away." />
 
       {!syncAvailable() && <NotHereBanner title="The Restock server works in the Android app" />}
 
@@ -742,7 +746,7 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
             <button className="btn primary" disabled={!syncAvailable() || !!working} onClick={() => void scan()}>
               <Icon name="scan" size={18} /> Scan the code from your server's Add a phone page
             </button>
-            <span className="small">On a computer, open your server's page, sign in and choose Add a phone. Each code works once, for 10 minutes.</span>
+            <span className="small"><Brief title="Getting a code">On a computer, open your server's page, sign in and choose Add a phone. Each code works once, for 10 minutes.</Brief></span>
           </div>
           {/* 0.14.0: the server is another copy, never the only one. */}
           <div className="card" style={{ gap: 6 }}>

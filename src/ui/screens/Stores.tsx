@@ -1,4 +1,4 @@
-import { betaOn } from '../../lib/extras';
+import { betaOn, extrasAllowed } from '../../lib/extras';
 import { canOpenShop } from '../../stores/http';
 import { isIos } from '../../lib/platform';
 import { canShowOnline, onlineLine, showsOnline } from '../../lib/onlineOnly';
@@ -51,7 +51,7 @@ import {
   stopUsingWoolworths,
 } from '../../lib/accounts';
 import { confirmAction } from '../../lib/confirm';
-import { BetaTag, CUSTOM_BETA_NOTE, ChainDot, Icon, LoadingBar, Sheet, TopBar, SearchField, More } from '../components';
+import { PageHero, BetaTag, CUSTOM_BETA_NOTE, ChainDot, Icon, LoadingBar, Sheet, TopBar, SearchField, More } from '../components';
 import { useNav } from '../nav';
 import { money } from '../../lib/units';
 import {
@@ -548,7 +548,7 @@ function ShopPicker({ settings, section }: { settings: Settings; section: Sectio
                   <span className="title" style={{ fontSize: 15 }}>
                     Add your own shop
                   </span>
-                  <span className="small">Any shop with prices on its website: give it a name and its website, and Restock reads its search page.</span>
+                  <span className="small">Any shop with prices on its website. Give it a name and its address.</span>
                 </span>
               </button>
             )}
@@ -556,9 +556,9 @@ function ShopPicker({ settings, section }: { settings: Settings; section: Sectio
         );
       })}
       {/* 0.20.1: the other shops are a beta feature (lib/extras.ts): said here, where someone would look for them */}
-      {!betaOn(settings) && (
+      {!betaOn(settings) && extrasAllowed() && (
         <p className="small" style={{ margin: '4px 4px 0' }}>
-          Looking for another shop? Costco, IGA and the rest, shops you add yourself and custom tabs are beta features. Turn on <strong>Beta testing features</strong> in Settings, Advanced.
+          Looking for another shop? Costco, IGA and the rest, shops you add yourself and custom tabs are extras that are still being tested. Turn on <strong>Extra shops and tabs</strong> in Settings, Advanced.
         </p>
       )}
       {(adding || editing) && <CustomShopSheet section={section} shop={editing} onClose={() => (setAdding(false), setEditing(undefined))} />}
@@ -929,6 +929,7 @@ export function StoresScreen({ section = 'pantry' }: { section?: Section }) {
   return (
     <div className="screen">
       <TopBar title={sectionPageTitle(tab)} tag={isMadeSection(tab) ? <BetaTag /> : undefined} />
+      <PageHero icon="shop" tone="green" lead="Where you shop" sub="The shops this tab searches and compares, and your branch at each." />
       {isNew && (
         <p className="small" role="note" style={{ margin: 0 }}>
           Not saved yet. Set it up, then tap <strong>Save section</strong> at the bottom. Going back without saving doesn't keep it.
@@ -1060,7 +1061,7 @@ function AccountCard({
       <div className="shop-extra">
         <span className="small" style={{ color: ok ? 'var(--green-ink)' : 'var(--ink-2)' }}>
           {status}
-          {beta && <span className="tag normal" style={{ marginLeft: 6 }}>BETA</span>}
+          {beta && <span className="tag normal" style={{ marginLeft: 6 }}>EXTRA</span>}
         </span>
         <details className="explain">
           <summary>
@@ -1078,7 +1079,7 @@ function AccountCard({
         <ChainDot chain={chain} />
         <span className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span className="title" style={{ fontSize: 15, display: 'flex', gap: 6, alignItems: 'center' }}>
-            {chainName(chain)} {beta && <span className="tag normal">BETA</span>}
+            {chainName(chain)} {beta && <span className="tag normal">EXTRA</span>}
           </span>
           <span className="small" style={{ color: ok ? 'var(--green-ink)' : 'var(--ink-2)' }}>
             {status}
@@ -1295,8 +1296,8 @@ function ColesStore({ settings, inline }: { settings: Settings; inline?: boolean
         title: 'Your Coles branch',
         body: (
           <>
-            <p className="small">With your branch chosen, Restock shows that branch's prices and stock. Beta.{' '}<More title="Your Coles branch"><p>Coles answers for any of its branches by branch number, without signing in. With your branch chosen, Restock shows that branch's own prices
-              and stock instead of the website's. This is new, so it's marked Beta: if Coles doesn't answer for your branch, Restock uses the
+            <p className="small">With your branch chosen, Restock shows that branch's prices and stock. New.{' '}<More title="Your Coles branch"><p>Coles answers for any of its branches by branch number, without signing in. With your branch chosen, Restock shows that branch's own prices
+              and stock instead of the website's. This is new: if Coles doesn't answer for your branch, Restock uses the
               online prices and notes it in Settings → Advanced → Diagnostics.</p></More></p>
             <p className="small">Choose your Coles branch opens Coles' shop finder. Tap your shop.{' '}<More title="Choosing your branch"><p><strong>Choose your Coles branch</strong> opens Coles' shop finder inside Restock. Tap your shop, and Restock picks up its number by
               itself and comes back. The number is the four digits at the end of the branch page's address, for example …/kirwan-0844.</p></More></p>

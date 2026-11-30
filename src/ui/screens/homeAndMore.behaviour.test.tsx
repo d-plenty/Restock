@@ -19,12 +19,12 @@ describe('Home and More', () => {
     await waitFor(() => expect(document.body.textContent).not.toBe(''));
     expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
   });
-  test('More offers one Create a custom tab button, with Beta testing features on', async () => {
+  test('More offers one Create a custom tab button, with Extra shops and tabs on', async () => {
     await setBeta(true);
     await show(<MoreScreen />, 'more');
     await waitFor(() => expect(screen.getAllByRole('button', { name: /Create a custom tab/ }).length).toBe(1));
   });
-  test('0.20.1: a new phone has no Create a custom tab (Beta testing features is off)', async () => {
+  test('0.20.1: a new phone has no Create a custom tab (Extra shops and tabs is off)', async () => {
     await show(<MoreScreen />, 'more');
     await waitFor(() => expect(screen.getByRole('heading', { name: 'More' })).toBeTruthy());
     expect(screen.queryByRole('button', { name: /Create a custom tab/ })).toBeNull();
@@ -62,5 +62,61 @@ describe("an item's page", () => {
     await show(<ItemScreen groupId={g.id} />);
     expect(await screen.findByText('Best price at each shop')).toBeTruthy();
     expect(screen.getAllByText(/Also happy with/).length).toBeGreaterThan(0);
+  });
+
+  // 0.20.3: one card, three switches that turn on as they're tapped and stay on the page
+  test('Put it on my shopping list: Now, When it’s on special and Every week are switches; the list’s bottom shows what’s set', async () => {
+    const { allListEntries } = await import('../../lib/db');
+    const { waitingForSpecial } = await import('../../lib/waitForSpecial');
+    const { shopPlan, weeklyItems } = await import('../../lib/weekly');
+    const on = new Set((await allListEntries()).map((e) => e.groupId));
+    const g = (await allGroups()).find((x) => !on.has(x.id))!;
+    const page = await show(<ItemScreen groupId={g.id} />);
+    expect(await screen.findByText('Put it on my shopping list')).toBeTruthy();
+    const pressed = (name: RegExp) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
+    expect([pressed(/^Now/), pressed(/^When it’s on special/), pressed(/^Every week/)]).toEqual(['false', 'false', 'false']);
+    expect(screen.queryByRole('button', { name: /^Add to shopping list$/ })).toBeNull();
+
+    await tap(/^Now/);
+    await waitFor(() => expect(pressed(/^Now/)).toBe('true'));
+    expect((await allListEntries()).some((e) => e.groupId === g.id)).toBe(true);
+
+    await tap(/^When it’s on special/);
+    await waitFor(() => expect(pressed(/^When it’s on special/)).toBe('true'));
+    expect((await waitingForSpecial()).has(g.id)).toBe(true);
+
+    // Every week, the first time: the day is asked (Saturday, every week), then it's on
+    await tap(/^Every week/);
+    expect(await screen.findByText('What day is your big shop?')).toBeTruthy();
+    expect((await weeklyItems()).has(g.id)).toBe(false);
+    await tap(/^Save$/);
+    await waitFor(() => expect(pressed(/^Every week/)).toBe('true'));
+    expect(await shopPlan()).toMatchObject({ day: 6, every: 1 });
+    expect((await weeklyItems()).has(g.id)).toBe(true);
+    expect(screen.getByRole('button', { name: /^Every week/ }).textContent).toContain('Added after each Saturday shop');
+    expect(page.popped).toBe(0); // nothing left the page
+
+    // tapped again, each turns off
+    await tap(/^Every week/);
+    await waitFor(() => expect(pressed(/^Every week/)).toBe('false'));
+    expect((await weeklyItems()).has(g.id)).toBe(false);
+    await tap(/^Every week/); // the day is known now: no question
+    await waitFor(() => expect(pressed(/^Every week/)).toBe('true'));
+    expect(screen.queryByText('What day is your big shop?')).toBeNull();
+  });
+
+  test('the shopping list ends with Added for you: every week and waiting for a special, each with Stop', async () => {
+    const { setWaitingForSpecial } = await import('../../lib/waitForSpecial');
+    const { setShopPlan, setWeekly, weeklyItems } = await import('../../lib/weekly');
+    const [a, b] = await allGroups();
+    await setShopPlan(6, 2);
+    await setWeekly(a.id, true);
+    await setWaitingForSpecial(b.id, true);
+    await show(<ListScreen />, 'list');
+    expect(await screen.findByText('Added for you')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Big shop: Saturday, every 2 weeks/ })).toBeTruthy();
+    expect(document.querySelector('.auto-adds')?.textContent).toMatch(/Every 2 weeks.*1 item, back on the list Sunday night.*Waiting for a special.*1 item, added when the price drops/);
+    await tap(new RegExp(`^Stop adding ${a.name}$`));
+    await waitFor(async () => expect((await weeklyItems()).size).toBe(0));
   });
 });

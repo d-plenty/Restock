@@ -32,7 +32,7 @@ import { NameCard } from '../NameAsk';
 import { money } from '../../lib/units';
 import { STALE_DAYS } from '../../lib/verdict';
 import { chainName, GOOD_SALE, GREAT_SALE, historyLabel, type Settings } from '../../types';
-import { Explain, Icon, Logo, TopBar, SearchField, More, ScreenWaiting } from '../components';
+import { Brief, Explain, Icon, Logo, PageHero, TopBar, SearchField, More, ScreenWaiting } from '../components';
 import { UnblockButton } from '../Unblock';
 import { AccessibilitySettings, LookSettings } from './Look';
 import { AnimationsSettings } from './Animations';
@@ -49,7 +49,7 @@ import { type StoreChain } from '../../lib/health';
 import { CardsFile } from './CardsFile';
 import { elsewhereFor, matchesSearch } from '../../lib/settingsSearch';
 import { useNav } from '../nav';
-import { betaOn, LOCKED_WORDS, usesExtras } from '../../lib/extras';
+import { betaOn, extrasAllowed, LOCKED_WORDS, usesExtras } from '../../lib/extras';
 import { betaLock, setBeta } from '../../lib/extrasState';
 import { activeSections, MAX_CUSTOM, SECTION_NAMES, searchChainsIn, type Section, withCustom } from '../../shops';
 import { customsInUse, madeInUse, NewCustomSheet } from './CustomSections';
@@ -58,7 +58,10 @@ import { ExportSheet, pricesIn } from './BackupParts';
 import { LegalSheet } from './Legal';
 import { ImportSheet, RestoreSheet } from './Restore';
 import { getHaConfig, haPhone, phoneLabel } from '../../lib/homeAssistant';
-import { ConnectionsSheet, PriceCheckSettings, NotificationSettings, Fold, UpdateRows } from './SettingsParts';
+import { ConnectionsSheet, PriceCheckSettings, NotificationSettings, Fold } from './SettingsParts';
+import { fromAStore } from '../../lib/updates';
+import { BigShopRow } from '../WhereTo';
+import { AboutPage } from './AboutPage';
 
 /** Settings → Shopping list: how much shopping around has to save (0.9.0). */
 const SHOP_AROUND_MINS = [0, 0.5, 1, 2, 5, 10];
@@ -193,6 +196,21 @@ const SETTINGS_PAGES: Record<SettingsPage, { title: string }> = {
   help: { title: 'Help' },
   about: { title: 'About' },
   advanced: { title: 'Advanced' },
+};
+/** 0.20.3: the card at the top of each page (PageHero): what's here, then what it covers. About has its own (AboutPage). */
+const PAGE_HEROES: Record<Exclude<SettingsPage, 'about'>, [lead: string, sub: string]> = {
+  list: ['How your list works', 'Shop around, clearing ticked items, and receipts.'],
+  prices: ['How prices are checked', 'When Restock checks, how far back it looks, and how a special is judged.'],
+  alerts: ['What Restock tells you', 'Deals, catalogue day, recalls and reminders.'],
+  data: ['What Restock has learned', 'Your spending, prices over time, and what’s stored on this phone.'],
+  sync: ['Share with your household', 'Phones on your Wi-Fi, a shared folder, your own Restock server, and Home Assistant.'],
+  backups: ['Keep a copy', 'To go back to, or to move to a new phone: export, import and automatic backups.'],
+  a11y: ['Make Restock easier to use', 'Text size, contrast, spacing, bigger buttons and less motion.'],
+  look: ['Make it yours', 'Style, colours, dark mode, the app icon and widgets.'],
+  animations: ['How Restock moves', 'The opening animation and the holiday themes.'],
+  privacy: ['What stays, and what’s shared', 'What’s kept on this phone, what you choose to share, and the privacy policy.'],
+  help: ['Help with Restock', 'The tour, sample items, checking your shops, and getting in touch.'],
+  advanced: ['Extras and starting fresh', 'Extra shops and tabs, the testing tools, and erasing everything.'],
 };
 /** 0.16.0: each row's icon tile on the main list: an icon, and its colour. */
 type Tile = [icon: string, tone: 'green' | 'amber' | 'pink' | 'blue' | 'purple' | 'teal' | 'orange' | 'slate'];
@@ -351,6 +369,15 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
   return (
     <div className="screen" ref={screen}>
       <TopBar title={page ? SETTINGS_PAGES[page].title : 'Settings'} back={!side} />
+      {/* 0.20.3: every page opens with the same card (About's is in AboutPage) */}
+      {page && page !== 'about' && (
+        <PageHero
+          icon={TILES_OF[page][0]}
+          tone={TILES_OF[page][1]}
+          lead={PAGE_HEROES[page][0]}
+          sub={page === 'advanced' && !extrasAllowed() ? 'Erasing everything on this phone.' : PAGE_HEROES[page][1]}
+        />
+      )}
       {!page && (
         <>
           <div data-keep="1">
@@ -384,9 +411,9 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
             {/* 0.10.7: each custom section (Baby and Pets are custom sections now), then making another */}
             {/* 0.13.0: Bottle shop and Chemist are two of them, under whatever they're called now */}
             {madeInUse(settings).map((c) => row(SECTION_NAMES[c], shopSummary(settings, c), () => nav.push({ name: 'stores', section: c }), ['tag', 'amber']))}
-            {/* 0.20.1: only with Beta testing features on (Settings → Advanced) */}
+            {/* 0.20.1: only with Extra shops and tabs on (Settings → Advanced) */}
             {betaOn(settings) && (customsInUse(settings).length < MAX_CUSTOM || !settings.sections.keg || !settings.sections.pharmacy) &&
-              row('Create a custom tab', 'Chemist, bottle shop, baby, pets, automotive, tools, office or your own · Beta', () => setNewCustom(true), ['plus', 'purple'])}
+              row('Create a custom tab', 'Chemist, bottle shop, baby, pets, automotive, tools, office or your own · Extra', () => setNewCustom(true), ['plus', 'purple'])}
           </div>
           {newCustom && <NewCustomSheet onClose={() => setNewCustom(false)} />}
           {/* 0.13.1: inventory (how much of each thing is at home), off until it's turned on, tab by tab */}
@@ -416,7 +443,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
                 ))}
               </div>
             </>
-          ))(elsewhereFor(query, { beta: betaOn(settings), household: !!syncShown?.paired }))}
+          ))(elsewhereFor(query, { beta: betaOn(settings), household: !!syncShown?.paired, store: !extrasAllowed() }))}
       {/* 0.9.13: everything else is a row that opens its own page. */}
       {!page && !query.trim() && (
         <>
@@ -433,7 +460,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
             </Fragment>
           ))}
           <div className="card flush" data-search-hide="1">
-            {row(SETTINGS_PAGES.advanced.title, betaOn(settings) ? 'Beta testing features on · custom tabs, other shops, diagnostics · erase everything' : 'Beta testing features (custom tabs, other shops) · erase everything', () =>
+            {row(SETTINGS_PAGES.advanced.title, !extrasAllowed() ? 'Erase everything and start fresh' : betaOn(settings) ? 'Extra shops and tabs on · custom tabs, other shops, diagnostics · erase everything' : 'Extra shops and tabs (custom tabs, other shops) · erase everything', () =>
               open('advanced'), TILES_OF.advanced,
             )}
           </div>
@@ -445,11 +472,16 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
             Shopping list
           </div>
           <div className="card flush">
+            {/* 0.20.3: which day the big shop is, and how often: when "every week" items go back on the list (lib/weekly.ts) */}
+            <BigShopRow />
             <label className="row field-row">
               <span className="grow">
                 <span className="title">Shop around if it saves at least</span>
                 <span className="small">
-                  Below this, a shop that has everything on your list is recommended instead, so you're not making extra stops for a few cents.
+                  The least a second shop has to save you to be worth the stop.{' '}
+                  <More title="Shop around if it saves at least">
+                    <p>Below this, a shop that has everything on your list is recommended instead, so you're not making extra stops for a few cents.</p>
+                  </More>
                 </span>
                 <select
                   className="input"
@@ -470,7 +502,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
             <label className="row field-row">
               <span className="grow">
                 <span className="title">In shopping mode, start with</span>
-                <span className="small">How each shop's items are sorted when you start shopping. Aisle numbers come from your Coles branch.</span>
+                <span className="small"><Brief title="In shopping mode, start with">How each shop's items are sorted when you start shopping. Aisle numbers come from your Coles branch.</Brief></span>
                 <select
                   className="input"
                   value={settings.shopSort ? `${settings.shopSort.by}${settings.shopSort.down ? '-down' : ''}` : 'aisle'}
@@ -604,9 +636,6 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
           <div className={all ? 'eyebrow' : 'sr-only'} id="s-backups">
             Backups
           </div>
-          <p className="small group-note" style={{ marginTop: 0 }}>
-            A copy of everything, to go back to or move to a new phone.
-          </p>
           <div className="card flush">
             <button className="row" onClick={() => setExporting(true)}>
               <span className="grow">
@@ -637,7 +666,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
             >
               <span className="grow">
                 <span className="title">Export as spreadsheets (CSV)</span>
-                <span className="small">Your pantry, shopping list and price history, for Excel, Google Sheets, LibreOffice or Numbers.</span>
+                <span className="small">Your pantry, list and price history, for any spreadsheet app.</span>
               </span>
             </button>
           </div>
@@ -718,7 +747,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
               >
                 <span className="grow">
                   <span className="title">Add sample items</span>
-                  <span className="small">Twenty real items with example prices, ten on the shopping list, to see how it works</span>
+                  <span className="small">Twenty example items, to see how it works</span>
                 </span>
               </button>
             )}
@@ -754,14 +783,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
       )}
       {on('about') && (
         <>
-          <div className="eyebrow" id="s-about">
-            Version and updates
-          </div>
-          <div className="card flush">
-            <UpdateRows settings={settings} />
-            {row('Privacy policy', `Updated ${legal.updated}`, () => setReading('privacy'))}
-            {row('Fine print', 'Not affiliated with the shops, no warranty', () => setReading('disclaimer'))}
-          </div>
+          <AboutPage settings={settings} onWhatsNew={() => nav.push({ name: 'whatsnew' })} onRead={setReading} />
           <div className="eyebrow" id="s-credits">
             Credits
           </div>
@@ -771,7 +793,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
           <div className="eyebrow" id="s-soon">
             Coming soon
           </div>
-          <Fold title="What's planned" sub="The App Store and Google Play, F-Droid, and more">
+          <Fold title="What's planned" sub={fromAStore() ? 'What Restock is getting next' : 'The App Store and Google Play, F-Droid, and more'}>
             <ComingSoon />
           </Fold>
         </>
@@ -794,7 +816,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
                     Shop connections
                   </span>
                   <span className="small">
-                    Automatic asks shops directly and switches to a hidden in-app browser if that fails. Coles always uses the browser.
+                    <Brief title="Shop connections">Automatic asks shops directly and switches to a hidden in-app browser if that fails. Coles always uses the browser.</Brief>
                   </span>
                 </span>
                 <select
@@ -846,19 +868,19 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
                 <span className="title" style={{ color: 'var(--red-ink)' }}>
                   Erase everything and start fresh
                 </span>
-                <span className="small">Deletes all your items, lists, prices, cards, receipts and settings from this phone. It can't be undone.</span>
+                <span className="small">Deletes everything on this phone. It can't be undone.</span>
               </span>
             </button>
           </div>
         </>
       )}
-      {(!page || page === 'about') && (
+      {!page && (
         <>
           <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 8 }}>
             <Logo size={40} />
           </div>
           <p className="small" style={{ textAlign: 'center' }}>
-            Restock {version} release candidate · free and open source
+            Restock {version}{fromAStore() ? '' : ' release candidate'} · free and open source
             <br />
             Your data stays on this phone, and your household's phones and server only if you share
             <br />
@@ -934,7 +956,7 @@ function PrivacySharing({ settings }: { settings: Settings }) {
 }
 
 /**
- * Settings → Advanced: Beta testing features, one switch (this phone's own; lib/extras.ts). 0.20.1:
+ * Settings → Advanced: Extra shops and tabs, one switch (this phone's own; lib/extras.ts). 0.20.1:
  * it's what custom tabs and every shop besides Coles, Woolworths and Aldi are behind, with the
  * diagnostics, shop connections and price helper phone it always had. Off on a new phone. Turning
  * it off puts the tabs and shops away (nothing is deleted); it can't be turned off while the
@@ -952,7 +974,7 @@ function BetaGate({ settings, searching, children }: { settings: Settings; searc
       if (lock) return setWhy(LOCKED_WORDS[lock]);
       if (
         usesExtras(settings) &&
-        !(await confirmAction('Turn beta features off?', {
+        !(await confirmAction('Turn extra shops and tabs off?', {
           detail: 'Your custom tabs and the shops besides Coles, Woolworths and Aldi are put away, with everything in them. Nothing is deleted: turn this back on and they come back.',
           action: 'Turn off',
           danger: false,
@@ -962,8 +984,10 @@ function BetaGate({ settings, searching, children }: { settings: Settings; searc
     }
     const r = await setBeta(enabled);
     if (!r.ok) return setWhy(LOCKED_WORDS[r.locked]);
-    nav.toast(enabled ? 'Beta features are on. Create a custom tab from More; the other shops are in Settings, Your shops.' : 'Beta features are off. Nothing was deleted.');
+    nav.toast(enabled ? 'Extra shops and tabs are on. Create a custom tab from More; the other shops are in Settings, Your shops.' : 'Extra shops and tabs are off. Nothing was deleted.');
   };
+  // 0.20.3: Google Play's and the App Store's copies have no such switch, and none of what's behind it
+  if (!extrasAllowed()) return null;
   return (
     <>
       {/* 0.20.2: the switch itself comes up in a search too (it was left out, so "beta" found nothing while it was off) */}
@@ -972,10 +996,10 @@ function BetaGate({ settings, searching, children }: { settings: Settings; searc
         <label className="check">
           <input type="checkbox" className="switch" checked={on} aria-describedby="beta-about" onChange={(e) => void set(e.target.checked)} />
           <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-            <span className="title">Beta testing features</span>
+            <span className="title">Extra shops and tabs</span>
             <span className="small" id="beta-about">
               {on ? 'On' : 'Off'}. Custom tabs and every shop besides Coles, Woolworths and Aldi, with the testing and repair tools.{' '}
-              <More title="Beta testing features">
+              <More title="Extra shops and tabs">
                 <p>
                   Restock is getting ready for 1.0, the official version. That version has the Pantry and three shops: Coles, Woolworths and Aldi. Everything else is still being tested, so it&rsquo;s behind this switch:
                 </p>

@@ -12,7 +12,7 @@ import { agoText } from '../../lib/sync';
 import { useSettings } from '../../lib/useLive';
 import { isWifiCode } from '../../ios/wire';
 import { wifi, type WifiStatus } from '../../ios/sync';
-import { Icon, Sheet, TopBar, More } from '../components';
+import { PageHero, Icon, Sheet, TopBar, More } from '../components';
 import { useNav } from '../nav';
 import { CodeText, PairingQr } from './SyncCodes';
 
@@ -178,8 +178,7 @@ export function WifiSyncScreen({ apple }: { apple?: boolean }) {
     <div className="screen">
       <TopBar title={apple ? 'iPhone to iPhone over Wi-Fi' : 'Sync with another phone'} />
 
-      <div className="card" style={{ gap: 8 }}>
-        <strong>Straight between phones, on your own Wi-Fi</strong>
+      <PageHero icon="wifi" tone="green" lead="Straight between phones, on your own Wi-Fi">
         <span className="small">No server, no account. Phones swap changes on the same Wi-Fi.{' '}<More title="Syncing over Wi-Fi"><p>No server and no account. The phones swap changes with each other when they're on the same Wi-Fi. Nothing leaves your home, and what they
           send is sealed so only your household's phones can read it.</p></More></span>
         <span className="small">This {device} syncs while Restock is open. The Android phone answers in the background.{' '}<More title="When it syncs"><p><strong>This {device} syncs while Restock is open on it.</strong> An Android phone (Samsung, Google Pixel, Oppo, Motorola, Nokia and most
@@ -190,7 +189,7 @@ export function WifiSyncScreen({ apple }: { apple?: boolean }) {
             iCloud sync doesn't need that, so it's the easier choice for a household of iPhones.
           </span>
         )}
-      </div>
+      </PageHero>
 
       {st && !st.available && (
         <div className="banner grey" role="status">

@@ -11,7 +11,8 @@ describe('words that mean the same find each other', () => {
     finds('dark mode', 'Look and colours');
     finds('erase', 'Delete from this phone');
     finds('wipe', 'Erase everything and start fresh');
-    finds('upgrade', 'Check for updates');
+    finds('upgrade', 'Updates');
+    finds('upgrade', "Tell me when there's an update");
     finds('new phone', 'Export data: a backup file');
     finds('family', 'Sync with your household');
     finds('flybuys', 'Loyalty and gift cards');
@@ -20,7 +21,7 @@ describe('words that mean the same find each other', () => {
     finds('reminder', 'Notifications');
     finds('bigger', 'Text size');
     finds('woolies', 'Supermarkets (Pantry tab)');
-    finds('bunnings', 'Beta testing features');
+    finds('bunnings', 'Extra shops and tabs');
   });
   it('plurals and -ing endings don’t matter', () => {
     finds('specials', 'On special');

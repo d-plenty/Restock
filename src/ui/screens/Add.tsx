@@ -1,3 +1,5 @@
+import { setWaitingForSpecial } from '../../lib/waitForSpecial';
+import { setWeekly } from '../../lib/weekly';
 import { AltGroup, MatchCards } from './AddPanel';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { seenBefore, type SeenBefore } from '../../lib/seen';
@@ -937,7 +939,8 @@ export function AddScreen({
 
   /** 0.13.0: a once-only line's name when none was typed: the product's own. */
   const onceName = (p: { name: string; brand?: string } | undefined) => (p?.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Item';
-  const save = async (target: Target) => {
+  // 0.20.3: `auto`: the new item also waits for a special, or goes on the list every week (WhereTo's boxes)
+  const save = async (target: Target, auto?: { special?: boolean; weekly?: boolean }) => {
     if (!picks.size || saving) return;
     // 0.12.7: you name it (Restock never fills the name in), and at least one pick is what you buy.
     // 0.13.0: only what's kept needs a name. A line that's on the list just this once takes the
@@ -1030,6 +1033,8 @@ export function AddScreen({
       // A line waiting on General under these words is this item now (it isn't left behind there).
       if (groupId && !forLine) await adoptGeneralLines({ id: groupId, name: itemName }, [itemName, term, query]);
       });
+      if (groupId && auto?.special) await setWaitingForSpecial(groupId, true);
+      if (groupId && auto?.weekly) await setWeekly(groupId, true);
       doneAdding.current = true;
       const code = barcode ?? scanned?.barcode;
       // 0.10.7: from Scan several, "Add to pantry" puts the item itself on the list in place of the scanned line.

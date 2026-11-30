@@ -234,7 +234,7 @@ export function ShopTest() {
                 {g.shops.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
-                    {BETA_SHOPS.includes(s.id) ? ' (beta)' : ''}
+                    {BETA_SHOPS.includes(s.id) ? ' (extra)' : ''}
                   </option>
                 ))}
               </optgroup>

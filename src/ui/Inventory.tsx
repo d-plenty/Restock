@@ -31,7 +31,7 @@ import { act } from '../lib/undo';
 import { useLive, useSettings } from '../lib/useLive';
 import { SECTION_NAMES, type Section } from '../shops';
 import type { Group, Product } from '../types';
-import { Icon, SearchField, Sheet, TopBar } from './components';
+import { PageHero, Brief, Icon, More, SearchField, Sheet, TopBar } from './components';
 import { useLeaveGuard } from './leaveGuard';
 import { useNav } from './nav';
 
@@ -377,7 +377,7 @@ function InventoryBody({ section, back }: { section: Section; /** The web page: 
       )}
       {mine.length > 0 && (
         <p className="small" style={{ margin: 0 }}>
-          Plus and minus change a count straight away. Tap any amount to change it, or how it is counted.
+          <Brief title="Counting what you have">Plus and minus change a count straight away. Tap any amount to change it, or how it is counted.</Brief>
         </p>
       )}
       {!mine.length && (
@@ -511,7 +511,10 @@ function InventorySettingsBody({ onSaved }: { onSaved?: () => void }) {
   return (
     <>
       <p className="small" style={{ margin: 0 }}>
-        {INVENTORY_ABOUT} It is off unless you turn it on, tab by tab, and it is shared with your household.
+        Off unless you turn it on, tab by tab.{' '}
+        <More title="Inventory">
+          <p>{INVENTORY_ABOUT} It is off unless you turn it on, tab by tab, and it is shared with your household.</p>
+        </More>
       </p>
       <div className="eyebrow">Keep an inventory for</div>
       <div className="card flush">
@@ -547,6 +550,7 @@ export function InventorySettingsScreen() {
   return (
     <div className="screen inv-screen">
       <TopBar title="Inventory" />
+      <PageHero icon="box" tone="orange" lead="Know what you have" sub="Keep track of how much is at home, and what’s running low." />
       <InventorySettingsBody />
     </div>
   );

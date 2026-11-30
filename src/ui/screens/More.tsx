@@ -91,7 +91,7 @@ function MoreTop({ children }: { children?: ReactNode }) {
           </div>
         </>
       )}
-      {/* 0.20.1: only with Beta testing features on (Settings → Advanced; lib/extras.ts) */}
+      {/* 0.20.1: only with Extra shops and tabs on (Settings → Advanced; lib/extras.ts) */}
       {betaOn(settings) && (builtInFree || customRoom) && (
         <div className="more-adds">
           {/* 0.12.5: one button. Chemist, Bottle shop, Baby, Pets, Automotive, Tools, Office and Your own are picked inside it; none is put here ahead of time. */}

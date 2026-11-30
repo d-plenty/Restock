@@ -213,7 +213,7 @@ public class SyncTest093 {
         a.f.sync(folder, NOW);
         // With a summary too (a server file has one; an old phone reading it must pass over it).
         JSONObject file = SyncFolder.open(a.h.key(), folder.files.get("restock-sync-a1.bin"));
-        PhoneSummary.appVersion = "0.9.3";
+        PhoneSummary.appVersion = "0.20.3";
         file.put("summary", PhoneSummary.of(a.e));
         Files.write(new File(oldWork, "phone.bin").toPath(), SyncFolder.seal(a.h.key(), file));
         Files.writeString(new File(oldWork, "key.txt").toPath(), java.util.Base64.getEncoder().encodeToString(a.h.key()));
@@ -297,6 +297,16 @@ public class SyncTest093 {
                 oo &= cb.price == 9 && !cb.special && cb.online != null && cb.online == 5;
                 oo &= StoreClient.saysOnlineOnly("online_only") && !StoreClient.saysOnlineOnly("Half Price", null, new JSONObject().put("a", "Shop online"));
                 check(oo, "0.20.2: an online-only special (Woolworths' flag or badges, Coles' flag or words) is the shelf's price, not a special");
+            }
+            {
+                // 0.20.3: phones tell each other their Restock version; one older than MIN_APP isn't synced with.
+                boolean vOk = "0.20.0".equals(SyncEngine.MIN_APP);
+                for (String v : new String[] { "0.9.4", "0.14.0", "0.19.0", "0.19.12-debug" }) vOk &= SyncEngine.appTooOld(v);
+                for (String v : new String[] { "0.20.0", "0.20.3", "1.0.0", "0.20.0-debug", "", "abc", null }) vOk &= !SyncEngine.appTooOld(v);
+                vOk &= SyncEngine.oldPeerWords("Sam's Pixel", "0.19.0").equals("Sam's Pixel is on Restock 0.19.0. Update it to 0.20.0 or newer to sync with it.");
+                vOk &= SyncEngine.oldPeerWords(null, "0.19.0").startsWith("The other phone is on Restock 0.19.0.");
+                vOk &= SyncEngine.OLD_APP_WORDS.contains("Update Restock on this phone to 0.20.0 or newer");
+                check(vOk, "0.20.3: a Restock older than 0.20.0 is too old to sync with; one that says nothing, or 0.20.0 and up, isn't");
             }
 
             StoreClient.Quote wq = StoreClient.mapWoolworths(new JSONObject().put("Price", 9.5).put("PackageSize", "450g").put("DisplayName", "Nestle Milo 450g").put("Name", "Milo"));
@@ -390,11 +400,11 @@ public class SyncTest093 {
         a.e.setMeta("folder", "https://SECRET-DAV.example.com/remote.php/dav/files/me/Restock");
         a.e.setMeta("dav_kind", "nextcloud");
         a.e.setMeta("dav_pass", "SECRET-DAV-PASSWORD");
-        PhoneSummary.appVersion = "0.9.3";
+        PhoneSummary.appVersion = "0.20.3";
         JSONObject sum = PhoneSummary.of(a.e);
         String text = sum.toString();
         check(!text.contains("SECRET") && !text.contains("6008943200000000") && !text.contains("0844") && !text.contains("Kirwan") && !text.contains("-19.3"), "nothing secret in it: " + text);
-        check("0.9.3".equals(sum.optString("version")) && sum.getJSONObject("backups").optInt("everyDays") == 3 && sum.optInt("cards") == 1 && "nextcloud".equals(sum.optString("away"))
+        check("0.20.3".equals(sum.optString("version")) && sum.getJSONObject("backups").optInt("everyDays") == 3 && sum.optInt("cards") == 1 && "nextcloud".equals(sum.optString("away"))
             && "todo.shopping_list".equals(sum.getJSONObject("homeAssistant").optString("entity")) && sum.getJSONObject("checks").optInt("lastItems") == 42
             && "Larger".equals(sum.getJSONObject("look").optString("text")) && "system".equals(sum.getJSONObject("look").optString("theme"))
             && sum.getJSONObject("accounts").optBoolean("woolworths") && sum.getJSONObject("updates").optInt("everyDays") == 7, "and what it should say");

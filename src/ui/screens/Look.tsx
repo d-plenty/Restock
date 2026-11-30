@@ -10,7 +10,7 @@ import { pickSimple, leaveSimple } from '../../lib/simple';
 import { NAVY, textOn } from '../../lib/theme';
 import { isNative } from '../../stores/http';
 import type { Settings } from '../../types';
-import { Icon, LogoDrawing, More, ThemePicker } from '../components';
+import { Brief, Icon, LogoDrawing, More, ThemePicker } from '../components';
 import { useNav } from '../nav';
 import { useOpenSettingsPage } from '../settingsSide';
 
@@ -189,7 +189,7 @@ export function LookSettings({ settings }: { settings: Settings }) {
         </summary>
         <div className="field">
           <Swatches label="Accent colour" value={look.accent} first={{ name: 'Australian green', hex: AUS_GREEN }} onPick={(hex) => void setAccent(hex)} wheelTitle="Accent colour" />
-          <span className="small">Buttons, links and ticks. Text on buttons switches between white and black by itself, so it stays readable. Shops keep their own colours.</span>
+          <span className="small"><Brief title="Accent colour">Buttons, links and ticks. Text on buttons switches between white and black by itself, so it stays readable. Shops keep their own colours.</Brief></span>
         </div>
       </details>
 

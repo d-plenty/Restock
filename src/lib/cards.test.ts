@@ -122,7 +122,7 @@ describe('backups (for the person themself) have the Cards part', () => {
     const old = JSON.stringify({
       app: 'restock',
       version: 2,
-      exportedAt: '2026-11-10T00:00:00.000Z',
+      exportedAt: '2026-11-30T00:00:00.000Z',
       parts: { pantry: false, list: false, cards: true, settings: false, prices: false },
       tables: { products: [], groups: [], prices: [], list: [], cards: [flybuys], categories: [], kv: [], receipts: [] },
     });

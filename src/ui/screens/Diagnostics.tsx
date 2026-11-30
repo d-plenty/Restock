@@ -20,7 +20,7 @@ import {
   watchSearchTest,
   type SearchTestState,
 } from '../../lib/searchTest';
-import { CheckedAgo, ChainDot, Icon, LoadingBar, TopBar, More, ScreenWaiting } from '../components';
+import { PageHero, Brief, CheckedAgo, ChainDot, Icon, LoadingBar, TopBar, More, ScreenWaiting } from '../components';
 import { useNav } from '../nav';
 import { planOf } from '../../lib/checkSchedule';
 import { getCheckLog, missedSlot, missedWords, OUTCOME_WORDS, whenWords } from '../../lib/checkLog';
@@ -94,7 +94,7 @@ export function DiagnosticsScreen() {
   return (
     <div className="screen">
       <TopBar title="Diagnostics" />
-      <p className="sub">What went wrong lately, in plain words. It stays on your phone unless you copy or send it.</p>
+      <PageHero icon="pack:tools" tone="slate" lead="What went wrong lately" sub="In plain words. It stays on your phone unless you copy or send it." />
 
       {isNative() && <BackgroundChecks />}
 
@@ -174,7 +174,7 @@ export function DiagnosticsScreen() {
         <p className="small" style={{ margin: 0 }}>Run one search and save what the shop sent back, to send to the developer.{' '}<More title="Capturing a shop's answer"><p>If a shop's search looks wrong, run one search here. Restock searches the shop's website (not your branch) and saves exactly what
           the shop sent back into a file you can send to the developer, so the connection can be fixed. Nothing from your pantry, lists or
           settings goes in it.</p></More></p>
-        <p className="small" style={{ margin: 0 }}>The answer can be about you if you're signed in to that shop. Open the file and check it before you send it.</p>
+        <p className="small" style={{ margin: 0 }}><Brief title="Send search details">The answer can be about you if you're signed in to that shop. Open the file and check it before you send it.</Brief></p>
         <label className="field">
           <span>Shop</span>
           <select className="input" value={shop ?? ''} onChange={(e) => setChain(e.target.value as StoreChain)}>

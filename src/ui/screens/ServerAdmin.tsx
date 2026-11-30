@@ -3,11 +3,12 @@
 // passphrase, and the basics (the household's name, the addresses, Home Assistant on or off), with
 // browsers waiting for a yes at the top. Everything else (data, activity, the recovery key, sign-in
 // settings, updates, backups) is on the server's web page, which has the room for it.
+import { extrasAllowed } from '../../lib/extras';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import * as admin from '../../lib/serverAdmin';
 import { lookForApprovals, useApprovals } from '../../lib/approvalsWatch';
 import { checkPassphrase } from '../../server-mode/passphrase';
-import { Icon, LoadingBar, TopBar, timeAgo } from '../components';
+import { PageHero, Brief, Icon, LoadingBar, TopBar, timeAgo } from '../components';
 import { useNav } from '../nav';
 import { ServerPhones } from './ServerPhones';
 import { signInComputer } from './signInComputer';
@@ -80,6 +81,7 @@ function MenuPage() {
   return (
     <div className="screen">
       <TopBar title="Server admin" />
+      <PageHero icon="shield" tone="slate" lead="Look after your server" sub="Its phones, passphrase, settings and backups, from this phone." />
       {waiting.length > 0 && (
         <div className="card flush">
           {waiting.map((a) => (
@@ -250,13 +252,13 @@ function BasicsPage() {
         <>
           <NameCard s={s} save={save} />
           <Addresses s={s} save={save} />
-          {/* 0.20.1: Beta testing features for every phone joined to the server (a server before 0.20.1 has no such switch) */}
-          {s.beta !== undefined && (
+          {/* 0.20.1: Extra shops and tabs for every phone joined to the server (a server before 0.20.1 has no such switch) */}
+          {s.beta !== undefined && extrasAllowed() && (
             <div className="card flush">
               <div className="row" style={{ flexWrap: 'wrap' }}>
                 <span className="grow" style={{ minWidth: 160 }}>
                   <span className="title" style={{ fontSize: 15 }}>
-                    Beta testing features
+                    Extra shops and tabs
                   </span>
                   <span className="small">
                     {s.betaInUse
@@ -267,7 +269,7 @@ function BasicsPage() {
                 <input
                   type="checkbox"
                   className="switch"
-                  aria-label="Beta testing features for every phone"
+                  aria-label="Extra shops and tabs for every phone"
                   checked={!!s.beta}
                   disabled={!!s.betaInUse}
                   onChange={(e) => void save({ beta: e.target.checked }, e.target.checked ? 'On for every phone' : 'Off: each phone chooses')}
@@ -342,7 +344,7 @@ function BackupsPage() {
             <span className="small">On{key.data.at ? ` since ${new Date(key.data.at).toLocaleDateString('en-AU')}` : ''}. Each phone keeps its own backup here, locked with the server's passphrase: the server can't read them.</span>
           ) : (
             <>
-              <span className="small">Off. Turned on, each phone keeps its whole backup on the server, so a lost or broken one can be put back on a new one. They're locked with the server's passphrase: the server can't read them.</span>
+              <span className="small"><Brief title="Phone backups">Off. Turned on, each phone keeps its whole backup on the server, so a lost or broken one can be put back on a new one. They're locked with the server's passphrase: the server can't read them.</Brief></span>
               <button className="btn primary" disabled={busy} onClick={() => void turnOn()}>
                 {busy ? 'Turning on…' : 'Turn on phone backups'}
               </button>
@@ -353,7 +355,7 @@ function BackupsPage() {
       <div className="eyebrow">This phone</div>
       <PhoneBackupCard key={tick} />
       <p className="small" style={{ padding: '0 4px' }}>
-        To put a lost phone back: Phones and tablets → Add a phone or tablet → Replaces a lost or broken phone. The server's web page can download any phone's backup too.
+        <Brief title="This phone">To put a lost phone back: Phones and tablets → Add a phone or tablet → Replaces a lost or broken phone. The server's web page can download any phone's backup too.</Brief>
       </p>
     </div>
   );

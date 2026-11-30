@@ -26,7 +26,7 @@ export const SAME: string[][] = [
   ['animation', 'motion', 'movement', 'effects', 'confetti'],
   ['name', 'called', 'greeting', 'what to call'],
   ['privacy', 'tracking', 'policy', 'terms', 'legal', 'fine print', 'disclaimer'],
-  ['beta', 'testing', 'experimental', 'custom tab', 'custom', 'bunnings', 'chemist', 'bottle shop', 'baby', 'pets', 'other shops'],
+  ['beta', 'testing', 'experimental', 'extra shops', 'extras', 'custom tab', 'custom', 'bunnings', 'chemist', 'bottle shop', 'baby', 'pets', 'other shops'],
   ['receipt', 'docket', 'spending', 'spend', 'spent', 'budget'],
   ['widget', 'home screen'],
   ['inventory', 'stock', 'how much', 'at home', 'running low'],
@@ -106,6 +106,8 @@ export interface Elsewhere {
 }
 
 export const ELSEWHERE: Elsewhere[] = [
+  { id: 'weeklyItems', title: 'Add every week', sub: 'On an item’s page in your pantry: Put it on my shopping list, Every week. What’s set is at the bottom of your shopping list.', words: 'weekly every week regular staples repeat recurring automatically milk bread each shop fortnightly', go: { tab: 'list' } },
+  { id: 'waitSpecial', title: 'Add when it’s on special', sub: 'On an item’s page in your pantry: Put it on my shopping list, When it’s on special. What’s waiting is at the bottom of your shopping list.', words: 'wait for a special sale add later automatically when on sale not yet remind me buy when cheaper', go: { tab: 'list' } },
   { id: 'online', title: 'Online-only specials', sub: 'Each shop has its own switch: open Supermarkets, tap Woolworths or Coles, then Show online-only specials. Off unless you turn it on.', words: 'online only internet delivery specials sale woolworths coles in store shelf price', go: { name: 'stores', section: 'pantry' } },
   { id: 'branch', title: 'Your branch of each shop', sub: 'Open Supermarkets and tap a shop to pick your branch, a second branch, and sign in for member prices.', words: 'my store location suburb postcode nearest local branch second sign in account member prices stock', go: { name: 'stores', section: 'pantry' } },
   { id: 'ticked', title: 'Clear ticked items after 24 hours', sub: 'On the shopping list: the sliders button, then View options.', words: 'shopping list ticked tick checked auto clear automatically remove done bought got it day', go: { tab: 'list' } },
@@ -114,12 +116,12 @@ export const ELSEWHERE: Elsewhere[] = [
   { id: 'gift', title: 'Share gift cards with the household', sub: 'In Resync, under Loyalty cards. Off unless you turn it on.', words: 'gift card cards share sharing household family voucher balance pin', go: { name: 'resync' }, when: 'household' },
   { id: 'cardexpiry', title: 'Card expiry dates and reminders', sub: 'On the Cards screen: tap a card, then Expiry date. Restock reminds you a month before.', words: 'card cards expiry expire expired runs out reminder loyalty gift date', go: { name: 'cards' } },
   { id: 'cardsfile', title: 'Move your cards to another phone', sub: 'Settings → Backups → Move your cards: a private, locked file of your loyalty and gift cards.', words: 'cards file move transfer new phone save open loyalty gift passphrase', go: { name: 'settings', page: 'backups' } },
-  { id: 'custom', title: 'Custom tabs and other shops', sub: 'Bottle shop, chemist, baby, pets, Costco, IGA and shops you add are beta features. Turn on Beta testing features in Advanced.', words: 'custom tab tabs create bunnings automotive tools baby pets chemist bottle shop keg pharmacy costco iga other shops add a shop own shop website', go: { name: 'settings', page: 'advanced' }, when: 'noBeta' },
+  { id: 'custom', title: 'Custom tabs and other shops', sub: 'Bottle shop, chemist, baby, pets, Costco, IGA and shops you add are extras that are still being tested. Turn on Extra shops and tabs in Advanced.', words: 'custom tab tabs create bunnings automotive tools baby pets chemist bottle shop keg pharmacy costco iga other shops add a shop own shop website', go: { name: 'settings', page: 'advanced' }, when: 'noBeta' },
   { id: 'catalogue', title: 'This week’s catalogues and your specials', sub: 'Home → Your specials, or More → Catalogues.', words: 'catalogue catalog specials this week flyer browse on sale', go: { name: 'catalogues' } },
 ];
 
 /** The rows to show for what was typed. */
-export function elsewhereFor(typed: string, is: { beta: boolean; household: boolean }): Elsewhere[] {
+export function elsewhereFor(typed: string, is: { beta: boolean; household: boolean; /** 0.20.3: a store's copy: nothing about the extras */ store?: boolean }): Elsewhere[] {
   if (!norm(typed)) return [];
-  return ELSEWHERE.filter((e) => (e.when === 'beta' ? is.beta : e.when === 'noBeta' ? !is.beta : e.when === 'household' ? is.household : true)).filter((e) => matchesSearch(`${e.title} ${e.sub} ${e.words}`, typed));
+  return ELSEWHERE.filter((e) => (e.when === 'beta' ? is.beta : e.when === 'noBeta' ? !is.beta && !is.store : e.when === 'household' ? is.household : true)).filter((e) => matchesSearch(`${e.title} ${e.sub} ${e.words}`, typed));
 }

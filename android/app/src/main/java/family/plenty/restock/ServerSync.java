@@ -493,6 +493,8 @@ final class ServerSync {
                 if (hl.has("house")) o.put("house", hl.opt("house"));
                 // Only when the server says (one that doesn't is asked by trying: it refuses a bring if not).
                 if (hl.opt("empty") instanceof Boolean) o.put("empty", hl.getBoolean("empty"));
+                // 0.20.3: the server's version, so the screen can ask for one before 0.20.0 to be updated first.
+                if (hl.opt("version") instanceof String) o.put("version", hl.getString("version"));
             }
         }
         return o;

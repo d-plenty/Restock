@@ -1,6 +1,6 @@
 // 0.12.9: Settings → What's new, and the box that offers it once after an update.
 import { version } from '../../../package.json';
-import { RELEASES } from '../../lib/updates';
+import { fromAStore, RELEASES } from '../../lib/updates';
 import { skippedNotes, updatedFrom, WHATS_NEW } from '../../lib/whatsNew';
 import { EARLIER } from '../../lib/whatsNewHistory';
 import { Icon, Sheet, TopBar } from '../components';
@@ -11,7 +11,10 @@ export function WhatsNewScreen() {
   // 0.12.10: the latest version only (it listed the last four, which was a lot to scroll past).
   const v = WHATS_NEW[0];
   const from = updatedFrom();
-  const skipped = skippedNotes(from, v.version, EARLIER);
+  // 0.20.3: a store's copy lists its own changes, and not the versions from before it was in a store
+  const store = fromAStore();
+  const changes = store ? (v.inStores ?? v.changes) : v.changes;
+  const skipped = store ? [] : skippedNotes(from, v.version, EARLIER);
   return (
     <div className="screen">
       <TopBar title="What's new" />
@@ -22,7 +25,7 @@ export function WhatsNewScreen() {
         </h2>
         <p className="small">{v.about}</p>
         <ul>
-          {v.changes.map((c) => (
+          {changes.map((c) => (
             <li key={c}>{c}</li>
           ))}
         </ul>
@@ -49,16 +52,20 @@ export function WhatsNewScreen() {
           ))}
         </>
       )}
-      <p className="small" style={{ margin: 0 }}>
-        Earlier versions, and every detail of this one, are on Restock's GitHub page.
-      </p>
+      {!store && (
+        <p className="small" style={{ margin: 0 }}>
+          Earlier versions, and every detail of this one, are on Restock's GitHub page.
+        </p>
+      )}
       <div className="whats-new-end">
         <button className="btn primary block" onClick={nav.pop}>
           Done
         </button>
-        <a className="btn block" href={RELEASES} target="_blank" rel="noreferrer">
-          <Icon name="external" size={18} /> Open the GitHub page
-        </a>
+        {!store && (
+          <a className="btn block" href={RELEASES} target="_blank" rel="noreferrer">
+            <Icon name="external" size={18} /> Open the GitHub page
+          </a>
+        )}
       </div>
     </div>
   );

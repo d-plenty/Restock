@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { diagnostics, FEEDBACK_KINDS, makeMessage, sendFeedback, sendWaiting, shrinkPicture, waitingCount, type FeedbackKind, type Screenshot } from '../../lib/feedback';
-import { Icon, Sheet, TopBar } from '../components';
+import { Brief, Icon, PageHero, Sheet, TopBar } from '../components';
 import { useNav } from '../nav';
 
 // 0.9.13: Settings → Feedback, on the phone, the web page and the iPhone web app. It goes to
@@ -82,12 +82,10 @@ export function FeedbackScreen() {
   return (
     <div className="screen">
       <TopBar title="Feedback" />
+      <PageHero icon="pencil" tone="teal" lead="Tell us what you think" sub="Thanks for taking the time. Good or bad, it helps make Restock better." />
       <div className="card">
-        <p style={{ marginTop: 0 }}>
-          <strong>Thanks for taking the time.</strong> Good or bad, it helps make Restock better.
-        </p>
-        <p className="small" style={{ marginBottom: 0 }}>
-          It goes to the people who make Restock, and only when you press Send. We only write back if you leave an email.
+        <p className="small" style={{ margin: 0 }}>
+          <Brief title="Where your feedback goes">It goes to the people who make Restock, and only when you press Send. We only write back if you leave an email.</Brief>
         </p>
       </div>
 
@@ -176,7 +174,7 @@ export function FeedbackScreen() {
           <input type="checkbox" checked={withDiagnostics} onChange={(e) => setWithDiagnostics(e.target.checked)} />
           <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
             <span className="title">Attach diagnostics</span>
-            <span className="small">Restock's version, your phone, your settings and recent problems with shops. Helps us find what went wrong.</span>
+            <span className="small"><Brief title="Attach diagnostics">Restock's version, your phone, your settings and recent problems with shops. Helps us find what went wrong.</Brief></span>
           </span>
         </label>
         <button
@@ -226,8 +224,8 @@ export function FeedbackScreen() {
       {showing && (
         <Sheet title="What's included" onClose={() => setShowing(undefined)}>
           <p className="small">
-            This is sent with your message when Attach diagnostics is on. Passwords, keys and tokens are taken out. Your pantry, lists, cards, receipts and prices
-            are never included.
+            <Brief title="What diagnostics holds">This is sent with your message when Attach diagnostics is on. Passwords, keys and tokens are taken out. Your pantry, lists, cards, receipts and prices
+            are never included.</Brief>
           </p>
           <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 12, maxHeight: '55vh', overflow: 'auto' }}>{showing}</pre>
         </Sheet>

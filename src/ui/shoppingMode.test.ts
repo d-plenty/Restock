@@ -33,9 +33,12 @@ describe('0.13.0: shopping mode', () => {
 
 describe('0.13.0: adding', () => {
   const add = read('./screens/Add.tsx');
-  it('three buttons from a tab, each saying what it does', () => {
-    expect(add).toMatch(/and shopping list\s*<\/AddBtn>[\s\S]{0,160}<AddBtn target="list"[\s\S]{0,300}Shopping list only, just this once/);
-    expect(add).not.toContain('And put it on my shopping list');
+  it('0.20.3: four boxes and Done, in place of the three buttons (WhereTo)', () => {
+    const panel = read('./screens/AddPanel.tsx');
+    expect(panel).toMatch(/<WhereTo[\s\S]{0,400}start=\{\{ pantry: toPantry \}\}[\s\S]{0,300}w\.pantry \? \(w\.list \? 'both' : 'pantry'\) : 'list'/);
+    expect(panel + add).not.toMatch(/Shopping list only, just this once|And put it on my shopping list/);
+    const where = read('./WhereTo.tsx');
+    for (const t of ['title="Shopping list"', 'title="On special"', 'Nothing is added until you tap Done']) expect(where).toContain(t);
   });
   it('only what is kept needs a name', () => {
     expect(add).toMatch(/if \(!name\.trim\(\) && target !== 'list'\)/);
@@ -144,8 +147,8 @@ describe('0.13.0: the walkthrough uses real items', () => {
 describe('0.13.0: see what Declan and Sarah use', () => {
   const picks = allPicks();
   it('every pantry item of theirs, Coles, Woolworths and Aldi products only, no prices', () => {
-    expect(picks).toHaveLength(126);
-    expect(new Set(picks.map((p) => nameKey(p.name))).size).toBe(126); // no two with one name
+    expect(picks).toHaveLength(129);
+    expect(new Set(picks.map((p) => nameKey(p.name))).size).toBe(129); // no two with one name
     for (const p of picks) {
       expect(p.main.length).toBeGreaterThan(0);
       for (const x of [...p.main, ...p.alts]) {

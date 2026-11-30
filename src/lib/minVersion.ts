@@ -1,9 +1,12 @@
-// 0.15.0: the oldest Restock a household's phones and server still sync with. Older ones are turned
+// 0.15.0: the oldest Restock a household's phones and server still sync with (0.20.3: 0.20.0, ready
+// for 1.0; it was 0.14.0). Backup files follow the same rule (backup.ts backupTooOld). Older ones are turned
 // away with words that say to update (a server answers 403 old-app; the words are shown by the
 // phone as they are, so phones from before this file existed show them too).
 
-export const MIN_APP = '0.14.0';
+export const MIN_APP = '0.20.0';
 export const OLD_APP_ERROR = 'old-app';
+/** 0.20.3: what a phone says about a server that's too old for it. */
+export const oldServerWords = (v: string, min = MIN_APP) => `That server is on Restock server ${v}. Update it to ${min} or newer first, then make a new code on its Add a phone page.`;
 export const oldAppWords = (min = MIN_APP) => `Update Restock on this phone to ${min} or newer to keep syncing. Older versions can't sync with this one.`;
 
 /** "0.13.1" → [0, 13, 1]; anything else → undefined. */

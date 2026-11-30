@@ -177,7 +177,7 @@ async function usesServer(): Promise<boolean> {
 export function wireSync(): void {
   if (wired || !syncAvailable() || !Capacitor.isNativePlatform()) return;
   wired = true;
-  // 0.20.1: and Beta testing features on when the household's server has them on (lib/extrasState.ts)
+  // 0.20.1: and Extra shops and tabs on when the household's server has them on (lib/extrasState.ts)
   void reapplyHouseholdSettings().catch(quiet('sync')).then(() => keepBetaRight()).then(() => keepGiftCardsShared());
   // 0.13.2: an iPhone or iPad has no background sync, so it syncs as soon as Restock opens.
   // 0.18.1: once the screens are up (lib/screensFirst.ts).

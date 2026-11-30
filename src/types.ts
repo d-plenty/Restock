@@ -365,7 +365,7 @@ export interface Settings {
    * custom tabs and every shop besides Coles, Woolworths and Aldi are behind (lib/extras.ts).
    */
   beta?: { enabled: boolean };
-  /** 0.20.1: the tabs and shops put away while Beta testing features is off, to come back when it's on (lib/extras.ts). This phone's own. */
+  /** 0.20.1: the tabs and shops put away while Extra shops and tabs is off, to come back when it's on (lib/extras.ts). This phone's own. */
   betaKept?: import('./lib/extras').BetaKept;
   /**
    * 0.10.0: Your data with a Restock server: share this phone's spending with it and show the
@@ -433,6 +433,13 @@ export interface Settings {
    * phone's own choice. Only does anything while loyalty cards are shared too.
    */
   shareGiftCards?: boolean;
+  /**
+   * 0.20.3: "Add when it's on special" shared with the household (lib/waitForSpecial.ts). On unless
+   * false; this phone's own choice (Sync → Resync).
+   */
+  shareWaiting?: boolean;
+  /** 0.20.3: the big shop (lib/weekly.ts): which day, how often, since when. Unset until asked. This phone's own; a household shares its own copy. */
+  bigShop?: { day: number; every: 1 | 2 | 3 | 4; from: string };
   /** 0.20.1: ticked lines clear themselves 24 hours after they were ticked (lib/listAutoClear.ts). On unless false. This phone's own. */
   listAutoClear?: boolean;
   /** Shopping around is only recommended over one store with everything when it saves at least this much (0.9.0). */

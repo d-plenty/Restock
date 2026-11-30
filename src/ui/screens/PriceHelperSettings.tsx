@@ -1,6 +1,6 @@
 import { useResetOn } from '../useResetOn';
 import { useNow } from '../useNow';
-import { More } from '../components';
+import { Brief, More } from '../components';
 import { useEffect, useState } from 'react';
 import { getKV, updateSettings } from '../../lib/db';
 import {
@@ -137,7 +137,7 @@ export function PriceHelperSettings({ settings }: { settings: Settings }) {
         />
       </label>
       <p className="small" style={{ margin: '-6px 0 0' }}>
-        The key stays on this phone. It isn't shared with your household or put in backups.
+        <Brief title="The price helper’s key">The key stays on this phone. It isn't shared with your household or put in backups.</Brief>
       </p>
       <div className="two">
         <button

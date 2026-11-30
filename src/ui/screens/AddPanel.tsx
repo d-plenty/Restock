@@ -1,3 +1,4 @@
+import { WhereTo } from '../WhereTo';
 import { ChainDot, LoadingBar, Thumb } from '../components';
 import { type ChainResult } from './addShared';
 import { type NoteTone } from '../simple';
@@ -19,7 +20,7 @@ import { Icon, Sheet } from '../components';
 import { sheetOpenAfter } from './addPicks';
 import { AlertPicker } from './ItemSheets';
 import { CategoryPick } from './Categories';
-import { AddBtn, AddPair, addButtonsNote, addToWord } from './addPickWords';
+import { AddBtn, addToWord } from './addPickWords';
 import { PickButtons } from './AddSheets';
 import { TAP, type ForLine, type Target } from './addShared';
 
@@ -51,7 +52,7 @@ export function AddPanel(p: {
   panelOpen: boolean;
   pickedCategory: string | undefined;
   picks: Map<string, StoreProduct>;
-  save: (target: Target) => Promise<void>;
+  save: (target: Target, auto?: { special?: boolean; weekly?: boolean }) => Promise<void>;
   saveAttach: () => Promise<void>;
   saving: boolean;
   section: Section;
@@ -224,39 +225,22 @@ export function AddPanel(p: {
                       <Icon name={section} size={18} /> Add to both
                     </AddBtn>
                   </div>
-                ) : toPantry ? (
-                  // 0.12.0: from "Add to pantry": the one button, and the list as well if you want it
-                  <>
-                    <AddBtn target="pantry" busy={busyAs} className="btn primary" onClick={() => void save('pantry')}>
-                      <Icon name={section} size={18} /> Add to{' '}
-                      {pickedCategory ? addToWord(pickedCategory) : section === 'pantry' ? 'pantry' : SECTION_NAMES[section]}
-                    </AddBtn>
-                    {/* 0.13.0: three buttons that say what each does (the second read "And put it on my list", which sounded
-                        like the list alone, but it keeps the item too). The third is the list alone: no name
-                        needed, nothing kept, for something you're buying once. */}
-                    <AddBtn target="both" busy={busyAs} className="btn" onClick={() => void save('both')}>
-                      <Icon name="cart" size={18} /> Add to {pickedCategory ? addToWord(pickedCategory) : section === 'pantry' ? 'pantry' : SECTION_NAMES[section]} and shopping list
-                    </AddBtn>
-                    <AddBtn target="list" busy={busyAs} className="btn" onClick={() => void save('list')}>
-                      <Icon name="cart" size={18} /> Shopping list only, just this once
-                    </AddBtn>
-                  </>
                 ) : (
-                  // 0.12.0: from Home: pantry or list is asked here, once, with both underneath
-                  <>
-                    <AddPair section={section} category={pickedCategory} busy={busyAs} onPantry={() => void save('pantry')} onList={() => void save('list')} />
-                    <AddBtn target="both" busy={busyAs} className="btn ghost" onClick={() => void save('both')}>
-                      Add to both
-                    </AddBtn>
-                  </>
+                  // 0.20.3: four boxes, any number of them, then Done (WhereTo.tsx). They replace Add to pantry,
+                  // Add to shopping list and Add to both. From "Add to pantry" the pantry starts ticked.
+                  <WhereTo
+                    place={SECTION_PLACE[section]}
+                    pantryTitle={pickedCategory ? addToWord(pickedCategory).replace(/^./, (c) => c.toUpperCase()) : SECTION_NAMES[section]}
+                    start={{ pantry: toPantry }}
+                    busy={!!busyAs}
+                    onDone={(w) => void save(w.pantry ? (w.list ? 'both' : 'pantry') : 'list', { special: w.special, weekly: w.weekly })}
+                  />
                 )}
-                <p className="small" style={{ margin: 0 }}>
-                  {tabHidden
-                    ? "Add to list puts it on your Shopping list for this trip only, at the price shown. Restock won't keep watching its price."
-                    : toPantry
-                      ? `The first two keep it in ${SECTION_PLACE[section]}, and Restock keeps watching its price. Just this once puts it on your Shopping list for this trip only: it isn't kept or watched, and it doesn't need a name.`
-                      : addButtonsNote(SECTION_PLACE[section], pickedCategory)}
-                </p>
+                {tabHidden && (
+                  <p className="small" style={{ margin: 0 }}>
+                    Add to list puts it on your Shopping list for this trip only, at the price shown. Restock won't keep watching its price.
+                  </p>
+                )}
               </>
             )
           )}

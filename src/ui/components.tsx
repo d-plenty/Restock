@@ -340,6 +340,26 @@ export function Icon({
 
 // ---------- small pieces ----------
 
+/**
+ * 0.20.3: the card at the top of every Settings page: what the page is, at a glance. An icon tile in
+ * the page's colour (or `mark`, such as the logo on About), a line that says what's here, and a
+ * smaller one with what it covers. The same on every page, so they read as one set.
+ */
+export function PageHero({ icon, tone, lead, sub, mark, children, id }: { icon?: string; tone?: string; lead: string; sub?: string; mark?: ReactNode; children?: ReactNode; id?: string }) {
+  return (
+    <div className="card page-hero" id={id} data-search-hide="1">
+      {mark ?? (
+        <span className="row-tile page-hero-tile" data-tone={tone ?? 'slate'} aria-hidden="true">
+          <Icon name={icon ?? 'info'} size={28} />
+        </span>
+      )}
+      <span className="page-hero-lead">{lead}</span>
+      {sub && <span className="small">{sub}</span>}
+      {children}
+    </div>
+  );
+}
+
 export function TopBar({ title, right, back = true, tag }: { title: string; right?: ReactNode; back?: boolean; /** 0.11.3: a Beta tag after the title. */ tag?: ReactNode }) {
   const nav = useNav();
   return (
@@ -439,17 +459,17 @@ const STILL_MS = 6000;
 export { BETA_SHOPS } from '../shops';
 /** What the Beta means, wherever it's explained (setup, Settings, the tab itself, the web page). */
 export const BETA_NOTE =
-  "Beta: it works the same way as Groceries, it just hasn't been tested as thoroughly yet. It'll keep being tested before it comes out of beta.";
+  "Still being tested: it works the same way as Groceries, it just hasn't been tested as thoroughly yet.";
 /**
  * 0.10.12: custom sections are beta as a whole. 0.11.3: said with a Beta tag at the top of every
  * custom tab and its page in Settings as well as where one is made, and in more words.
  */
 export const CUSTOM_BETA_NOTE =
-  "Custom sections are still in beta. Not every shop has been fully tested, so a search may find nothing, miss products or show a price that's out of date. Check the price at the shop before you rely on it, and tell us what went wrong in Settings → Send feedback.";
+  "Custom sections are still being tested. Not every shop has been fully tested, so a search may find nothing, miss products or show a price that's out of date. Check the price at the shop before you rely on it, and tell us what went wrong in Settings → Send feedback.";
 export function BetaTag({ compact }: { compact?: boolean }) {
   return (
-    <span className={compact ? 'beta-mark' : 'tag beta'} aria-label="(beta)">
-      Beta
+    <span className={compact ? 'beta-mark' : 'tag beta'} aria-label="(extra, still being tested)">
+      Extra
     </span>
   );
 }
@@ -988,6 +1008,33 @@ export function More({ title, children }: { title: string; children: ReactNode }
 }
 
 /** A short "how this works" note that opens when tapped. */
+/** Where a helper line is cut for Brief: after its first sentence, when the line is long and has more than one. */
+export function briefCut(text: string, max = 80): number {
+  const t = text.trim();
+  if (t.length <= max) return -1;
+  const m = /^.{12,}?[.!?](?=\s+["“(]?[A-Z0-9])/.exec(t);
+  return m && m[0].length < t.length - 8 ? m[0].length : -1;
+}
+
+/**
+ * 0.20.3: a helper line that stays short. A long one shows its first sentence, and the ⓘ beside it
+ * opens the whole thing; a short one (or one sentence) is shown as it is. Nothing is lost, and every
+ * Settings page reads the same way: one line of what it does, the detail one tap away.
+ */
+export function Brief({ title, children }: { title: string; children: string }) {
+  const text = children.trim();
+  const cut = briefCut(text);
+  if (cut < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, cut)}{' '}
+      <More title={title}>
+        <p>{text}</p>
+      </More>
+    </>
+  );
+}
+
 export function Explain({ title, children, open }: { title: string; children: ReactNode; open?: boolean }) {
   return (
     <details className="explain" open={open}>

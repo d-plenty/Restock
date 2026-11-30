@@ -77,7 +77,7 @@ describe('setup tiles: Bottle shop and Chemist only once they are switched on', 
     expect(off).not.toContain('pharmacy');
     expect(off).toContain('pantry');
     // 0.13.0: nor when one is on: they're tabs you make, counted on the Custom tabs tile
-    // 0.20.1: and the Custom tabs tile only with Beta testing features on (lib/extras.ts)
+    // 0.20.1: and the Custom tabs tile only with Extra shops and tabs on (lib/extras.ts)
     expect(off).not.toContain('custom');
     const on = tilesFor({ ...DEFAULT_SETTINGS, beta: { enabled: true }, sections: { keg: true, pharmacy: false } }).map((t) => t.id);
     expect(on).not.toContain('keg');

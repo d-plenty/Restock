@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { checkAll, openAppSettings, PERMISSIONS, request, type PermKey, type PermStatus } from '../../lib/permissions';
 import { getSettings } from '../../lib/db';
 import { scheduleReminders } from '../../lib/notify';
-import { Icon, TopBar } from '../components';
+import { Brief, Icon, PageHero, TopBar } from '../components';
 
 /** The list of permissions with a reason and an Allow button each. Used in setup and Settings. */
 export function PermissionList({ hideNote }: { hideNote?: boolean } = {}) {
@@ -68,7 +68,7 @@ export function PermissionList({ hideNote }: { hideNote?: boolean } = {}) {
                     {p.title}
                   </span>
                   <span className="small" style={{ fontSize: 13 }}>
-                    {p.why}
+                    <Brief title={p.title}>{p.why}</Brief>
                   </span>
                   {s === 'granted' && (
                     <span className="perm-state ok">
@@ -99,9 +99,7 @@ export function PermissionList({ hideNote }: { hideNote?: boolean } = {}) {
       )}
       {!hideNote && (
         <p className="small">
-          {isIos()
-            ? 'Your iPhone asks about each one in turn. For location, "While Using the App" is all Restock needs. All of these are optional, and you can change them any time in the iPhone Settings app, under Restock.'
-            : 'Android asks about each one in turn. For location, "While using the app" is all Restock needs. Alarms & reminders opens a settings page instead of a question, so Allow all opens it last. All of these are optional, and you can change them any time in Settings.'}
+          <Brief title="Allowing these">{isIos() ? 'Your iPhone asks about each one in turn. For location, "While Using the App" is all Restock needs. All of these are optional, and you can change them any time in the iPhone Settings app, under Restock.' : 'Android asks about each one in turn. For location, "While using the app" is all Restock needs. Alarms & reminders opens a settings page instead of a question, so Allow all opens it last. All of these are optional, and you can change them any time in Settings.'}</Brief>
         </p>
       )}
     </>
@@ -112,6 +110,7 @@ export function PermissionsScreen() {
   return (
     <div className="screen">
       <TopBar title="Permissions" />
+      <PageHero icon="lock" tone="amber" lead="What Restock may use" sub="Notifications, alarms, the camera and location. Each is asked for only when it’s needed." />
       <PermissionList />
     </div>
   );

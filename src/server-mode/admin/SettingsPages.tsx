@@ -52,7 +52,7 @@ export function HouseholdPage() {
   const [zone, setZone] = useState<string>();
   const ids = { name: useId(), zone: useId(), zones: useId() };
   const zones = allZones();
-  const versions = d ? [...new Set([d.lowestApp ?? '0.14.0', '0.18.0', d.version ?? ''])].filter((v) => v && (!d.version || v.localeCompare(d.version, undefined, { numeric: true }) <= 0)) : [];
+  const versions = d ? [...new Set([d.lowestApp ?? '0.20.0', d.version ?? ''])].filter((v) => v && (!d.version || v.localeCompare(d.version, undefined, { numeric: true }) <= 0)) : [];
   return (
     <>
       <PageHead group={GROUP} title="Household" sub="The household this server belongs to, and the rules every phone on it follows." />
@@ -118,7 +118,7 @@ export function HouseholdPage() {
             {/* 0.20.1: custom tabs and every shop besides Coles, Woolworths and Aldi, for every phone at once */}
             {d.beta !== undefined && (
               <Switch
-                label="Beta testing features"
+                label="Extra shops and tabs"
                 sub={
                   d.betaInUse
                     ? 'On, because the household uses custom tabs or shops besides Coles, Woolworths and Aldi. To turn it off, remove those on a phone first.'
@@ -126,7 +126,7 @@ export function HouseholdPage() {
                 }
                 on={!!d.beta}
                 disabled={viaPhone() || !!d.betaInUse}
-                onChange={(v) => void s.save({ beta: v }, v ? 'Beta testing features on for every phone' : 'Beta testing features off: each phone chooses')}
+                onChange={(v) => void s.save({ beta: v }, v ? 'Extra shops and tabs on for every phone' : 'Extra shops and tabs off: each phone chooses')}
               />
             )}
             <div className="sv-note">

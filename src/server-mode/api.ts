@@ -294,7 +294,7 @@ export interface HouseSettings {
   /** Sign in by scanning with a phone (on unless turned off). */
   qrSignIn?: boolean;
   /**
-   * 0.20.1: Beta testing features for the household (custom tabs, and every shop besides Coles,
+   * 0.20.1: Extra shops and tabs for the household (custom tabs, and every shop besides Coles,
    * Woolworths and Aldi): on, every phone joined to the server has them on and can't turn them off.
    * `betaInUse`: the household uses one, so it's on and can't be turned off here. Servers before
    * 0.20.1 answer neither.

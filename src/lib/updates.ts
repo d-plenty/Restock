@@ -2,6 +2,7 @@ import { isIos } from './platform';
 import { RestockNative, type AppChannel } from './sql/native';
 import { isNative } from '../stores/http';
 import { giveUpAfter } from './giveUp';
+import { setExtrasAllowed } from './extras';
 
 /**
  * 0.20.1: Restock doesn't update itself any more. "Check for updates", the Update available card on
@@ -22,7 +23,11 @@ let channel: AppChannel = import.meta.env.VITE_FDROID ? 'fdroid' : isIos() ? 'si
 export const appChannel = (): AppChannel => channel;
 export function setChannel(c: AppChannel): void {
   channel = c;
+  // 0.20.3: the copies from the stores have the Pantry and the three supermarkets only (lib/extras.ts)
+  setExtrasAllowed(!fromAStore());
 }
+/** Google Play's or the App Store's copy: the store updates it, and it follows the store's rules. */
+export const fromAStore = (): boolean => channel === 'play' || channel === 'appstore';
 /** Asks the app's native side which version it is (an older native side, or the web: kept as guessed). */
 export async function learnChannel(): Promise<void> {
   if (!isNative()) return;
@@ -40,6 +45,28 @@ export async function learnChannel(): Promise<void> {
  * updates come from (UpdateRows, the one-time notice).
  */
 export const updatesByHand = (): boolean => channel === 'github' && !isIos() && !import.meta.env.VITE_FDROID;
+/**
+ * 0.20.3: the copies nothing else keeps up to date can be told when there's a new version: the APK,
+ * and the iPhone and iPad app installed from a computer.
+ */
+export const tellsAboutUpdates = (): boolean => updatesByHand() || (isIos() && channel === 'sideload');
+
+/** 0.20.3: where this copy's next version comes from, for Settings → About. */
+export type UpdateSource = 'apk' | 'fdroid' | 'play' | 'sideload' | 'appstore';
+export function updateSource(): UpdateSource {
+  if (channel === 'play') return 'play';
+  if (channel === 'appstore') return 'appstore';
+  if (isIos()) return 'sideload';
+  return channel === 'fdroid' || import.meta.env.VITE_FDROID ? 'fdroid' : 'apk';
+}
+/** "Android · the APK from GitHub": which copy this is, in a few words. */
+export const SOURCE_WORDS: Record<UpdateSource, string> = {
+  apk: 'Android · installed from the APK',
+  fdroid: 'Android · from F-Droid',
+  play: 'Android · from Google Play',
+  sideload: 'Installed from a computer',
+  appstore: 'From the App Store',
+};
 
 /** 0.15.1: Restock's own F-Droid repo (GitHub Pages), with every release: the page that says how to add it. */
 export const FDROID_REPO = 'https://d-plenty.github.io/Restock/';
@@ -52,14 +79,24 @@ export const OBTAINIUM_PAGE = 'https://github.com/ImranR98/Obtainium#installatio
 /** Where official Restock releases are published. */
 export const RELEASES = 'https://github.com/d-plenty/Restock/releases';
 export const LATEST_RELEASE = 'https://github.com/d-plenty/Restock/releases/latest';
+/** 0.20.3: Restock's own page on Google Play (the Play app when it's on the phone). */
+export const PLAY_APP_LINK = 'market://details?id=family.plenty.restock';
+export const PLAY_PAGE = 'https://play.google.com/store/apps/details?id=family.plenty.restock';
+/** F-Droid's own page for the app (a build for the main F-Droid repository). */
+export const FDROID_OWN_PAGE = 'https://f-droid.org/packages/family.plenty.restock/';
+/** Installing the iPhone and iPad app from a computer, step by step. */
+export const IPHONE_GUIDE = 'https://github.com/d-plenty/Restock/blob/main/docs/IPHONE.md';
+export const SOURCE_CODE = 'https://github.com/d-plenty/Restock';
+export const ISSUES = 'https://github.com/d-plenty/Restock/issues';
 
 /**
  * Opens F-Droid or Obtainium at Restock; when that app isn't on the phone, its web page instead.
  * Says which happened, so the screen can say "F-Droid isn't on this phone yet".
  */
-export async function openUpdater(which: 'fdroid' | 'obtainium'): Promise<'app' | 'web' | 'none'> {
-  const [url, fallback] = which === 'fdroid' ? [FDROID_APP_LINK, FDROID_REPO] : [OBTAINIUM_APP_LINK, OBTAINIUM_PAGE];
-  if (isNative() && !isIos()) {
+export async function openUpdater(which: 'fdroid' | 'obtainium' | 'play' | 'fdroid-own'): Promise<'app' | 'web' | 'none'> {
+  const [url, fallback] =
+    which === 'fdroid' ? [FDROID_APP_LINK, FDROID_REPO] : which === 'play' ? [PLAY_APP_LINK, PLAY_PAGE] : which === 'fdroid-own' ? ['', FDROID_OWN_PAGE] : [OBTAINIUM_APP_LINK, OBTAINIUM_PAGE];
+  if (url && isNative() && !isIos()) {
     try {
       const r = await RestockNative.openApp({ url, fallback });
       if (r?.opened === 'app' || r?.opened === 'web') return r.opened;
@@ -123,7 +160,7 @@ export interface UpdateNotes {
 
 /** Is it time to ask again? On, the APK, and a day (or the 7 days picked) since it last asked. */
 export function updateCheckDue(u: UpdateNotes | undefined, now = Date.now()): boolean {
-  if (!updatesByHand() || !u?.notify) return false;
+  if (!tellsAboutUpdates() || !u?.notify) return false;
   const every = u.everyDays === 7 ? 7 * DAY : DAY;
   const last = u.lastCheck ? Date.parse(u.lastCheck) : NaN;
   return Number.isNaN(last) || now - last >= every || last > now;

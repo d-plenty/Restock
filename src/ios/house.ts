@@ -245,15 +245,16 @@ export class House {
   }
 
   /** ServerSync.check: a scanned code, before joining. */
-  async check(code: string): Promise<{ v: 2 | 3; home: string | null; away: string | null; mode?: string; house?: string; empty?: boolean; inHousehold: boolean }> {
+  async check(code: string): Promise<{ v: 2 | 3; home: string | null; away: string | null; mode?: string; house?: string; empty?: boolean; version?: string; inHousehold: boolean }> {
     const inv = parseInvite(code);
-    const out: { v: 2 | 3; home: string | null; away: string | null; mode?: string; house?: string; empty?: boolean; inHousehold: boolean } = { v: inv.v, home: inv.home, away: inv.away, inHousehold: (await this.joined()) };
+    const out: { v: 2 | 3; home: string | null; away: string | null; mode?: string; house?: string; empty?: boolean; version?: string; inHousehold: boolean } = { v: inv.v, home: inv.home, away: inv.away, inHousehold: (await this.joined()) };
     if (inv.v === 3) {
       const h = await this.health([inv.home, inv.away].filter((x): x is string => !!x));
       if (h) {
         out.mode = typeof h.mode === 'string' ? h.mode : '';
         if (typeof h.house === 'string') out.house = h.house;
         if (typeof h.empty === 'boolean') out.empty = h.empty;
+        if (typeof h.version === 'string') out.version = h.version;
       }
     }
     return out;

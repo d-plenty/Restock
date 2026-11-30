@@ -101,6 +101,40 @@ describe('0.14.0: two iPhones syncing over the Wi-Fi', () => {
     await b.house.stop();
   }, 60_000);
 
+  it('0.20.3: phones say their Restock version; one older than 0.20.0 is told to update and nothing is swapped, until it is updated', async () => {
+    const { sayAppVersion } = await import('../server-mode/engine');
+    const air = new Map<string, Found>();
+    const a = await iphone('a1a1a1a1a1a1a1a1', air);
+    const b = await iphone('b2b2b2b2b2b2b2b2', air);
+    try {
+      sayAppVersion('0.20.3');
+      (await a.house.start('Our house'));
+      await b.house.join((await a.house.invite()).code);
+      expect((await b.house.syncAll()).reached).toBe(1);
+      expect((await a.e.meta('old_peer'))).toBeNull();
+      // b is "on 0.19.0": a turns it away, with words for b's screen, and remembers which phone for its own
+      sayAppVersion('0.19.0');
+      a.raw.run("INSERT INTO items (id, name, created_at, section) VALUES ('i-rice', 'Rice', 'x', 'pantry')");
+      const r = await b.house.syncAll();
+      expect(r.reached).toBe(0);
+      expect(b.names()).toBe('');
+      expect(b.house.lastError).toMatch(/Update Restock on this phone to 0\.20\.0 or newer/);
+      expect(JSON.parse((await a.e.meta('old_peer'))!)).toMatchObject({ device: 'b2b2b2b2b2b2b2b2', name: 'iPhone b2', app: '0.19.0' });
+      // updated: they sync again, and the note goes
+      sayAppVersion('0.20.3');
+      expect((await b.house.syncAll()).reached).toBe(1);
+      expect(b.names()).toBe('Rice');
+      expect((await a.e.meta('old_peer'))).toBeNull();
+      // a phone that says nothing (0.20.2 and older) is still taken
+      sayAppVersion(undefined);
+      a.raw.run("INSERT INTO items (id, name, created_at, section) VALUES ('i-tea', 'Tea', 'x', 'pantry')");
+      expect((await b.house.syncAll()).reached).toBe(1);
+      expect(b.names()).toBe('Rice|Tea');
+    } finally {
+      sayAppVersion(undefined);
+    }
+  });
+
   it('0.15.0: the owner hands the household to another iPhone, which takes over at its next sync', async () => {
     const air = new Map<string, Found>();
     const a = await iphone('a3a3a3a3a3a3a3a3', air);

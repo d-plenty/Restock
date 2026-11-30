@@ -805,7 +805,7 @@ export function ReceiptScreen({ id }: { id?: string }) {
             onChange={(e) => set({ chain: (e.target.value || undefined) as StoreChain | undefined })}
           >
             <option value="">Another shop</option>
-            {/* 0.20.1: with Beta testing features off, the three supermarkets (and the one this receipt already has) */}
+            {/* 0.20.1: with Extra shops and tabs off, the three supermarkets (and the one this receipt already has) */}
             {SHOPS.filter((s) => extrasAreShown() || isCoreShop(s.id) || s.id === fields.chain).map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}

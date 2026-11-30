@@ -56,6 +56,56 @@ import org.json.JSONObject;
 final class SyncEngine {
     /** This sync's version, sent in hello (0.9.0 = 90). */
     static final int VERSION = 90;
+
+    // ---------- 0.20.3: which Restock the other phone is (lib/minVersion.ts) ----------
+    // Phones tell each other their Restock version: "app" in every message on the Wi-Fi and in each
+    // phone's file in a shared folder. One that says a version older than MIN_APP isn't synced with,
+    // and both are told why. A phone that says nothing is 0.20.2 or older and is still taken (it can't
+    // be told from 0.20.0); the version after this one can turn those away.
+    /** The oldest Restock this one syncs with (MIN_APP in lib/minVersion.ts; a test keeps them the same). */
+    static final String MIN_APP = "0.20.0";
+    static final String OLD_APP_WORDS = "Update Restock on this phone to " + MIN_APP + " or newer to keep syncing. Older versions can't sync with this one.";
+
+    /** "0.19.2-debug" → {0, 19, 2}; anything else → null. */
+    static int[] versionParts(String v) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d+)\\.(\\d+)\\.(\\d+)").matcher(v == null ? "" : v.trim());
+        if (!m.find()) return null;
+        try {
+            return new int[] { Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)) };
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** A version older than MIN_APP. Nothing, or something that isn't a version, is never called old. */
+    static boolean appTooOld(String v) {
+        int[] a = versionParts(v), b = versionParts(MIN_APP);
+        if (a == null || b == null) return false;
+        for (int i = 0; i < 3; i++) if (a[i] != b[i]) return a[i] < b[i];
+        return false;
+    }
+
+    static String oldPeerWords(String name, String app) {
+        return (name == null || name.isEmpty() ? "The other phone" : name) + " is on Restock " + app + ". Update it to " + MIN_APP + " or newer to sync with it.";
+    }
+
+    /** Remembers the phone that was too old, for the Sync screen to say (sync_meta old_peer); null app: it's fine now. */
+    void noteOldPeer(String device, String name, String app) {
+        try {
+            if (app == null) {
+                String was = meta("old_peer");
+                if (was != null && device != null && device.equals(new JSONObject(was).optString("device"))) setMeta("old_peer", null);
+                return;
+            }
+            JSONObject o = new JSONObject();
+            o.put("device", device == null ? "" : device);
+            o.put("name", name == null ? "" : name);
+            o.put("app", app);
+            setMeta("old_peer", o.toString());
+        } catch (Exception e) {
+            // only a note for the screen
+        }
+    }
     /** How far ahead of this phone's clock another phone's stamp may pull it. */
     static final long CLOCK_SLACK_MS = 24L * 3600 * 1000;
     /** Folder files leave out deletes older than this (phones apart longer catch up on the Wi-Fi). */
@@ -1471,6 +1521,7 @@ final class SyncEngine {
         res.put("device", device());
         res.put("name", name());
         res.put("v", VERSION);
+        if (PhoneSummary.appVersion != null) res.put("app", PhoneSummary.appVersion);
         // 0.9.0: a message for another phone (recorded on the Wi-Fi and sent here) is turned away,
         // and the answer echoes the asker's number so an old answer can't stand in for a new one.
         String to = req.optString("to", "");
@@ -1482,6 +1533,13 @@ final class SyncEngine {
         boolean modern = req.optInt("v", 0) >= VERSION;
         switch (op) {
             case "hello":
+                // 0.20.3: a phone that says it's older than MIN_APP is told to update, and nothing is swapped.
+                if (appTooOld(req.optString("app", ""))) {
+                    noteOldPeer(peer, req.optString("name", null), req.optString("app"));
+                    res.put("error", OLD_APP_WORDS);
+                    return res;
+                }
+                noteOldPeer(peer, null, null);
                 noteTabs();
                 notePeer(peer, req.optString("name", null), fromHost, req.optInt("port", 0));
                 res.put("household", meta("household"));
@@ -1556,7 +1614,14 @@ final class SyncEngine {
         hello.put("device", me);
         hello.put("name", name());
         hello.put("port", myPort);
+        if (PhoneSummary.appVersion != null) hello.put("app", PhoneSummary.appVersion);
         JSONObject h = send(t, hello, false);
+        // 0.20.3: the other phone says it's older than this one syncs with: nothing is swapped, and the screen says why.
+        if (appTooOld(h.optString("app", ""))) {
+            noteOldPeer(h.optString("device"), h.optString("name", null), h.optString("app"));
+            throw new IllegalStateException(oldPeerWords(h.optString("name", null), h.optString("app")));
+        }
+        noteOldPeer(h.optString("device"), null, null);
         Result r = new Result();
         r.peer = h.optString("device");
         r.peerName = h.optString("name", null);

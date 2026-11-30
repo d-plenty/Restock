@@ -7,19 +7,40 @@ export interface VersionNotes {
   /** One line that sums the version up. */
   about: string;
   changes: string[];
+  /** 0.20.3: what Google Play's and the App Store's copies list instead (nothing about other places to get Restock, or what those copies leave out). */
+  inStores?: string[];
 }
 
 export const WHATS_NEW: VersionNotes[] = [
   {
-    version: '0.20.2',
-    about: 'Online-only specials at Woolworths are caught properly, a new phone no longer re-checks every price, the Cards screen is tidier, and Settings search finds things by the words you’d use.',
+    version: '0.20.3',
+    about: 'The last step before 1.0: a new About page made for the copy of Restock you have, “Extra shops and tabs” in place of Beta testing features, and Restock 0.20.0 as the oldest version it works with.',
     changes: [
-      'Woolworths online-only specials: some still showed as ordinary specials. Woolworths marks them with a badge Restock wasn’t reading; now it does, so they show the shelf price unless you turn on Show online-only specials for that shop. The next price check corrects the ones you have.',
-      'Android: a newly added phone (or any check that isn’t a Check now you pressed) no longer reads every product again when another phone in the household has already checked today.',
-      'Cards: a card that runs out within a month says Expires soon, and one that has says Expired, on the list and on the card. It still opens and scans. The expiry date shows an Add a date button when there’s none.',
-      'Move your cards has moved from the Cards screen to Settings → Backups.',
-      'Gift cards can be shared with your household if you want: a switch of their own in Settings → Sync → Resync, off unless you turn it on. Everyone then sees each card’s number, PIN and balance. Every phone needs 0.20.2.',
-      'Settings search understands more words: “internet” finds online-only specials, “theme” finds colours, “upgrade” finds updates. Settings kept on other screens (a shop’s own switches, the list’s View options, Resync) come up too, and a tap opens them.',
+      'New: an item’s page has one card, Put it on my shopping list, with three switches that turn green as you tap them. Now: for this trip. When it’s on special: for something you want, but not until it’s on sale; Restock adds it when a price check finds it on special, and tells you. Every week: for what you buy every shop.',
+      'New: Every week. Say which day you do your big shop, and how often (every 1, 2, 3 or 4 weeks), and those items go back on your list the evening after each shop, unless they’re already there. The day is asked the first time and changed in Settings → Shopping list and receipts.',
+      'Adding something: Add to pantry, Add to shopping list and Add to both are now four boxes: Pantry, Shopping list, On special and Every week. Tick as many as you like, then Done.',
+      'The bottom of your shopping list has Added for you: what’s set to every week and what’s waiting for a special, with Stop beside each. In a household it’s shared (a switch in Sync → Resync, on unless you turn it off).',
+      'Settings → About is new. It says which copy of Restock this is and where its updates come from, with only the buttons that apply: F-Droid, Obtainium or the APK on Android; the newest file and how to install it on iPhone and iPad. What’s new, the privacy policy, the fine print, the source code and Report a problem are together under it.',
+      'Every Settings page, and the screens under them (Phone sharing, your server, Resync, Inventory, Your shops and more), opens the same way: a card at the top with its icon and what’s there. Long explanations are down to one line, with the rest behind the ⓘ beside it.',
+      'iPhone and iPad: Tell me when there’s an update works here too now (Settings → About), since nothing else tells you while Restock is installed from a computer.',
+      'Beta testing features is now called Extra shops and tabs (Settings → Advanced). It’s the same switch: custom tabs and every shop besides Coles, Woolworths and Aldi. Nothing you have changes.',
+      'Restock 0.20.0 is now the oldest version this one works with. A phone or server older than that is asked to update before it syncs, and a backup file made before 0.20.0 can’t be opened. If you keep old backups, make a fresh one now.',
+      'Joining a Restock server that’s older than 0.20.0 says so, instead of failing later.',
+      'Phones that sync straight to each other (Wi-Fi, a shared folder, iCloud) now tell each other their Restock version. One that’s too old is told to update, and the Sync screen says which phone it is.',
+      'See what Declan and Sarah use (Pantry, when it’s empty, and Settings) is their pantry as it is now: 129 items with the products they buy at Coles, Woolworths and Aldi.',
+      'Ready for Google Play and the App Store: the copies made for the stores have the Pantry with Coles, Woolworths and Aldi, and are kept up to date by the store.',
+    ],
+    inStores: [
+      'New: an item’s page has one card, Put it on my shopping list, with three switches that turn green as you tap them. Now: for this trip. When it’s on special: for something you want, but not until it’s on sale; Restock adds it when a price check finds it on special, and tells you. Every week: for what you buy every shop.',
+      'New: Every week. Say which day you do your big shop, and how often (every 1, 2, 3 or 4 weeks), and those items go back on your list the evening after each shop, unless they’re already there. The day is asked the first time and changed in Settings → Shopping list and receipts.',
+      'Adding something: Add to pantry, Add to shopping list and Add to both are now four boxes: Pantry, Shopping list, On special and Every week. Tick as many as you like, then Done.',
+      'The bottom of your shopping list has Added for you: what’s set to every week and what’s waiting for a special, with Stop beside each. In a household it’s shared (a switch in Sync → Resync, on unless you turn it off).',
+      'Settings → About is new. It says which version you have and that the store keeps Restock up to date, with What’s new, the privacy policy, the fine print, the source code and Report a problem together under it.',
+      'Every Settings page and the screens under them open the same way: a card at the top with its icon and what’s there. Long explanations are down to one line, with the rest behind the ⓘ beside it.',
+      'Restock 0.20.0 is now the oldest version this one works with. A phone or server older than that is asked to update before it syncs, and a backup file made before 0.20.0 can’t be opened.',
+      'Joining a Restock server that’s older than 0.20.0 says so, instead of failing later.',
+      'Phones that sync straight to each other (Wi-Fi, a shared folder, iCloud) now tell each other their Restock version. One that’s too old is told to update, and the Sync screen says which phone it is.',
+      'See what Declan and Sarah use (Pantry, when it’s empty, and Settings) is their pantry as it is now: 129 items with the products they buy at Coles, Woolworths and Aldi.',
     ],
   },
 ];

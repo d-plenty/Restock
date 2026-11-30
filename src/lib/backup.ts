@@ -1,3 +1,5 @@
+import { version as appVersion } from '../../package.json';
+import { appTooOld, MIN_APP } from './minVersion';
 import { snapshotHasExtras, withoutExtras } from './extras';
 import { betaAfterRestore } from './extrasState';
 import { sharedPrices, type SharedPrices } from './sharedPrices';
@@ -37,6 +39,8 @@ interface BackupFile {
   app: 'restock';
   version: 2;
   exportedAt: string;
+  /** 0.20.3: the Restock that made the file (files from 0.20.0 to 0.20.2 don't say). */
+  madeWith?: string;
   /** What was picked when exporting (missing in older, everything-included backups). */
   parts?: ExportParts;
   tables: Snapshot;
@@ -146,6 +150,7 @@ export async function backupJson(parts: ExportParts = EVERYTHING): Promise<strin
     app: 'restock',
     version: 2,
     exportedAt: new Date().toISOString(),
+    madeWith: appVersion,
     parts: { ...picked, password: undefined, serverPhotos: undefined, keepCostco: undefined, noTypedPrices: undefined, direct: undefined },
     tables: withoutSecrets(pickSnapshot(all, picked, { prices: parts.prices })),
   };
@@ -349,6 +354,19 @@ export interface BackupSummary {
 }
 
 /** Reads a backup file without changing anything, so the person can pick what to restore. */
+/**
+ * 0.20.3: backups from before Restock 0.20.0 aren't opened any more (as phones and servers that old
+ * no longer sync). A file says which Restock made it from 0.20.3; one that doesn't is told by its
+ * date: 0.20.0 came out on 29 November 2026, so anything saved before then is older.
+ */
+export const OLD_BACKUP_WORDS = `That backup was made by a Restock older than ${MIN_APP}, which this version can’t open. Make a new one on a phone with Restock ${MIN_APP} or newer.`;
+const FIRST_0200_DAY = Date.parse('2026-11-28T00:00:00Z');
+export function backupTooOld(file: { madeWith?: unknown; exportedAt?: unknown }): boolean {
+  if (typeof file.madeWith === 'string') return appTooOld(file.madeWith);
+  const at = typeof file.exportedAt === 'string' ? Date.parse(file.exportedAt) : NaN;
+  return !Number.isNaN(at) && at < FIRST_0200_DAY;
+}
+
 export function readBackup(text: string): BackupSummary {
   let file: BackupFile;
   try {
@@ -357,6 +375,7 @@ export function readBackup(text: string): BackupSummary {
     throw new Error('That file isn’t a Restock backup.');
   }
   if (file.app !== 'restock' || !file.tables || file.version !== 2) throw new Error('That file isn’t a Restock backup.');
+  if (backupTooOld(file)) throw new Error(OLD_BACKUP_WORDS);
   const t = file.tables;
   const snap: Snapshot = {
     products: t.products ?? [],
@@ -467,7 +486,7 @@ export async function restoreBackup(
   if (opts.stayInSetup) await updateSettings({ privacyAccepted: opts.stayInSetup });
   // 0.18.3: Connections, when ticked: Home Assistant set up again, and the server's code kept for the next screen.
   if (parts.connections && summary.connections) connected = await restoreConnections(summary.connections).catch(() => ({}));
-  // 0.20.1: custom tabs or other shops among what came in turn Beta testing features on (lib/extrasState.ts).
+  // 0.20.1: custom tabs or other shops among what came in turn Extra shops and tabs on (lib/extrasState.ts).
   await betaAfterRestore();
 }
 let connected: { server?: 'join' | 'ask' } = {};
@@ -508,6 +527,7 @@ export async function importBackup(text: string, opts: { stayInSetup?: string } 
     throw new Error('That file isn’t a Restock backup.');
   }
   if (file.app !== 'restock' || !file.tables || file.version !== 2) throw new Error('That file isn’t a Restock backup.');
+  if (backupTooOld(file)) throw new Error(OLD_BACKUP_WORDS);
   const t = file.tables;
   let kv = t.kv ?? [];
   if (opts.stayInSetup) {

@@ -1,8 +1,8 @@
-// 0.20.1: Beta testing features (lib/extras.ts has the rules), with the database: turning the
+// 0.20.1: Extra shops and tabs (lib/extras.ts has the rules), with the database: turning the
 // switch on and off, the one look when Restock updates (on for anyone already using what it
 // covers), keeping it on while the household needs it, and what the notice says.
 import { getKV, getSettings, householdContext, putKV, queryRows, updateSettings } from './db';
-import { betaOn, bringBack, lockedBy, putAway, serverSaysBeta, usesExtras } from './extras';
+import { betaOn, bringBack, extrasAllowed, lockedBy, putAway, serverSaysBeta, usesExtras } from './extras';
 
 /** What this phone was last told about the switch (kv). `notice`: the one-time box after updating hasn't been read yet. */
 export interface BetaSaid {
@@ -32,6 +32,8 @@ export async function hasExtrasData(): Promise<boolean> {
  */
 export async function betaFirstLook(): Promise<void> {
   if (await betaSaid()) return;
+  // 0.20.3: a copy from Google Play or the App Store has no such switch, and nothing to say about it
+  if (!extrasAllowed()) return void (await putKV(SAID, { v: 'off' } satisfies BetaSaid));
   const s = await getSettings();
   if (!s.onboarded) return void (await putKV(SAID, { v: betaOn(s) ? 'on' : 'off' } satisfies BetaSaid));
   const house = await householdContext();
@@ -55,6 +57,7 @@ export async function betaNoticeRead(): Promise<void> {
  * the person when it came on by itself since they were last told ("turned on because…"), once.
  */
 export async function reconcileBeta(): Promise<'server' | 'using' | null> {
+  if (!extrasAllowed()) return null;
   let s = await getSettings();
   const house = await householdContext();
   const server = !!house && serverSaysBeta(house.rows);
@@ -90,6 +93,7 @@ export async function keepBetaRight(): Promise<void> {
  * that's written again.
  */
 export async function betaAfterRestore(): Promise<void> {
+  if (!extrasAllowed()) return;
   try {
     const s = await getSettings();
     const was = betaOn(s);
@@ -103,8 +107,8 @@ export async function betaAfterRestore(): Promise<void> {
 }
 
 export const CAME_ON_WORDS: Record<'server' | 'using', string> = {
-  server: 'Beta features are now on, because your Restock server has them on.',
-  using: 'Beta features are now on, because this phone has custom tabs or shops besides Coles, Woolworths and Aldi.',
+  server: 'Extra shops and tabs are now on, because your Restock server has them on.',
+  using: 'Extra shops and tabs are now on, because this phone has custom tabs or shops besides Coles, Woolworths and Aldi.',
 };
 
 /**
@@ -113,6 +117,7 @@ export const CAME_ON_WORDS: Record<'server' | 'using', string> = {
  */
 export async function setBeta(on: boolean): Promise<{ ok: true } | { ok: false; locked: 'server' | 'household' }> {
   const s = await getSettings();
+  if (on && !extrasAllowed()) return { ok: true };
   if (on) {
     await updateSettings(bringBack(s));
     await putKV(SAID, { v: 'on', why: 'had' } satisfies BetaSaid);

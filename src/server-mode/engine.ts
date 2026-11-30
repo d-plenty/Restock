@@ -76,6 +76,18 @@ export function keepLocalCostcoLine(cur: Row, merged: Row): void {
 }
 import { applyRows, checkValue, keysFor, settingChangeOk, settingTab, valueOf as settingValueOf, type SettingsRoom } from '../lib/sharedSettings';
 import { cleanSummary } from '../lib/phoneSummary';
+import { appTooOld } from '../lib/minVersion';
+
+/**
+ * 0.20.3: which Restock this is, for a phone's own file ("app") and its messages on the Wi-Fi
+ * (ios/wire.ts): SyncEngine.java's PhoneSummary.appVersion. Set by the iPhone app as it starts; the
+ * server and its web page leave it unset.
+ */
+let APP: string | undefined;
+export const appVersionSaid = (): string | undefined => APP;
+export function sayAppVersion(v: string | undefined): void {
+  APP = v;
+}
 
 export type Row = Record<string, unknown>;
 
@@ -226,6 +238,8 @@ export interface SyncFileMessage {
   v?: number;
   device?: string;
   name?: string;
+  /** 0.20.3: the Restock that wrote the file (a phone's file; one older than MIN_APP is passed over). */
+  app?: string;
   keyv?: number;
   at?: string;
   top?: number;
@@ -403,6 +417,16 @@ export class SyncCore {
   *meta(key: string): Gen<string | null> {
     const r = (yield* qry('SELECT value FROM sync_meta WHERE key = ?', [key]));
     return r.length ? (r[0].value as string | null) : null;
+  }
+
+  /** 0.20.3: remembers the phone that was too old, for the Sync screen (SyncEngine.noteOldPeer); null app: it's fine now. */
+  *noteOldPeer(device: string, name: string | null, app: string | null): Gen<void> {
+    if (app === null) {
+      const was = (yield* this.meta('old_peer'));
+      if (was !== null && was.includes(JSON.stringify(device))) (yield* this.setMeta('old_peer', null));
+      return;
+    }
+    (yield* this.setMeta('old_peer', JSON.stringify({ device, name: name ?? '', app })));
   }
 
   *setMeta(key: string, value: string | null): Gen<void> {
@@ -1241,6 +1265,14 @@ export class SyncCore {
       (yield* this.setMeta(seenKey, sum));
       return -1;
     }
+    // 0.20.3: a file written by a Restock older than this one syncs with is passed over (SyncFolder.readOthers);
+    // the Sync screen says which phone. Its next file, once that phone is updated, is read as usual.
+    if (typeof m.app === 'string' && appTooOld(m.app)) {
+      (yield* this.noteOldPeer(device, typeof m.name === 'string' ? m.name : null, m.app));
+      (yield* this.setMeta(seenKey, sum));
+      return -1;
+    }
+    (yield* this.noteOldPeer(device, null, null));
     // 0.9.5 (review): read again unchanged by catchUpLists: only General lines never had here.
     const catchKey = 'catchup:' + seenKey;
     if ((yield* this.meta(catchKey)) !== null) {
@@ -1563,6 +1595,7 @@ export class SyncCore {
       v: 1,
       device: (yield* this.device()),
       name: (yield* this.meta('name')) ?? (server ? 'Server' : phone ? 'iPhone' : 'Web'),
+      ...(phone && APP ? { app: APP } : {}),
       keyv,
       at,
       entries: c.entries,

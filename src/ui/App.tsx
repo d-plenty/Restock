@@ -24,6 +24,8 @@ import { checkOnce, learnChannel, updateCheckDue } from '../lib/updates';
 import { betaFirstLook, betaNoticeRead, betaSaid, CAME_ON_WORDS, onBetaCameOn } from '../lib/extrasState';
 import { ReadyNotice } from './ReadyNotice';
 import { clearOldTicks } from '../lib/listAutoClear';
+import { addedWords, onSpecialsAdded, specialsToListNow } from '../lib/waitForSpecial';
+import { onWeeklyAdded, weeklyToListNow, weeklyWords } from '../lib/weekly';
 import { version as appVersion } from '../../package.json';
 import { setConnectionMode } from '../stores/http';
 import { applyTheme, isDark, syncInsets } from '../lib/theme';
@@ -173,6 +175,32 @@ function RestockApp() {
     };
   }, []);
 
+  // 0.20.3: "Add when it's on special" (lib/waitForSpecial.ts): looked at a little after opening, and said
+  // when something went on the list: a notification on a phone, and a message on screen.
+  useEffect(() => {
+    if (!ready) return;
+    onSpecialsAdded((added) => {
+      const msg = addedWords(added);
+      setToastMsg(msg);
+      if (Capacitor.isNativePlatform()) void RestockNative.notify({ id: 4391, title: 'On special, and on your list', body: msg, action: 'list' }).catch(() => undefined);
+    });
+    // "Every week" (lib/weekly.ts): the items that go back on the list after each big shop
+    onWeeklyAdded((names) => {
+      const msg = weeklyWords(names);
+      setToastMsg(msg);
+      if (Capacitor.isNativePlatform()) void RestockNative.notify({ id: 4392, title: 'Your regulars are on the list', body: msg, action: 'list' }).catch(() => undefined);
+    });
+    const t = window.setTimeout(() => {
+      void specialsToListNow();
+      void weeklyToListNow();
+    }, 6000);
+    return () => {
+      window.clearTimeout(t);
+      onSpecialsAdded(undefined);
+      onWeeklyAdded(undefined);
+    };
+  }, [ready]);
+
   // "Tell me when there's an update" (the APK only): once a day, or a week, when Restock opens. 0.20.1: it
   // only tells, and the notification opens Settings → About, where F-Droid, Obtainium and the APK are.
   useEffect(() => {
@@ -196,7 +224,7 @@ function RestockApp() {
     openDatabase()
       // 0.15.1: which version of the app this is (what Settings, About says about where updates come from).
       .then(() => learnChannel())
-      // 0.20.1: Beta testing features: on for a phone already using custom tabs or other shops, the first time this version opens
+      // 0.20.1: Extra shops and tabs: on for a phone already using custom tabs or other shops, the first time this version opens
       .then(() => betaFirstLook().catch((e) => console.error('beta', e)))
       .then(() => {
         wireSync();
@@ -227,7 +255,7 @@ function RestockApp() {
     },
     [startToastTimer],
   );
-  // 0.20.1: Beta testing features came on by itself (the household uses them, or a restore brought some): say so.
+  // 0.20.1: Extra shops and tabs came on by itself (the household uses them, or a restore brought some): say so.
   useEffect(() => onBetaCameOn((why) => toast(CAME_ON_WORDS[why])), [toast]);
   // 0.9.12: a button whose work fails without saying so (an error nobody caught) says something
   // went wrong, instead of seeming to do nothing. Network hiccups that the code already expects are
@@ -392,7 +420,7 @@ function RestockApp() {
   // 0.12.9: after an update, offer What's new once. A new install is never asked: it notes the
   // version while it's being set up.
   const [whatsNew, setWhatsNew] = useState(false);
-  // 0.20.1: what this phone has been told about Beta testing features (the one-time notice after updating)
+  // 0.20.1: what this phone has been told about Extra shops and tabs (the one-time notice after updating)
   const betaTold = useLive(() => (ready ? betaSaid() : Promise.resolve(undefined)), [ready]);
   const [nameLater, setNameLater] = useState(false);
   const [opening, setOpening] = useState(() => !openingPlayed());
@@ -563,6 +591,9 @@ function RestockApp() {
       void maybeCheck().catch((e) => console.error('price check failed', e));
       void maybeAutoBackup().catch((e) => console.error('auto backup failed', e));
       void clearOldTicks().catch(() => undefined);
+      // 0.20.3: the background check may have found a special on something that was waiting for one
+      void specialsToListNow();
+      void weeklyToListNow();
       phonesNow();
     });
     return () => {

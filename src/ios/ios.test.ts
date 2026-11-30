@@ -83,8 +83,11 @@ describe('iPhone app: greyed out, with why', () => {
     expect(Object.keys(IOS_REASONS).sort()).toEqual(['icloud', 'shopPage']);
   });
   it('0.14.0: only what Apple makes impossible keeps a note, and it says exactly that', () => {
-    const settings = read('../ui/screens/Settings.tsx');
-    expect(settings).toContain("Updating from inside the app: not possible on iPhone due to Apple's restrictions.");
+    // 0.20.3: no copy of Restock installs its own updates now, so About says where this copy's come from
+    // (AboutPage), and "Apple's restrictions" isn't the reason for anything there.
+    const about = read('../ui/screens/AboutPage.tsx');
+    expect(about).toContain('New versions are installed from a computer, over the top of this one.');
+    expect(about + read('../ui/screens/Settings.tsx')).not.toMatch(/Updating from inside the app/);
     // 0.15.2: a time of day is possible now (the earliest a background check starts).
     // Nothing else on an iPhone is greyed with a "why" box any more.
     for (const f of ['Settings', 'Look', 'RestockServer', 'SyncOverview']) expect(read(`../ui/screens/${f}.tsx`), f).not.toMatch(/<IosBox reason="(updates|widgets|appIcon|serverExtras|importData)"/);

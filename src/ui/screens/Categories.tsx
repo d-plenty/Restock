@@ -3,7 +3,7 @@ import { confirmAction } from '../../lib/confirm';
 import { addCategory as addCategoryRow, allCategories, deleteCategory, renameCategory, swapCategories } from '../../lib/db';
 import { act } from '../../lib/undo';
 import { useLive } from '../../lib/useLive';
-import { Icon, TopBar } from '../components';
+import { More, PageHero, Icon, TopBar } from '../components';
 import { useNav } from '../nav';
 import { SECTION_NAMES, type Section } from '../../shops';
 
@@ -94,10 +94,16 @@ export function CategoriesScreen({ section }: { section: Section }) {
   return (
     <div className="screen">
       <TopBar title={`${SECTION_NAMES[section]} categories`} />
-      <p className="small" style={{ margin: 0 }}>
-        The groups your {SECTION_NAMES[section]} tab is sorted into. Rename one by typing over it. Changes are saved straight away, and each has
-        Undo. Your household's other phones get them when they sync.
-      </p>
+      <PageHero icon="sliders" tone="blue" lead="How this tab is sorted" sub="Add, rename, reorder or delete its groups.">
+        <span className="small">
+          Saved as you go.{' '}
+          <More title="Categories">
+            <p>
+              The groups your {SECTION_NAMES[section]} tab is sorted into. Rename one by typing over it. Changes are saved straight away, and each has Undo. Your household's other phones get them when they sync.
+            </p>
+          </More>
+        </span>
+      </PageHero>
       <CategoryEditor section={section} />
     </div>
   );

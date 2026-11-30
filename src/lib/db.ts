@@ -22,7 +22,7 @@ import type { SqlDriver, SqlOp, SqlValue } from './sql/driver';
 import { GIFT_CARDS_TABLE, migrate, SEEN_INDEX, SEEN_TABLE, SPEND_TABLE } from './sql/schema';
 import { cleanGiftCard } from './giftCards';
 import { toPicks } from './picks';
-import { betaOn, usesExtras } from './extras';
+import { betaOn, extrasAllowed, putAway, usesExtras } from './extras';
 import { checkSettings } from './settingsCheck';
 import { siteImage } from './site';
 import { isPhotoPath } from './receiptPaths';
@@ -472,11 +472,16 @@ export function mergeSettings(stored: Partial<Settings> | undefined, opts: { str
 
 /**
  * 0.20.1: settings that hold a beta feature (a custom tab on, a shop besides Coles, Woolworths and
- * Aldi) have Beta testing features on (lib/extras.ts): they got here from a restore or from the
+ * Aldi) have Extra shops and tabs on (lib/extras.ts): they got here from a restore or from the
  * household (sync writes its rows straight into the settings), and nothing is ever hidden behind a
  * switch that's off. The pickers are told which shops to offer.
  */
 function withBeta(s: Settings): Settings {
+  // 0.20.3: a copy from Google Play or the App Store never has them: what arrives is put away.
+  if (!extrasAllowed()) {
+    setExtrasShown(false);
+    return betaOn(s) || usesExtras(s) ? { ...s, ...putAway(s) } : s;
+  }
   const out = !betaOn(s) && usesExtras(s) ? { ...s, beta: { enabled: true } } : s;
   setExtrasShown(betaOn(out));
   return out;
@@ -779,6 +784,8 @@ export async function deleteGroup(groupId: string): Promise<void> {
     { sql: 'UPDATE list_entries SET item_id = NULL WHERE item_id = ?', params: [groupId] },
     // 0.13.1: and how much of it there is at home (inventory.ts), so Undo brings that back too
     { sql: 'DELETE FROM household_settings WHERE k = ?', params: ['have:' + groupId] },
+    // 0.20.3: and its place among what's added by itself (waitForSpecial.ts, weekly.ts)
+    { sql: 'DELETE FROM household_settings WHERE k IN (?, ?)', params: ['wait:' + groupId, 'weekly:' + groupId] },
   ];
   if (orphans.length) {
     const ph = placeholders(orphans.length);
