@@ -1,6 +1,6 @@
-// 0.18.1: Settings → Look and colours → Animations: the opening animation, the holiday themes and
+// 0.18.1: Settings → Make it yours → Animations: the opening animation, the holiday themes and
 // each holiday on its own, and every animation to play on the spot (it was three switches and a See
-// the animations button on Look and colours). The same on the phone (a page of Settings) and on the
+// the animations button on Make it yours). The same on the phone (a page of Settings) and on the
 // server's web page (a sheet there, for this browser).
 import { HOLIDAY_NAMES, HOLIDAY_ORDER, HOLIDAY_WHEN } from '../../lib/holiday';
 import type { Settings } from '../../types';

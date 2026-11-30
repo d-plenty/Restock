@@ -7,8 +7,8 @@ describe('words that mean the same find each other', () => {
   const misses = (typed: string, text: string) => expect(matchesSearch(text, typed), `"${typed}" in "${text}"`).toBe(false);
   it('the everyday word finds the setting’s own word', () => {
     finds('internet', 'Show online-only specials');
-    finds('theme', 'Look and colours');
-    finds('dark mode', 'Look and colours');
+    finds('theme', 'Make it yours');
+    finds('dark mode', 'Make it yours');
     finds('erase', 'Delete from this phone');
     finds('wipe', 'Erase everything and start fresh');
     finds('upgrade', 'Updates');
@@ -39,7 +39,7 @@ describe('words that mean the same find each other', () => {
     misses('widgets', 'Show online-only specials');
   });
   it('unrelated words don’t find each other, and nothing typed finds everything', () => {
-    misses('receipt', 'Look and colours');
+    misses('receipt', 'Make it yours');
     misses('colour', 'Recall alerts');
     expect(matchesSearch('anything', '')).toBe(true);
     expect(alternatives('zzz')).toEqual([]);

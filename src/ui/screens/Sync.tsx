@@ -34,7 +34,7 @@ import { CardsQuestion, InviteSheet } from './SyncCodes';
 import { AddPhoneSheet } from './SyncServer';
 import { RecoverySheet, TakeOverSheet, MemberSheet, AwayChoices, NextcloudSheet, WebDavSheet } from './SyncSheets';
 
-// Settings → Sync (0.8.0): phones in the same household sync with each other on the same Wi-Fi.
+// Settings → Household sync (0.8.0): phones in the same household sync with each other on the same Wi-Fi.
 // No server, no account: one phone shows a QR code, the other scans it.
 
 /** The tabs a household can share, in plain words. */
@@ -267,7 +267,7 @@ export function JoinSheet({
         <>
           <p className="small" style={{ margin: 0 }}>
             {where} shares {offered.map((t) => SHARE_TABS.find((x) => x.tab === t)!.title.toLowerCase()).join(', ')}. Pick what this phone shares; the
-            rest stays on this phone only. You can change it later in Settings → Sync → Phones and sharing.
+            rest stays on this phone only. You can change it later in Settings → Household sync → Phones and sharing.
           </p>
           <TabsPicker offered={keg ? offered : offered.filter((t) => t !== 'keg')} value={tabs} onChange={setTabs} />
           <button className="btn primary block" disabled={!tabs.length} onClick={() => setStep(!fresh && mineInTabs ? 'things' : 'cards')}>
@@ -322,7 +322,7 @@ async function scanPairingCode(): Promise<string | undefined> {
   const out = await scanBarcode('Scan the code on the owner phone', {
     accept: pairingCode,
     qr: true,
-    wrong: "That isn't a Restock sync code. On the owner phone, open Settings → Sync → Add a phone.",
+    wrong: "That isn't a Restock sync code. On the owner phone, open Settings → Household sync → Add a phone.",
     typeHint: 'Or paste the code',
   });
   return out.ok ? out.code : undefined;
@@ -628,7 +628,7 @@ export function SyncScreen({ invite }: { invite?: boolean } = {}) {
   return (
     <div className="screen">
       <TopBar title={isHouse ? 'Phone sharing' : 'Phones and sharing'} />
-      <PageHero icon="wifi" tone="green" lead="Your household’s phones" sub="Who’s in it, what this phone shares, and adding or removing a phone." />
+      <PageHero icon="wifi" tone="green" lead={isHouse ? 'Phone sharing' : 'Phones and sharing'} sub="Your household’s phones: who’s in it, what this phone shares, and adding or removing a phone." />
 
       {!syncAvailable() && <NotHereBanner title="Sync works in the Android app" />}
 

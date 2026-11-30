@@ -6,8 +6,8 @@ import { ShelfNotices } from './ShelfNotices';
 import { useRef, useState } from 'react';
 import { flavourNoteFor, flavourSets } from '../../lib/flavours';
 import { act } from '../../lib/undo';
-import { allCategories, cardChains, deleteGroup, getGroup, groupProductIds, openEntryForGroup, readingsFor, removeProductFromGroup, updateGroup } from '../../lib/db';
-import { addToList as addToListUndoable } from '../../lib/listActions';
+import { allCategories, allListEntries, cardChains, deleteGroup, getGroup, groupProductIds, openEntryForGroup, readingsFor, removeProductFromGroup, updateGroup } from '../../lib/db';
+import { addToList as addToListUndoable, takeOffList } from '../../lib/listActions';
 import { MARKET_SHOPS } from '../../lib/market';
 import { sharedOn } from '../../lib/priceShare';
 import { genericName, nameHasSize } from '../../lib/naming';
@@ -264,7 +264,13 @@ export function ItemScreen({ groupId }: { groupId: string }) {
     if (adding.current) return;
     adding.current = true;
     try {
-      const added = !onList && (await addToListUndoable(group)); // 0.9.5 (undo)
+      // 0.21.0: "Now" is a switch like the two under it: on the list already, a tap takes it off (with Undo).
+      if (onList) {
+        const ids = (await allListEntries()).filter((e) => !e.checked && e.groupId === group.id).map((e) => e.id);
+        if (ids.length) await takeOffList(ids, group.name);
+        return;
+      }
+      const added = await addToListUndoable(group); // 0.9.5 (undo)
       if (!added) nav.toast('Already on your shopping list');
     } finally {
       adding.current = false;
@@ -466,7 +472,7 @@ export function ItemScreen({ groupId }: { groupId: string }) {
                 <strong>{everyWords(plan?.every ?? 1)}</strong> is for what you buy every shop. It goes back on your list the evening after your big shop, unless it&rsquo;s already there. Change the day, or how often, in Settings, Shopping
                 list and receipts.
               </p>
-              <p>What&rsquo;s set is listed at the bottom of your shopping list. In a household it&rsquo;s shared; Sync, Resync has a switch for that, on unless you turn it off.</p>
+              <p>What&rsquo;s set is listed at the bottom of your shopping list. In a household it&rsquo;s shared; Household sync, Resync has a switch for that, on unless you turn it off.</p>
             </More>
           </span>
         </div>

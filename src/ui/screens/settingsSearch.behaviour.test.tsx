@@ -56,23 +56,27 @@ describe('Settings search', () => {
 
 // 0.20.3: every Settings page opens with the same card (PageHero); About's is the logo and the version.
 describe('every Settings page opens the same way', () => {
+  // 0.21.0: the card's heading is the page's own name, the one the main list and the title bar use
   const LEADS: Record<string, string> = {
-    list: 'How your list works',
-    prices: 'How prices are checked',
-    alerts: 'What Restock tells you',
-    sync: 'Share with your household',
-    backups: 'Keep a copy',
-    a11y: 'Make Restock easier to use',
+    list: 'Shopping list',
+    receipts: 'Receipts',
+    prices: 'Prices and deals',
+    alerts: 'Notifications',
+    sync: 'Household sync',
+    backups: 'Backups',
+    a11y: 'Accessibility',
     look: 'Make it yours',
-    animations: 'How Restock moves',
-    privacy: 'What stays, and what’s shared',
-    help: 'Help with Restock',
-    advanced: 'Extras and starting fresh',
+    animations: 'Animations',
+    privacy: 'Privacy and sharing',
+    help: 'Help',
+    advanced: 'Advanced',
   };
+
   test.each(Object.entries(LEADS))('%s', async (page, lead) => {
     await show(<SettingsScreen page={page as never} />, 'more');
     const hero = document.querySelector('.page-hero');
-    expect(hero?.textContent).toContain(lead);
+    expect(hero?.querySelector('.page-hero-lead')?.textContent).toBe(lead);
+    expect(hero?.querySelector('.small')?.textContent?.length).toBeGreaterThan(20); // and what it covers, under it
     expect(hero?.querySelector('.page-hero-tile')).not.toBeNull();
     expect(document.querySelectorAll('.page-hero')).toHaveLength(1);
   });
@@ -87,4 +91,16 @@ describe('every Settings page opens the same way', () => {
     await search('restock');
     for (const h of document.querySelectorAll<HTMLElement>('.page-hero')) expect(h.dataset.hide).toBe('1');
   });
+
+  test('0.21.0: the main list is names and icons: one name per page, and no descriptions (Cards says how many)', async () => {
+    await show(<SettingsScreen />, 'more');
+    const rows = [...document.querySelectorAll<HTMLElement>('button.row')].filter((r) => r.querySelector('.row-tile'));
+    const names = rows.map((r) => r.querySelector('.title')?.textContent);
+    for (const n of ['Accessibility', 'Shopping list', 'Receipts', 'Prices and deals', 'Notifications', 'Cards', 'Your data', 'Household sync', 'Backups', 'Privacy and sharing', 'Permissions', 'Make it yours', 'Help', 'Send feedback', 'About', 'Advanced'])
+      expect(names, n).toContain(n);
+    for (const old of ['Shopping list and receipts', 'Sync', 'Look and colours']) expect(names).not.toContain(old);
+    const described = rows.filter((r) => r.querySelector('.small')).map((r) => r.querySelector('.title')?.textContent);
+    expect(described.filter((n) => n !== 'Cards' && n !== 'Setup checklist')).toEqual([]);
+  });
 });
+

@@ -3,7 +3,7 @@
 // - The database file (src/ios/store.ts): whole files in Application Support/Restock, read and
 //   written as base64. A write goes to a new file beside the old one and is swapped in, so a save
 //   that is cut short never leaves half a file. The folder is part of the device's backups.
-// - The app icon's colour (Settings, Look and colours): one of the alternate icons in the asset
+// - The app icon's colour (Settings, Make it yours): one of the alternate icons in the asset
 //   catalogue ("Icon-teal" and so on), or the main one.
 
 import Capacitor

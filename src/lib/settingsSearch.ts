@@ -15,7 +15,7 @@ export const SAME: string[][] = [
   ['special', 'sale', 'deal', 'discount', 'half price', 'bargain', 'offer', 'promotion'],
   ['shop', 'store', 'supermarket', 'branch', 'coles', 'woolworths', 'woolies', 'aldi', 'costco', 'iga'],
   ['notification', 'notify', 'alert', 'reminder', 'remind', 'tell me', 'bell', 'ping', 'sound'],
-  ['colour', 'color', 'theme', 'dark', 'light', 'appearance', 'look', 'night mode', 'dark mode'],
+  ['colour', 'color', 'theme', 'dark', 'light', 'appearance', 'look', 'night mode', 'dark mode', 'make it yours', 'personalise', 'personalize', 'customise', 'customize'],
   ['backup', 'back up', 'export', 'restore', 'import', 'transfer', 'new phone', 'move', 'copy', 'save'],
   ['sync', 'share', 'household', 'family', 'partner', 'other phone', 'pair', 'join', 'resync', 'server'],
   ['delete', 'erase', 'remove', 'wipe', 'reset', 'clear', 'start again', 'factory'],

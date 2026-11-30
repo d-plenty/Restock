@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>Half price? Prove it.</strong><br>
-  A free, open-source Android app that watches prices at the Australian supermarkets, bottle shops and chemists you choose,<br>
+  A free, open-source app for Android, iPhone and iPad that watches prices at Coles, Woolworths and Aldi,<br>
   and tells you when a special is real, when to wait, and when to swap.
 </p>
 
 <p align="center">
-  <img alt="Release candidate 0.20.3" src="https://img.shields.io/badge/status-release%20candidate%200.20.3-ffcd00">
+  <img alt="Release candidate 0.21.0" src="https://img.shields.io/badge/status-release%20candidate%200.21.0-ffcd00">
   <img alt="Android 8.0 or newer" src="https://img.shields.io/badge/Android-8.0%2B-00843d">
   <img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-012169">
   <img alt="No account, no ads, no tracking" src="https://img.shields.io/badge/no%20account%20·%20no%20ads%20·%20no%20tracking-grey">
@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="#get-it">Get it</a> ·
-  <a href="#new-in-0203">New in 0.20.3</a> ·
+  <a href="#new-in-0210">New in 0.21.0</a> ·
   <a href="#accessibility">Accessibility</a> ·
   <a href="#your-own-restock-server">Restock server</a> ·
   <a href="#iphone-and-ipad">On iPhone</a> ·
@@ -122,7 +122,7 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 - **Diagnostics**: what went wrong lately, shop by shop, **Send search details** to capture exactly what a shop sent back, and a recording of what a shop's website does when you add something to its trolley yourself (sign-in and personal details left out), so connections can be fixed.
 - **Receipts** (optional): finds the receipt's edges, straightens it, makes it crisp black and white, and reads the shop, date and total with PaddleOCR on the phone. The photo reader (about 21 MB) is downloaded the first time you use it, after asking, and then works offline; Settings can remove it or get it again. The same reader reads a product's name from a photo when you add something without a barcode. Photos stay inside Restock, not in your gallery.
 - **Recall alerts**: on by default, checked every 24 hours separately from price checks, matched against your Pantry, Keg, Health, lists and kept receipts, with the official notice one tap away.
-- **Cards**: loyalty cards (member prices only count if you've added the card) and gift cards, with the barcode, card number, a PIN that stays hidden until you tap it, the balance and what you spent, an expiry reminder and photos. In a household, loyalty cards are shared unless you turn that off, and gift cards only if you turn that on (Settings → Sync → Resync).
+- **Cards**: loyalty cards (member prices only count if you've added the card) and gift cards, with the barcode, card number, a PIN that stays hidden until you tap it, the balance and what you spent, an expiry reminder and photos. In a household, loyalty cards are shared unless you turn that off, and gift cards only if you turn that on (Settings → Household sync → Resync).
 - **Your shops**: a button on Home for every shop you use. Each opens your own things on special there this week (items you track, and one-off lines on your list), with the shop's whole catalogue and its website one tap away.
 - **Home screen widgets**: Deals, Shopping list and Quick actions, with your choice of background, transparency and text colour.
 - **App icon shortcuts** (Scan, List, Receipt) and **Share to Restock** from any app.
@@ -131,7 +131,7 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 - **Sync and backups in one place**: a strip that says whether everything is kept somewhere else (phone sync, a folder backup or your Restock server all count), then your server, Wi-Fi and away from home, then backups.
 - **Backups**: export and restore exactly the parts you pick, plus optional automatic backups into a folder you choose. Lock any backup with a password (encrypted on the phone). Restock also keeps a copy from just before each update, so an update can be undone.
 - **Spreadsheets**: export your pantry, shopping list and price history as CSV files for Excel, Google Sheets, LibreOffice or Numbers.
-- **Look and colours**: Light, Dark or System, with true black for OLED screens; the default theme or Simple; an accent colour, a theme colour and an app icon colour, from 13 plain colours or Restock's own colour wheel; and Animations (the opening and the holidays).
+- **Make it yours**: Light, Dark or System, with true black for OLED screens; the default theme or Simple; an accent colour, a theme colour and an app icon colour, from 13 plain colours or Restock's own colour wheel; and Animations (the opening and the holidays).
 - **Accessibility**: the first step of setup and its own page in Settings: text size, bold text, high contrast, easier reading spacing, bigger buttons, no swiping, less motion and more. See [Accessibility](#accessibility).
 - **Updates**: from 0.20.1 Restock doesn't update itself (the app stores don't allow it, and it's getting ready for them). It still tells you when a new version is out (**Tell me when there's an update**, which you can turn off). Add [Restock's own F-Droid repo](https://d-plenty.github.io/Restock/) or use Obtainium and they keep it up to date; Settings → About has a button for each, or download the newest APK yourself. About is made for the copy you have (0.20.3): the APK shows those three, the iPhone and iPad app shows the newest file and how to install it, and the copies for Google Play and the App Store say the store keeps them up to date.
 - **Shared prices**: one switch, on unless you turn it off (Settings → Privacy and sharing, or setup). Your phone downloads 8 weeks, 6 months or 12 months of shared history for your shops from [restock-prices](https://github.com/d-plenty/restock-prices) (Restock's own collection of Coles, Woolworths and Aldi prices, from its collector and from phones), weekly or every day, so new items get a fair verdict from day one. In return it shares the shelf prices it reads from those shops (shop, product, size, barcode, the price and the day). Prices you type in yourself never go, nothing about you is ever included, and the data is free on GitHub and will never be sold. See [Shared prices](#shared-prices).
@@ -144,6 +144,17 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 
 Restock runs on iPhone and iPad (one app for both), with the same screens as Android. It is not on the App Store or TestFlight yet, so for now it's installed from a computer, and with a free Apple Account it has to be installed again every 7 days (your data stays). It syncs with a Restock server, with an Android phone over your Wi-Fi, and with other iPhones and iPads through a shared iCloud Drive folder or a Nextcloud or WebDAV folder. Prices are checked in the background too: a little at a time, and a longer check from your set time while the iPhone is charging and on Wi-Fi (iOS picks the exact moment). One thing isn't possible because of Apple's restrictions: the app updating itself. Still to come there: the App Store, and home screen widgets. **[How to install it, the warnings, and what's different](docs/IPHONE.md).** The file is `restock-<version>-unsigned.ipa` on the [releases page](https://github.com/d-plenty/Restock/releases).
 
+## New in 0.21.0
+
+Settings, tidied: one name for each page wherever it appears, a main list of just names and icons, and a fix on the item page.
+
+- **Now turns off again.** On an item's page, under **Put it on my shopping list**, **Now** is a switch like the two under it: tap it again and the item comes off your list, with Undo. (It used to answer "Already on your shopping list".)
+- **One name per page.** Each Settings page has one name, used on the main list, in its title bar, on the card at its top, in search, and in every sentence that sends you there, on Android, iPhone and iPad alike. Two pages were renamed: **Sync** is now **Household sync**, and **Look and colours** is now **Make it yours**.
+- **Shopping list** and **Receipts** are two pages (they were one). Shopping list has your big shop day, shopping around and clearing what's ticked; Receipts has scanning, how long they're kept and the photo reader.
+- **The main Settings list is names and icons only.** What a page covers is on the card at its top when you open it: its name, then a line about what's there. Cards still says how many you've added, and the setup checklist how many things are left.
+- **The screens under Settings** (Phone sharing, Wi-Fi and iCloud sync, your server, Server admin, Resync, Home Assistant, Inventory, Your shops, Categories, Diagnostics, Permissions, Send feedback) open with their own name as the heading, and the description under it.
+- **On GitHub,** every release before 0.20.0 is now labelled beta, and 0.20.0 onwards release candidate.
+
 ## New in 0.20.3
 
 The last step before 1.0, the official version for Google Play and the App Store: a new About page, a plainer name for the beta switch, and 0.20.0 as the oldest version Restock works with.
@@ -153,9 +164,9 @@ The last step before 1.0, the official version for Google Play and the App Store
 - **One card to get something onto your list.** An item's page has **Put it on my shopping list**, with three switches that turn green as you tap them and stay on the page:
   - **Now:** for this trip.
   - **When it's on special:** for something you want, but not until it's on sale. Restock keeps checking its price as usual, and when a check finds it on special at one of your shops it goes on your list and you're told. Once per ask.
-  - **Every week:** for what you buy every shop (milk, bread). Say which day you do your big shop and how often (every 1, 2, 3 or 4 weeks; Saturday and every week to start with), and those items go back on your list the evening after each shop, unless they're already there. The day is asked the first time, and changed in **Settings → Shopping list and receipts → Big shop day**.
+  - **Every week:** for what you buy every shop (milk, bread). Say which day you do your big shop and how often (every 1, 2, 3 or 4 weeks; Saturday and every week to start with), and those items go back on your list the evening after each shop, unless they're already there. The day is asked the first time, and changed in **Settings → Shopping list → Big shop day**.
 - **Adding something has four boxes, not three buttons.** **Pantry**, **Shopping list**, **On special** and **Every week**: tick as many as you like, then **Done**. Nothing is added until then. On special and Every week keep the item, so they tick Pantry. (Add to both is gone: tick two boxes.)
-- **Added for you**, at the bottom of your shopping list, shows what's set to every week and what's waiting for a special, with Stop beside each. In a household all of it is shared, through a Restock server or straight between phones, and the big shop day is the household's. **Sync → Resync** has a switch for that (**Added for you**), on unless you turn it off. Restock adds these when it's open or comes back, and after a price check; nothing runs while it's closed.
+- **Added for you**, at the bottom of your shopping list, shows what's set to every week and what's waiting for a special, with Stop beside each. In a household all of it is shared, through a Restock server or straight between phones, and the big shop day is the household's. **Household sync → Resync** has a switch for that (**Added for you**), on unless you turn it off. Restock adds these when it's open or comes back, and after a price check; nothing runs while it's closed.
 - **Settings → About is new, and made for the copy of Restock you have.** At the top: the version and where this copy came from. Then where its updates come from, with only what applies:
   - **The APK** (GitHub, Restock's F-Droid repo, Obtainium): F-Droid, Obtainium and the newest APK, one button each, and **Tell me when there's an update**.
   - **iPhone and iPad, installed from a computer:** the newest file on GitHub, the guide to installing it, and **Tell me when there's an update**, which works here now too.
@@ -177,7 +188,7 @@ Fixes from the first week of 0.20: online-only specials at Woolworths, a new pho
 - **A new phone doesn't check every price again (Android).** Only the scheduled check left out what another phone in the household had already read today. Now every check does, except a **Check now** you press yourself, as on iPhone and iPad.
 - **Cards say when they're running out.** A loyalty or gift card with less than a month left says **Expires soon**, and after the date **Expired**, on the list and on the card. It still opens and scans. The expiry date is an **Add a date** button until there is one.
 - **Move your cards** is in Settings → Backups now, not on the Cards screen.
-- **Share gift cards, if you want.** Most households share a loyalty card and not their gift cards, so this is a switch of its own beside loyalty cards (Settings → Sync → Resync), off unless you turn it on, and only while loyalty cards are shared. Everyone sharing then sees each card's number, PIN and balance; photos and reminders stay on the phone they're on. Every phone needs 0.20.2. On a Restock server the cards pass through in the phone's sealed file, as loyalty card numbers do; the server's database keeps only a gift card's name and expiry date, never its number or PIN.
+- **Share gift cards, if you want.** Most households share a loyalty card and not their gift cards, so this is a switch of its own beside loyalty cards (Settings → Household sync → Resync), off unless you turn it on, and only while loyalty cards are shared. Everyone sharing then sees each card's number, PIN and balance; photos and reminders stay on the phone they're on. Every phone needs 0.20.2. On a Restock server the cards pass through in the phone's sealed file, as loyalty card numbers do; the server's database keeps only a gift card's name and expiry date, never its number or PIN.
 - **Settings search finds what you mean.** It knows other words for things ("internet" for online-only specials, "theme" for colours, "upgrade" for updates, "wipe" for delete), and settings kept on other screens (a shop's switches, the list's View options, Resync, a card's expiry) come up as **Elsewhere in Restock**, with where to find them.
 
 ## New in 0.20.1
@@ -198,7 +209,7 @@ Shelf prices instead of online-only specials, one price check for the whole hous
 - **Online-only specials.** A household was told its coffee pods were half price at Woolworths; that was only for ordering online, and the shelf said $8.50. Woolworths answers with two prices (its website's and the shop's) and Coles flags online-only specials; Restock now goes by the shelf at both. Each has a switch in the shop's settings, **Show online-only specials**, off unless you turn it on. With it on, those specials show, count and notify, always marked **Online only**, and the counts say so ("12 of yours on special, 3 online only"). Price history keeps the shelf price. Other shops don't tell the two apart, and the shop's settings say so. *(Checked against saved shop answers; not yet against live ones.)*
 - **One price check for the household.** Phones that share their prices each checked every product: three phones, three checks of the same 400 things. Now an automatic check syncs first and leaves out whatever another phone has read from the shop today, and swaps again every 40 products, so two phones checking at the same hour meet in the middle. An iPhone opened at lunchtime uses the prices the Android phone read at 4 am. **Check now** by hand still checks everything.
 - **A shopping trip the household can see.** While you shop, the other phones' lists say who is shopping and where. If your phone is put away mid-shop, whoever opens the list next gets **Resume shopping** or **Start fresh**; while you're still at it they can **Join the shop**. Ticks sync as they always did.
-- **Resync** (Settings → Sync → Resync…). What this phone shares (Bottle shop, Chemist, receipts on a server, loyalty cards), changed in one place, then everything compared again, both ways. Starting to share something never mixes two copies: **Use the household's** (the default; this phone's copy is replaced, and a backup of this phone is kept first) or **Keep mine** (the household's is replaced, for everyone, after a second yes). If the household turns out to have none, this phone's is kept and shared. Stopping asks: **Delete from this phone** (the default) or **Keep what's here**. The same on a Restock server and between phones.
+- **Resync** (Settings → Household sync → Resync…). What this phone shares (Bottle shop, Chemist, receipts on a server, loyalty cards), changed in one place, then everything compared again, both ways. Starting to share something never mixes two copies: **Use the household's** (the default; this phone's copy is replaced, and a backup of this phone is kept first) or **Keep mine** (the household's is replaced, for everyone, after a second yes). If the household turns out to have none, this phone's is kept and shared. Stopping asks: **Delete from this phone** (the default) or **Keep what's here**. The same on a Restock server and between phones.
 - **Loyalty cards are shared in a household unless you say no** when you start or join one. Gift cards stayed on the phone (from 0.20.2 they can be shared too, with a switch of their own). The privacy policy says so.
 - **A damaged database is found and mended.** One iPhone's database file was damaged ("database disk image is malformed"), which is why its Home, Pantry and list never loaded, and Erase everything failed too. Restock now notices (at the first failed read, and with a daily check), shows a plain screen, and offers **Repair now**: a fresh database with everything that can still be read, which is often all of it. Erase everything deletes the file if emptying it fails. The one place that could write an old copy over the live database at start-up is gone.
 
@@ -219,7 +230,7 @@ A screen that stays on "Loading…" now says why and keeps trying, Restock opens
 Restock on iPhone and iPad opens properly on a Restock server, each phone can keep its backup on the server, and a tidier Server admin.
 
 - **Fixed: iPhone and iPad stuck on "Loading…".** On a phone joined to a Restock server, Home, Pantry and the list could wait for good: each sync asked the phone's database about every record in the server's file one at a time (tens of thousands of trips), and held it meanwhile. It asks a few hundred at a time now (taking in an unchanged file of 8,400 records: 8,405 trips before, under 25 now), the screens never wait on a save, and a read that fails tries again by itself. Diagnostics → Speed names a slow read and a long sync step.
-- **Each phone's backup on your Restock server.** Turned on once with the server's passphrase, each phone backs up once a day: settings, look, shops, every tab, cards and receipts. It's locked so only the passphrase opens it (the server can't read it). Settings → Sync → Restock server → Backup has Back up now.
+- **Each phone's backup on your Restock server.** Turned on once with the server's passphrase, each phone backs up once a day: settings, look, shops, every tab, cards and receipts. It's locked so only the passphrase opens it (the server can't read it). Settings → Household sync → Restock server → Backup has Back up now.
 - **Putting a lost phone back.** An admin adds the new phone as the lost one's replacement; the new one joins, asks for the server's passphrase, and everything comes back. The lost one then comes off the server. The server's web page can download any phone's backup too.
 - **Server admin, the basics on the go:** Phones and tablets, Sign in a computer, Passphrase (change it from the phone), Basic settings (name, addresses, Home Assistant) and Phone backups, a page each. Everything else is on the server's web page.
 - **The server's web page fits any screen,** from a phone (tables become cards) to a big monitor, and This browser → Text size makes everything bigger.
@@ -228,7 +239,7 @@ Restock on iPhone and iPad opens properly on a Restock server, each phone can ke
 
 Look after your server from a phone, a stripped-back server page with a yes on your phone to sign in, home and away addresses that just work, and a new first screen.
 
-- **Server admin on an admin phone** (Settings → Sync → Restock server): the phones and tablets, adding one with a code, Sign in a computer, Data and how long it's kept, Activity, and Server settings: the household, the addresses, signing in, Home Assistant and updates.
+- **Server admin on an admin phone** (Settings → Household sync → Restock server): the phones and tablets, adding one with a code, Sign in a computer, Data and how long it's kept, Activity, and Server settings: the household, the addresses, signing in, Home Assistant and updates.
 - **"Is this you?"** Signing in to the server's page with the passphrase, and each risky change there, needs a yes on an admin phone too, like two-factor: both show the same two-digit number. Open Restock on the phone and it asks. Every admin phone lost: the recovery key instead.
 - **The server's page, stripped back** to Phones and admins, Data and Server settings, a page each in the sidebar. It's about 1.7 MB instead of 40, and keeps nothing of the household in the browser.
 - **Cloudflare tunnels work.** Codes made through a tunnel had an `http://` away address, which phones turn down ("Restock only uses http:// for a server at home…"). Away addresses are https now, and a server puts its saved one right by itself.
@@ -258,7 +269,7 @@ Pages load first on older iPads, a new Simple design, your own colours, and safe
 - **Pages first.** Restock opens the page you're on, and the others' code, before the first sync, the price catch-up, automatic backups and the rest start. A price check takes short breaks so a page can load in between.
 - **No more black screens.** A page that's still loading shows its title, Back and a loading bar. (A page could stay black while a price check was busy saving prices: it now always shows what it read.)
 
-**Simple design** (Settings → Look and colours → Style)
+**Simple design** (Settings → Make it yours → Style)
 - **White, one colour, square and flat**: a band of your colour at the top, square corners, no shadows. Dark mode is plain black, with a switch to keep the coloured band. It replaces Plain (Plain is Simple now).
 - **Lighter on older phones**: long lists come in parts as you scroll, price checks take longer breaks, and charts draw less.
 - Picking it turns the opening, the holiday themes and the motion off (each can go back on). Going back to the default theme puts them back as they were.
@@ -269,7 +280,7 @@ Pages load first on older iPads, a new Simple design, your own colours, and safe
 - **Restock's own colour wheel**, the same on every phone, tablet and the web page (it was each phone's own colour picker).
 - **Theme colour**: the tops of the screens and the tab bar (navy to start with), next to the accent and app icon colours.
 - **Android widgets** set to "Like the app" use your theme colour, with the title in your accent and Quick actions in your app icon's colour.
-- **Animations**: one row on Look and colours opens the opening, the holiday switches and every animation to play, on one page (on the web page too).
+- **Animations**: one row on Make it yours opens the opening, the holiday switches and every animation to play, on one page (on the web page too).
 
 **Admins** (with a Restock server)
 - **Are you sure?** before adding a phone, removing one, or making one an admin or a user, on the phone and the web page.
@@ -288,11 +299,11 @@ Add phones and tablets from your phone, each holiday on or off, plain colours, a
 
 **Admin phones** (with a Restock server)
 - Each phone on your server is a **user** or an **admin**. Phones already on it start as users: tick the ones you want as admins on the server's Server and phones page (signed in with the passphrase).
-- **An admin adds phones and tablets** from Settings → Sync → Your Restock server → Phones and tablets: name it, and it shows the code the new one scans (once, for 10 minutes). Tick Make admin to add another admin.
+- **An admin adds phones and tablets** from Settings → Household sync → Your Restock server → Phones and tablets: name it, and it shows the code the new one scans (once, for 10 minutes). Tick Make admin to add another admin.
 - **An admin removes phones, and makes others admins or users**, as the web page does. The server checks every request, and the requests and codes go sealed with your household's key.
 - Phones on 0.17.0 keep syncing as before; they get the new section when they update.
 
-**Look and colours**
+**Make it yours**
 - **14 plain colours** for the accent and the app icon, the same set for both, so Match my accent colour is an exact match. A colour of your own from the colour wheel gives the closest icon (phones only take icons that come with the app).
 - **Each holiday has its own switch** under Holiday themes, on the phone and the web page.
 - **Australia Day** shows for the week leading up to it: 19–27 January.
@@ -318,7 +329,7 @@ Tidier everywhere: the same sizes on every screen, shorter Settings, and what's 
 - **Sync and Backups** have a page each. **Prices and deals**, **Shared prices** (a line, with How it works holding the switch) and the backup settings say it in fewer words.
 - **Inventory stays out of the way** until you want it: the Inventory button only shows once it's on, and Restock asks once, after 20 things in the pantry and 3 shopping trips. It's still in Settings whenever you like.
 
-**Look and colours**
+**Make it yours**
 - **11 accent colours and 11 app icons**, plus the colour wheel for any colour at all. The app icons are shown as the real icon. The app icon matches your accent unless you pick one.
 - **See the animations:** each one with a picture, its dates and "showing now", and Day and Night buttons. Playing one can always be left: a tap, Back or Escape.
 - **New holiday dates:** Australia Day 2–27 January, Easter the three weeks up to Easter Monday, Halloween 11 October – 1 November. Each ends the day after.
@@ -346,7 +357,7 @@ A fresh look, your name on Home, a new logo, and holiday themes.
 
 **Holiday themes**
 - **Christmas** (1–26 December), **New Year** (27 December – 1 January), **Australia Day** (2–31 January), **Easter** (the two weeks up to Easter Monday) and **Halloween** (October). Each has its own opening, a sunny day look in light mode and a night look in dark mode: the kangaroos pulling Santa's sleigh over the beach, fireworks at New Year, the flag waving over the barbecue, eggs and fireflies, bats and a haunted house. On the default theme the app also takes the holiday's colours, with a little decoration in Home's top bar.
-- **Settings → Look and colours:** Opening animation (off: no opening at all), Holiday themes, and **See the openings**, which plays any of them, day or night, whenever you like. Each phone and browser has its own. Your own colours stay as they are (you still get the opening).
+- **Settings → Make it yours:** Opening animation (off: no opening at all), Holiday themes, and **See the openings**, which plays any of them, day or night, whenever you like. Each phone and browser has its own. Your own colours stay as they are (you still get the opening).
 - "Australian theme" is now called the **default theme**.
 
 ## New in 0.15.2
@@ -506,7 +517,7 @@ All three Android ways are the same APK, signed with the same key, so you can sw
 
 **Check your download (optional):** each release lists the APK's SHA-256 checksum. On Linux, `sha256sum restock-0.14.0.apk` (on macOS, `shasum -a 256 restock-0.14.0.apk`) should print the same.
 
-**Moving to a new phone?** Settings → Sync and backups → **Export a backup** on the old phone, then **Restore from a backup** on the new phone's first screen. If your household syncs, the new phone can simply **Join your household** (or **Join your server**) instead.
+**Moving to a new phone?** Settings → Household sync → **Export a backup** on the old phone, then **Restore from a backup** on the new phone's first screen. If your household syncs, the new phone can simply **Join your household** (or **Join your server**) instead.
 
 **Build it yourself:** see **[BUILD.md](BUILD.md)**. About 20 minutes the first time, on Linux, macOS or Windows.
 
@@ -524,7 +535,7 @@ All three Android ways are the same APK, signed with the same key, so you can sw
 - **It syncs around the clock,** at home and away, and keeps your household's history.
 - **It runs your Home Assistant shopping list** for everyone, even with every phone closed.
 - **Its web page looks after the server** (0.18.3): Phones and admins, Data (how much of each kind, export, import, backups, how long it's kept, delete), and Server settings: the household, the addresses at home and away, signing in, Home Assistant, updates and moving. Signing in with the passphrase, and each risky change, needs a yes on an admin phone too, like two-factor. The shopping list, pantry and shops are on the phones.
-- **Server admin on an admin phone** (Settings → Sync → Restock server) does most of the same from the phone.
+- **Server admin on an admin phone** (Settings → Household sync → Restock server) does most of the same from the phone.
 - **Your spending and price charts** are in Your data on each phone.
 
 The server can read what your phones share with it, so it can do all this. It's your server, so keep its data folder and backups private. Traffic between phones and the server is encrypted, even on plain http at home. The [server's README](https://github.com/d-plenty/restock-server) has the install steps for each machine.
@@ -538,7 +549,7 @@ There's an iPhone and iPad app: see [iPhone and iPad](#iphone-and-ipad). Since 0
 Your shopping list in [Home Assistant](https://www.home-assistant.io), both ways: add, tick or take something off in Restock and Home Assistant's list changes too, and the other way round. Say *"Okay Nabu, add milk to my shopping list"* and milk is on your Restock list.
 
 1. In Home Assistant, open your profile (your name, bottom left) → **Security** → **Long-lived access tokens** → **Create token**. Call it Restock and copy it.
-2. In Restock, go to **Settings → Sync and backups → Home Assistant**. Type the address you open Home Assistant with (`http://homeassistant.local:8123`, its IP address like `http://192.168.1.50:8123`, your Nabu Casa `https://….ui.nabu.casa` address or a Tailscale one), paste the token and tap **Test connection**.
+2. In Restock, go to **Settings → Household sync → Home Assistant**. Type the address you open Home Assistant with (`http://homeassistant.local:8123`, its IP address like `http://192.168.1.50:8123`, your Nabu Casa `https://….ui.nabu.casa` address or a Tailscale one), paste the token and tap **Test connection**.
 3. Pick the list (`todo.shopping_list` unless you use another), turn on **Sync with Home Assistant**, and tap **Save settings**.
 
 Good to know:
@@ -592,7 +603,7 @@ Your phone asks each shop's own website, the same way you would by visiting it, 
 <details>
 <summary><strong>Can my partner and I share one list?</strong></summary>
 
-Yes. With **local sync**, up to 6 phones share one pantry and shopping list, straight from phone to phone on your home Wi-Fi, with no account and no server needed. Start a household on one phone (Settings → Sync and backups → **Start a household**), pick what it shares (groceries, Keg, Health), and scan its one-time code with the others. Changes made away from home catch up when you're both back on the Wi-Fi, or straight away through Nextcloud, another WebDAV server or a Syncthing folder. Or run your own [Restock server](#your-own-restock-server): phones sync through it from anywhere, and you can use Restock in a browser and on iPhone.
+Yes. With **local sync**, up to 6 phones share one pantry and shopping list, straight from phone to phone on your home Wi-Fi, with no account and no server needed. Start a household on one phone (Settings → Household sync → **Start a household**), pick what it shares (groceries, Keg, Health), and scan its one-time code with the others. Changes made away from home catch up when you're both back on the Wi-Fi, or straight away through Nextcloud, another WebDAV server or a Syncthing folder. Or run your own [Restock server](#your-own-restock-server): phones sync through it from anywhere, and you can use Restock in a browser and on iPhone.
 </details>
 
 <details>
@@ -667,7 +678,7 @@ Interested? Say hello in [Discussions](../../discussions) or on the [iPhone issu
 
 ## Roadmap
 
-Restock is at the **release candidate** stage (the versions before 0.11.0 were betas): everything planned for 1.0 is in, and it's being tested. After 1.0 there are no dates and no version numbers for what's next: each feature comes out when it's ready, and fixes come out in small updates in between, as soon as they're done. Found something? [Report a problem](../../issues/new/choose).
+Restock is at the **release candidate** stage (0.20.0 onwards are release candidates; every version before 0.20.0 was a beta, and is labelled so on the Releases page): everything planned for 1.0 is in, and it's being tested. After 1.0 there are no dates and no version numbers for what's next: each feature comes out when it's ready, and fixes come out in small updates in between, as soon as they're done. Found something? [Report a problem](../../issues/new/choose).
 
 **✅ Out now**
 - **Your own Restock server, as the house:** name it, add phones from its web page, and each phone chooses what it shares. It syncs around the clock, runs Home Assistant for everyone, and keeps each phone's backup.

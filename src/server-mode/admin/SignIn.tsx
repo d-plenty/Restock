@@ -173,7 +173,7 @@ function PhoneCode({ onDone }: { onDone: (s: Session) => void }) {
         </div>
       )}
       <p className="sv-small sv-grow" style={{ margin: 0 }}>
-        On an admin phone: Restock → Settings → Sync → Server admin → <b>Sign in a computer</b>, then scan this.
+        On an admin phone: Restock → Settings → Household sync → Server admin → <b>Sign in a computer</b>, then scan this.
         {error && (
           <>
             <br />

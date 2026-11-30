@@ -1,7 +1,7 @@
 // 0.16.0: the opening animation. It plays once each time Restock starts from closed (not when it
 // comes back from the background: the app is still running then), about two and a half seconds,
 // and a tap ends it early. With Less motion on (Settings → Accessibility, or the phone's own Reduce
-// motion) it's a still picture for the same time. Off altogether with Settings → Look and colours →
+// motion) it's a still picture for the same time. Off altogether with Settings → Make it yours →
 // Opening animation (look.opening); Settings can also play any of them (OpeningPreview.tsx). On a holiday (lib/holiday.ts) it's that holiday's: Christmas, New Year, Australia
 // Day, Easter or Halloween, each with a day and a night look (light and dark mode). The logo is the
 // app's (components.tsx LogoDrawing); its parts move here (opening.css). The big holiday pictures

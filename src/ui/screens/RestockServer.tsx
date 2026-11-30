@@ -36,7 +36,7 @@ import { signInComputer } from './signInComputer';
 import { myRole, type Role } from '../../lib/serverPhones';
 
 /**
- * Settings → Sync → Restock server (0.9.3), and 0.9.4's server-first households: the
+ * Settings → Household sync → Restock server (0.9.3), and 0.9.4's server-first households: the
  * server is the house, and phones join it (docs/server-v3-design.md). Here a phone joins its server
  * (scan the code from the server's Add a phone page), picks what it shares, and can leave. An owner
  * phone on a 0.9.3-style server hands its household to the server from here.
@@ -67,7 +67,7 @@ const ROWS: { kind: Kind; title: string; sub: string }[] = [
   { kind: 'keg', get title() { return SECTION_NAMES.keg; }, sub: 'Off unless you want the house to see it' },
   { kind: 'pharmacy', get title() { return SECTION_NAMES.pharmacy; }, sub: 'Off unless you want the house to see it' },
   { kind: 'receipts', title: 'Receipts', sub: 'What you spent, and the photos. Off unless you want the house to see them' },
-  { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone in the house can scan them. Gift cards stay on this phone unless you turn on sharing them too (Settings → Sync → Resync).' },
+  { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone in the house can scan them. Gift cards stay on this phone unless you turn on sharing them too (Settings → Household sync → Resync).' },
 ];
 
 const THINGS: Record<Kind, string> = { pantry: 'groceries', keg: 'Bottle shop', pharmacy: 'Chemist', receipts: 'receipts', cards: 'loyalty cards' };
@@ -599,10 +599,10 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
         const next = fromSetup
           ? () => {
               // 0.18.3: joined from the first screen: Home, with the first price check on its way (it had
-              // stayed on this screen). What the phone shares is here, in Settings → Sync, when wanted.
+              // stayed on this screen). What the phone shares is here, in Settings → Household sync, when wanted.
               nav.pop();
               nav.setTab('home');
-              nav.toast(`Joined ${r.houseName ?? 'your server'}. What this phone shares: Settings → Sync → Restock server.`);
+              nav.toast(`Joined ${r.houseName ?? 'your server'}. What this phone shares: Settings → Household sync → Restock server.`);
             }
           : () => setJoined({ label: r.label, houseName: r.houseName });
         const o = await restoreOffer();
@@ -678,7 +678,7 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
   return (
     <div className="screen">
       <TopBar title={joined ? 'Join your server' : v3 ? serverName(info) : 'Restock server'} />
-      <PageHero icon="server" tone="slate" lead="Your own Restock server" sub="A computer at home that keeps your household in sync, at home and away." />
+      <PageHero icon="server" tone="slate" lead={joined ? 'Join your server' : v3 ? serverName(info) : 'Restock server'} sub="Your own Restock server: a computer at home that keeps your household in sync, at home and away." />
 
       {!syncAvailable() && <NotHereBanner title="The Restock server works in the Android app" />}
 

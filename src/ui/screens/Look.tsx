@@ -14,7 +14,7 @@ import { Brief, Icon, LogoDrawing, More, ThemePicker } from '../components';
 import { useNav } from '../nav';
 import { useOpenSettingsPage } from '../settingsSide';
 
-// Settings → Look and colours, and Settings → Accessibility. Also used by the setup tiles.
+// Settings → Make it yours, and Settings → Accessibility. Also used by the setup tiles.
 
 /** 0.17.0: an app icon colour, shown as the icon itself. */
 function IconPicture({ id }: { id: string }) {
@@ -262,7 +262,7 @@ async function simpleReaderNote(): Promise<string> {
   try {
     const { readerDownloaded, READER_SIZE_TEXT } = await import('../../lib/readerModels');
     if (!(await readerDownloaded())) return '';
-    return ` The photo reader (${READER_SIZE_TEXT}) stays downloaded: remove it in Settings → Shopping list and receipts if you don't use it.`;
+    return ` The photo reader (${READER_SIZE_TEXT}) stays downloaded: remove it in Settings → Receipts if you don't use it.`;
   } catch {
     return '';
   }

@@ -4,7 +4,7 @@
 // In a household each id is a row of the household's settings, `<prefix><item id>` → { at }
 // (household_settings: rows a version doesn't know come across untouched, so phones, the server and
 // older versions carry them without knowing them, as they do a shared shopping trip). A phone that
-// isn't in a household, or has sharing turned off (Sync → Resync, settings.shareWaiting, on unless
+// isn't in a household, or has sharing turned off (Household sync → Resync, settings.shareWaiting, on unless
 // false), keeps its own in kv; they move to the household's rows when it shares.
 import { getKV, getSettings, nowIso, putKV, queryRows, refresh, runOps, updateSettings } from './db';
 
@@ -83,7 +83,7 @@ export function sharedIds(prefix: string, kvKey: string): SharedIds {
 }
 
 /**
- * Sync → Resync: share these with the household, or not (this phone's own choice). On: what this
+ * Household sync → Resync: share these with the household, or not (this phone's own choice). On: what this
  * phone had on its own joins the household's. Off: this phone keeps a copy of everything there is
  * now and carries on by itself; the household's stay theirs.
  */

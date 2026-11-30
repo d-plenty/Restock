@@ -81,8 +81,8 @@ export function FeedbackScreen() {
 
   return (
     <div className="screen">
-      <TopBar title="Feedback" />
-      <PageHero icon="pencil" tone="teal" lead="Tell us what you think" sub="Thanks for taking the time. Good or bad, it helps make Restock better." />
+      <TopBar title="Send feedback" />
+      <PageHero icon="pencil" tone="teal" lead="Send feedback" sub="Tell us what you think. Good or bad, it helps make Restock better." />
       <div className="card">
         <p className="small" style={{ margin: 0 }}>
           <Brief title="Where your feedback goes">It goes to the people who make Restock, and only when you press Send. We only write back if you leave an email.</Brief>

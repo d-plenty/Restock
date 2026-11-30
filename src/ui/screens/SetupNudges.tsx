@@ -29,7 +29,7 @@ export function TabOffer({ settings }: { settings: Settings }) {
       </span>
       <span className="small">
         Share the {SECTION_NAMES[tab]} tab on this phone too? The household's {what.title.toLowerCase()} things come across at the next sync. You can
-        change it any time in Settings → Sync → Phones and sharing.
+        change it any time in Settings → Household sync → Phones and sharing.
       </span>
       <div style={{ display: 'flex', gap: 8 }}>
         <button

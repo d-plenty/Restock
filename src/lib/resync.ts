@@ -1,4 +1,4 @@
-// 0.20.0: Resync (Settings → Sync). Change what this phone shares, and compare everything again
+// 0.20.0: Resync (Settings → Household sync). Change what this phone shares, and compare everything again
 // with the household. Nothing is ever merged when something starts being shared: you pick one copy.
 //  - Use the household's (the default): this phone's own copy of that kind is removed first, quietly
 //    (not as deletions for the others), and the household's comes in.

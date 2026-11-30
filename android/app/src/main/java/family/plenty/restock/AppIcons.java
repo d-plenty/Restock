@@ -5,7 +5,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 
 /**
- * The app icon's colour (Settings → Look and colours → App icon). Android can't recolour an
+ * The app icon's colour (Settings → Make it yours → App icon). Android can't recolour an
  * installed icon, so each colour is its own launcher entry (an activity-alias in the manifest,
  * all opening MainActivity) and exactly one is switched on at a time.
  */

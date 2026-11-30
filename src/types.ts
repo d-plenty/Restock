@@ -435,7 +435,7 @@ export interface Settings {
   shareGiftCards?: boolean;
   /**
    * 0.20.3: "Add when it's on special" shared with the household (lib/waitForSpecial.ts). On unless
-   * false; this phone's own choice (Sync → Resync).
+   * false; this phone's own choice (Household sync → Resync).
    */
   shareWaiting?: boolean;
   /** 0.20.3: the big shop (lib/weekly.ts): which day, how often, since when. Unset until asked. This phone's own; a household shares its own copy. */

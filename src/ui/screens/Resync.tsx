@@ -1,4 +1,4 @@
-// 0.20.0: Resync (Settings → Sync → Resync). What this phone shares with the household, changed in
+// 0.20.0: Resync (Settings → Household sync → Resync). What this phone shares with the household, changed in
 // one place, then everything compared again (lib/resync.ts). Starting to share something is never a
 // merge: the household's copy (the default) or this phone's. Stopping asks whether this phone's copy
 // goes (the default) or stays. The same screen on a Restock server and between phones.
@@ -165,7 +165,7 @@ export function ResyncScreen() {
   return (
     <div className="screen">
       <TopBar title="Resync" />
-      <PageHero icon="refresh" tone="green" lead="Compare everything again" sub="Pick what this phone shares, then sync from scratch, both ways.">
+      <PageHero icon="refresh" tone="green" lead="Resync" sub="Pick what this phone shares, then compare everything again, both ways.">
         <span className="small">
           For when phones seem out of step.{' '}
           <More title="Resync">

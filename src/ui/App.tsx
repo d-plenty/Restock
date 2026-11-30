@@ -611,7 +611,7 @@ function RestockApp() {
       if (!raw) return;
       localStorage.removeItem('restock.mended');
       const m = JSON.parse(raw) as { at: number; text: string };
-      if (Date.now() - m.at < 10 * 60_000) toast(`${m.text} If this phone shares a household, press Resync in Settings → Sync.`);
+      if (Date.now() - m.at < 10 * 60_000) toast(`${m.text} If this phone shares a household, press Resync in Settings → Household sync.`);
     } catch {
       // Nothing to say.
     }

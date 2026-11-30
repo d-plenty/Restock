@@ -929,7 +929,7 @@ export function StoresScreen({ section = 'pantry' }: { section?: Section }) {
   return (
     <div className="screen">
       <TopBar title={sectionPageTitle(tab)} tag={isMadeSection(tab) ? <BetaTag /> : undefined} />
-      <PageHero icon="shop" tone="green" lead="Where you shop" sub="The shops this tab searches and compares, and your branch at each." />
+      <PageHero icon="shop" tone="green" lead={sectionPageTitle(tab)} sub="Where you shop: the shops this tab searches and compares, and your branch at each." />
       {isNew && (
         <p className="small" role="note" style={{ margin: 0 }}>
           Not saved yet. Set it up, then tap <strong>Save section</strong> at the bottom. Going back without saving doesn't keep it.

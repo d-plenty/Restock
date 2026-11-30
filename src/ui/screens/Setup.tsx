@@ -153,11 +153,11 @@ const ALL_TILES: Tile[] = [
   },
   {
     id: 'look',
-    title: 'Look and colours',
+    title: 'Make it yours',
     sub: 'Theme, accent, icon',
     icon: 'palette',
-    heading: 'Look and colours',
-    intro: 'Australian green and gold by default. Make it yours.',
+    heading: 'Make it yours',
+    intro: 'Australian green and gold by default.',
   },
   {
     id: 'accounts',
@@ -598,7 +598,7 @@ function SyncTile() {
       {ios && (
         <div className="row">
           <span className="grow">
-            <span className="small">An iPhone or iPad syncs while Restock is open. Every way of sharing, and what isn't here yet, is in Settings → Sync.</span>
+            <span className="small">An iPhone or iPad syncs while Restock is open. Every way of sharing, and what isn't here yet, is in Settings → Household sync.</span>
           </span>
         </div>
       )}
@@ -1222,7 +1222,7 @@ export function Onboarding() {
               <span className="small">
                 {serverJoin === 'ask'
                   ? 'The backup has your Restock server, without a code to join it. Ask an admin for one (Server admin → Add a phone or tablet), then scan it here.'
-                  : "Backups don't include the household. To sync this phone, join with a new code from your server, or the owner phone (Settings → Sync → Add a phone there)."}
+                  : "Backups don't include the household. To sync this phone, join with a new code from your server, or the owner phone (Settings → Household sync → Add a phone there)."}
               </span>
               <button
                 className="btn small"
@@ -1260,7 +1260,7 @@ export function SetupScreen() {
       {!tile && (
         <>
           <TopBar title="Setup checklist" />
-          <PageHero icon="sliders" tone="blue" lead="What’s still to set up" sub="Nothing has to be done first: Restock asks for each thing when it’s needed." />
+          <PageHero icon="sliders" tone="blue" lead="Setup checklist" sub="What’s still to set up. Nothing has to be done first: Restock asks for each thing when it’s needed." />
           <SetupTiles
             settings={settings}
             inSettings

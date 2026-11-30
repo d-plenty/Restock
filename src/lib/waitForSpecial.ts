@@ -10,7 +10,7 @@
 // the special puts it on the list; the line has an id made from the item and when it was asked, so
 // two phones finding it at once make one line. A phone that isn't in a household keeps them in its
 // own kv (`waitForSpecial`), and they move to the household's rows when it joins one. Sharing has a
-// switch of its own (Sync → Resync, settings.shareWaiting), on unless turned off: off, this phone
+// switch of its own (Household sync → Resync, settings.shareWaiting), on unless turned off: off, this phone
 // waits on its own again and takes no notice of the household's rows.
 // Looked at after every price check here, and when Restock opens or comes back (the Android
 // background check saves prices while the app is closed).
@@ -30,7 +30,7 @@ const stop = store.stop;
 
 /** Is the wait the household's on this phone (lib/sharedIds.ts)? */
 export const waitShared = autoShared;
-/** Sync → Resync: share what Restock adds by itself with the household, or not (lib/sharedIds.ts). */
+/** Household sync → Resync: share what Restock adds by itself with the household, or not (lib/sharedIds.ts). */
 export const setWaitSharing = setAutoSharing;
 
 /** The pantry items waiting for a special (their ids). */

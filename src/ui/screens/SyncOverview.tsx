@@ -13,7 +13,7 @@ import { serverSummary } from './Sync';
 import { AddPhoneSheet } from './SyncServer';
 
 /**
- * The top of Settings → Sync (0.9.3; 0.9.4: the "Restock sync redesign" canvas). Not set
+ * The top of Settings → Household sync (0.9.3; 0.9.4: the "Restock sync redesign" canvas). Not set
  * up: everything is only on this phone, and the three ways to sync, your server first, then phones
  * on your Wi-Fi, then a cloud drive folder. Set up: a strip with only what's in use (and the last
  * backup's day and time), the house, then how the household syncs. Backups follow in Settings.

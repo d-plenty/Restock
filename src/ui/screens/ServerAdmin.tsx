@@ -1,4 +1,4 @@
-// 0.18.3: Server admin, on an admin phone (Settings → Sync → Restock server → Server admin).
+// 0.18.3: Server admin, on an admin phone (Settings → Household sync → Restock server → Server admin).
 // 0.18.4: just what's wanted on the go, a page each: the phones and tablets, Sign in a computer, the
 // passphrase, and the basics (the household's name, the addresses, Home Assistant on or off), with
 // browsers waiting for a yes at the top. Everything else (data, activity, the recovery key, sign-in
@@ -81,7 +81,7 @@ function MenuPage() {
   return (
     <div className="screen">
       <TopBar title="Server admin" />
-      <PageHero icon="shield" tone="slate" lead="Look after your server" sub="Its phones, passphrase, settings and backups, from this phone." />
+      <PageHero icon="shield" tone="slate" lead="Server admin" sub="Look after your server from this phone: its phones, passphrase, settings and backups." />
       {waiting.length > 0 && (
         <div className="card flush">
           {waiting.map((a) => (

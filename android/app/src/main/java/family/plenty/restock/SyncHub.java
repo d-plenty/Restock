@@ -1359,7 +1359,7 @@ final class SyncHub {
                 // another household's server: leave this one, then join below
             }
             if (household.isOwner() && household.members().size() > 1)
-                throw new IllegalStateException("This is the household's owner phone. Make another phone the owner first (Sync and backups → Phones on your Wi-Fi), then join the server.");
+                throw new IllegalStateException("This is the household's owner phone. Make another phone the owner first (Household sync → Phones on your Wi-Fi), then join the server.");
             household.startLeaving();
             syncAll(); // one last sync, so the others see it go, if it can
             stop();

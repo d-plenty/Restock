@@ -1,4 +1,4 @@
-// 0.16.0: Settings → Look and colours → See the animations: the usual one and every holiday's, in
+// 0.16.0: Settings → Make it yours → See the animations: the usual one and every holiday's, in
 // its day and night look, played on the spot, so they can be seen without waiting for the date.
 // 0.17.0: laid out as Plenty Flow's: a small picture of each, its dates, Day and Night, and
 // "showing now" on the one that plays today. A playing one always lets you out: a tap, the phone's

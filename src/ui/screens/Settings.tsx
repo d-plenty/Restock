@@ -24,7 +24,6 @@ import { PriceHistorySettings } from './DayOne';
 import { YourData } from './YourData';
 import { Credits } from './Credits';
 import { SaveBar, useSettingsDraft } from '../SaveBar';
-import { inventorySummary, useInventory } from '../Inventory';
 import { loadDemo, removeDemo } from '../../lib/demo';
 import { PICKS_TITLE } from '../../lib/makerPicks';
 import { useLive, useDraftSettings } from '../../lib/useLive';
@@ -53,7 +52,6 @@ import { betaOn, extrasAllowed, LOCKED_WORDS, usesExtras } from '../../lib/extra
 import { betaLock, setBeta } from '../../lib/extrasState';
 import { activeSections, MAX_CUSTOM, SECTION_NAMES, searchChainsIn, type Section, withCustom } from '../../shops';
 import { customsInUse, madeInUse, NewCustomSheet } from './CustomSections';
-import { shopSummary } from './Stores';
 import { ExportSheet, pricesIn } from './BackupParts';
 import { LegalSheet } from './Legal';
 import { ImportSheet, RestoreSheet } from './Restore';
@@ -135,7 +133,7 @@ async function eraseAll() {
     if (info?.paired && info.isOwner && (info.members ?? []).some((m) => !m.me)) {
       await confirmAction('Make another phone the owner first', {
         detail:
-          'This is the household\'s owner phone. In Settings → Sync → Phones and sharing, tap another phone and choose "Make this the owner phone", sync once, then erase this one. Or remove the other phones first.',
+          'This is the household\'s owner phone. In Settings → Household sync → Phones and sharing, tap another phone and choose "Make this the owner phone", sync once, then erase this one. Or remove the other phones first.',
         action: 'OK',
         danger: false,
       });
@@ -178,45 +176,54 @@ async function eraseAll() {
  * Settings' own pages, each opened from a row on the main list (0.9.13). 0.9.14: grouped for
  * someone who just wants it to work: Your shops, Everyday, Your phone, Help, then Advanced.
  */
-export type SettingsPage = 'a11y' | 'list' | 'prices' | 'alerts' | 'data' | 'sync' | 'backups' | 'look' | 'animations' | 'privacy' | 'help' | 'about' | 'advanced';
+export type SettingsPage = 'a11y' | 'list' | 'receipts' | 'prices' | 'alerts' | 'data' | 'sync' | 'backups' | 'look' | 'animations' | 'privacy' | 'help' | 'about' | 'advanced';
 const SETTINGS_PAGES: Record<SettingsPage, { title: string }> = {
   // 0.10.7: Accessibility, its own page (it was inside Look and accessibility)
   a11y: { title: 'Accessibility' },
-  list: { title: 'Shopping list and receipts' },
+  // 0.21.0: Shopping list and Receipts are two pages (they were one). Each page has one name, used on the
+  // main list, in its title bar, on the card at its top and in search.
+  list: { title: 'Shopping list' },
+  receipts: { title: 'Receipts' },
   prices: { title: 'Prices and deals' },
   alerts: { title: 'Notifications' },
   data: { title: 'Your data' },
   // 0.17.0: Sync and Backups are two pages (they were one)
-  sync: { title: 'Sync' },
+  sync: { title: 'Household sync' },
   backups: { title: 'Backups' },
-  look: { title: 'Look and colours' },
-  // 0.18.1: opened from Look and colours
+  look: { title: 'Make it yours' },
+  // 0.18.1: opened from Make it yours
   animations: { title: 'Animations' },
   privacy: { title: 'Privacy and sharing' },
   help: { title: 'Help' },
   about: { title: 'About' },
   advanced: { title: 'Advanced' },
 };
-/** 0.20.3: the card at the top of each page (PageHero): what's here, then what it covers. About has its own (AboutPage). */
-const PAGE_HEROES: Record<Exclude<SettingsPage, 'about'>, [lead: string, sub: string]> = {
-  list: ['How your list works', 'Shop around, clearing ticked items, and receipts.'],
-  prices: ['How prices are checked', 'When Restock checks, how far back it looks, and how a special is judged.'],
-  alerts: ['What Restock tells you', 'Deals, catalogue day, recalls and reminders.'],
-  data: ['What Restock has learned', 'Your spending, prices over time, and what’s stored on this phone.'],
-  sync: ['Share with your household', 'Phones on your Wi-Fi, a shared folder, your own Restock server, and Home Assistant.'],
-  backups: ['Keep a copy', 'To go back to, or to move to a new phone: export, import and automatic backups.'],
-  a11y: ['Make Restock easier to use', 'Text size, contrast, spacing, bigger buttons and less motion.'],
-  look: ['Make it yours', 'Style, colours, dark mode, the app icon and widgets.'],
-  animations: ['How Restock moves', 'The opening animation and the holiday themes.'],
-  privacy: ['What stays, and what’s shared', 'What’s kept on this phone, what you choose to share, and the privacy policy.'],
-  help: ['Help with Restock', 'The tour, sample items, checking your shops, and getting in touch.'],
-  advanced: ['Extras and starting fresh', 'Extra shops and tabs, the testing tools, and erasing everything.'],
+/**
+ * The card at the top of each page (PageHero, 0.20.3). 0.21.0: its heading is the page's own name, the
+ * same one the main list and the title bar use, and this is the line under it: what the page covers.
+ * (The main list no longer describes each page; this does.) About has its own card (AboutPage).
+ */
+const PAGE_ABOUT: Record<Exclude<SettingsPage, 'about'>, string> = {
+  list: 'Your big shop day, shopping around, and clearing what’s ticked.',
+  receipts: 'Scanning and keeping receipts, how long they’re kept, and the photo reader.',
+  prices: 'When Restock checks prices, how far back it looks, and how a special is judged.',
+  alerts: 'What Restock tells you about: deals, catalogue day, recalls and reminders.',
+  data: 'What Restock has learned: your spending, prices over time, and what’s stored on this phone.',
+  sync: 'Share with your household: phones on your Wi-Fi, a shared folder, your own Restock server, and Home Assistant.',
+  backups: 'A copy to go back to, or to move to a new phone: export, import and automatic backups.',
+  a11y: 'Make Restock easier to use: text size, contrast, spacing, bigger buttons and less motion.',
+  look: 'Style, colours, dark mode, animations, the app icon and widgets.',
+  animations: 'How Restock moves: the opening animation and the holiday themes.',
+  privacy: 'What stays on this phone, what you choose to share, and the privacy policy.',
+  help: 'The tour, sample items, checking your shops, and getting in touch.',
+  advanced: 'Extra shops and tabs, the testing tools, and erasing everything.',
 };
 /** 0.16.0: each row's icon tile on the main list: an icon, and its colour. */
 type Tile = [icon: string, tone: 'green' | 'amber' | 'pink' | 'blue' | 'purple' | 'teal' | 'orange' | 'slate'];
 const TILES_OF: Record<SettingsPage | 'cards' | 'feedback' | 'permissions', Tile> = {
   a11y: ['access', 'purple'],
   list: ['list', 'green'],
+  receipts: ['receipt', 'teal'],
   prices: ['tag', 'amber'],
   alerts: ['bell', 'orange'],
   cards: ['card', 'blue'],
@@ -236,14 +243,14 @@ const TILES_OF: Record<SettingsPage | 'cards' | 'feedback' | 'permissions', Tile
 // 0.11.1: Permissions is a row of its own under Your phone (it was inside Privacy and sharing).
 const GROUPS: { title: string; pages: (SettingsPage | 'cards' | 'feedback' | 'permissions')[] }[] = [
   { title: 'Accessibility', pages: ['a11y'] },
-  { title: 'Everyday', pages: ['list', 'prices', 'alerts', 'cards'] },
+  { title: 'Everyday', pages: ['list', 'receipts', 'prices', 'alerts', 'cards'] },
   { title: 'Your phone', pages: ['data', 'sync', 'backups', 'privacy', 'permissions', 'look'] },
   { title: 'Help', pages: ['help', 'feedback', 'about'] },
 ];
 
 /**
  * 0.18.1: Settings side by side (an iPad held sideways, settingsSide.ts): the list on the left, the
- * page picked on the right (Look and colours to start with). Leaving a page with changes not saved
+ * page picked on the right (Make it yours to start with). Leaving a page with changes not saved
  * asks first, as Back does.
  */
 function SettingsSplit() {
@@ -271,7 +278,6 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
   useSettingsDraft(); // 0.9.5 (save)
   const nav = useNav();
   const settings = useDraftSettings();
-  const inv = useInventory(); // 0.13.1
   const cardCount = useLive(async () => (await allCards()).length + (await allGiftCards()).length, []); // 0.9.6 (cards): loyalty and gift
   const sync = useLive(syncInfo, []);
   // 0.9.3: Sync now in Sync and backups shows its result straight away.
@@ -310,40 +316,9 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
   // 0.9.13: searching the main list looks through every page (Advanced's testing features only once they're on).
   const all = !page && !!query.trim();
   const on = (p: SettingsPage | 'hub') => (p === 'hub' ? !page : page === p || all);
-  const pageSub = (p: SettingsPage | 'cards' | 'feedback' | 'permissions'): string => {
-    switch (p) {
-      case 'list':
-        return `Shop around, receipts${settings.receipts.enabled ? ' (on)' : ''}`;
-      case 'prices':
-        return `Price checks, how far back (${historyLabel(settings.historyWeeks)}), how a sale is judged`;
-      case 'alerts':
-        return `Deals, catalogue day, recalls${settings.recalls?.enabled ? ' (on)' : ''}`;
-      case 'cards':
-        return cardCount ? `${cardCount} added` : 'Loyalty and gift cards';
-      case 'data':
-        return 'Spending, prices over time, what’s stored';
-      case 'sync':
-        return 'Your household, phones, Restock server, Home Assistant';
-      case 'backups':
-        return 'Export, import, automatic backups';
-      case 'a11y':
-        return 'Text size, bold text, contrast, spacing, bigger buttons, less motion';
-      case 'look':
-        return 'Style, colours, dark mode, animations, app icon, widgets';
-      case 'privacy':
-        return `Privacy policy · what stays on this phone · Shared prices ${sharedOn(settings) ? 'on' : 'off'}`;
-      case 'permissions':
-        return 'Notifications, alarms, camera, location';
-      case 'help':
-        return 'Tour, sample items, check your shops are working';
-      case 'feedback':
-        return 'Good or bad, tell us what works and what doesn’t. Screenshots welcome.';
-      case 'about':
-        return `Restock ${version}, updates, credits, fine print`;
-      default:
-        return '';
-    }
-  };
+  // 0.21.0: the main list is names and icons only: each page says what it covers on the card at its top.
+  // A row keeps a line only where it tells you something you'd otherwise have to open the page to learn.
+  const pageSub = (p: SettingsPage | 'cards' | 'feedback' | 'permissions'): string => (p === 'cards' && cardCount ? `${cardCount} added` : '');
   const open = (p: SettingsPage | 'cards' | 'feedback' | 'permissions') =>
     onOpen && p !== 'cards' && p !== 'feedback' && p !== 'permissions'
       ? onOpen(p)
@@ -360,7 +335,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
       )}
       <span className="grow">
         <span className="title">{title}</span>
-        <span className="small">{sub}</span>
+        {sub && <span className="small">{sub}</span>}
       </span>
       <Icon name="chevron" size={18} />
     </button>
@@ -374,8 +349,8 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
         <PageHero
           icon={TILES_OF[page][0]}
           tone={TILES_OF[page][1]}
-          lead={PAGE_HEROES[page][0]}
-          sub={page === 'advanced' && !extrasAllowed() ? 'Erasing everything on this phone.' : PAGE_HEROES[page][1]}
+          lead={SETTINGS_PAGES[page].title}
+          sub={page === 'advanced' && !extrasAllowed() ? 'Erasing everything on this phone.' : PAGE_ABOUT[page]}
         />
       )}
       {!page && (
@@ -405,15 +380,15 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
           </div>
           <div className="card flush">
             {/* 0.9.8: one row per tab of My shops; sign-ins and stock are on each shop's own row there. 0.9.14: each says its tab. */}
-            {row('Supermarkets (Pantry tab)', `${shopSummary(settings, 'pantry')} · ${shopAccountsSummary(settings)}`, () => nav.push({ name: 'stores', section: 'pantry' }), ['shop', 'green'])}
+            {row('Supermarkets (Pantry tab)', '', () => nav.push({ name: 'stores', section: 'pantry' }), ['shop', 'green'])}
             {/* 0.10.12: Beta is said on each one's page (and in Setup), not on these rows. */}
             {/* 0.12.0: Bottle shops and Chemists show once they're switched on; before that they're two of the starts under "Make a custom section" */}
             {/* 0.10.7: each custom section (Baby and Pets are custom sections now), then making another */}
             {/* 0.13.0: Bottle shop and Chemist are two of them, under whatever they're called now */}
-            {madeInUse(settings).map((c) => row(SECTION_NAMES[c], shopSummary(settings, c), () => nav.push({ name: 'stores', section: c }), ['tag', 'amber']))}
+            {madeInUse(settings).map((c) => row(SECTION_NAMES[c], '', () => nav.push({ name: 'stores', section: c }), ['tag', 'amber']))}
             {/* 0.20.1: only with Extra shops and tabs on (Settings → Advanced) */}
             {betaOn(settings) && (customsInUse(settings).length < MAX_CUSTOM || !settings.sections.keg || !settings.sections.pharmacy) &&
-              row('Create a custom tab', 'Chemist, bottle shop, baby, pets, automotive, tools, office or your own · Extra', () => setNewCustom(true), ['plus', 'purple'])}
+              row('Create a custom tab', '', () => setNewCustom(true), ['plus', 'purple'])}
           </div>
           {newCustom && <NewCustomSheet onClose={() => setNewCustom(false)} />}
           {/* 0.13.1: inventory (how much of each thing is at home), off until it's turned on, tab by tab */}
@@ -421,7 +396,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
             Inventory
           </div>
           <div className="card flush">
-            {row('Inventory', inventorySummary(inv), () => nav.push({ name: 'inventorySettings' }), ['box', 'orange'])}
+            {row('Inventory', '', () => nav.push({ name: 'inventorySettings' }), ['box', 'orange'])}
           </div>
         </>
       )}
@@ -460,7 +435,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
             </Fragment>
           ))}
           <div className="card flush" data-search-hide="1">
-            {row(SETTINGS_PAGES.advanced.title, !extrasAllowed() ? 'Erase everything and start fresh' : betaOn(settings) ? 'Extra shops and tabs on · custom tabs, other shops, diagnostics · erase everything' : 'Extra shops and tabs (custom tabs, other shops) · erase everything', () =>
+            {row(SETTINGS_PAGES.advanced.title, '', () =>
               open('advanced'), TILES_OF.advanced,
             )}
           </div>
@@ -520,6 +495,11 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
               </span>
             </label>
           </div>
+        </>
+      )}
+      {/* 0.21.0: Receipts is a page of its own (it was the second half of Shopping list and receipts) */}
+      {on('receipts') && (
+        <>
           <div className="eyebrow" id="s-receipts">
             Receipts
           </div>
@@ -685,7 +665,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
         <>
           {/* 0.10.8: on its own page the title already says it (only shown when searching all of Settings) */}
           <div className={all ? 'eyebrow' : 'sr-only'} id="s-look">
-            Look and colours
+            Make it yours
           </div>
           <LookSettings settings={settings} />
           <div className={all ? 'eyebrow' : 'sr-only'} id="s-widgets">
@@ -1041,11 +1021,5 @@ export function shopGroups(settings: Settings): { section: Section; chains: Stor
   return activeSections(settings)
     .map((section) => ({ section, chains: searchChainsIn(settings.enabledChains, section) }))
     .filter((g) => g.chains.length > 0);
-}
-
-function shopAccountsSummary(settings: Settings): string {
-  // 0.9.8: only the shops you're signed in to, so the line stays short.
-  const on = (['woolworths', 'coles', 'costco'] as const).filter((c) => settings.enabledChains.includes(c) && settings.accounts?.[c]?.signedIn);
-  return on.length ? `Signed in to ${on.map((c) => ({ woolworths: 'Woolworths', coles: 'Coles', costco: 'Costco' })[c]).join(', ')}` : 'Not signed in to any shop';
 }
 

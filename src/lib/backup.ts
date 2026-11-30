@@ -285,7 +285,7 @@ export async function exportBackup(parts: ExportParts = EVERYTHING): Promise<str
   return name;
 }
 
-/** 0.12.8: how often the backup reminder comes back (Settings, Sync and backups). 0 is never. */
+/** 0.12.8: how often the backup reminder comes back (Settings, Household sync). 0 is never. */
 export const BACKUP_REMIND = [7, 30, 90, 0] as const;
 export const remindLabel = (d: number) => (d === 0 ? 'Never' : d === 7 ? 'Every week' : d === 90 ? 'Every 3 months' : 'Every 30 days');
 export const remindDays = (s: { backupRemindDays?: number }) => ((BACKUP_REMIND as readonly number[]).includes(s.backupRemindDays as number) ? s.backupRemindDays! : 30);

@@ -1,4 +1,4 @@
-// 0.18.3: Server admin on an admin phone (Settings → Sync → Restock server → Server admin): what the
+// 0.18.3: Server admin on an admin phone (Settings → Household sync → Restock server → Server admin): what the
 // server's web page does, from the phone. The requests for a yes (sign-ins and risky changes on the
 // web page), Data and how long it's kept, Activity, and Server settings: the household, the
 // addresses, signing in, Home Assistant and updates. Every request and answer is sealed with the

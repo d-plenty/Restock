@@ -510,7 +510,7 @@ export function ShoppingMode({
   const byCategory = (a: ListEntry, b: ListEntry) => (order.get(catOf(a) ?? '') ?? 99) - (order.get(catOf(b) ?? '') ?? 99) || azOf(a, b);
 
   // 0.10.2: each shop's lines by aisle (the default; 1 to 50, or 50 to 1), category, or A–Z. Your
-  // pick is remembered (Settings → Shopping list and receipts, In shopping mode, start with).
+  // pick is remembered (Settings → Shopping list, In shopping mode, start with).
   const live = useSettings() ?? cachedSettings();
   const [sort, setSortState] = useState<NonNullable<Settings['shopSort']>>(() => {
     const start = cachedSettings()?.shopSort ?? { by: 'aisle' };

@@ -81,7 +81,7 @@ export function ShopDaySheet({ plan, onSaved, onClose }: { plan?: ShopPlan; onSa
         Save
       </button>
       <p className="small" style={{ margin: 0, textAlign: 'center' }}>
-        Change it any time in Settings, Shopping list and receipts.
+        Change it any time in Settings, Shopping list.
       </p>
     </Sheet>
   );
@@ -166,7 +166,7 @@ export function WhereTo({ place, pantryTitle, start, keep, busy, blocked, onDone
   );
 }
 
-/** Settings → Shopping list and receipts: the big shop's day and how often, and changing them. */
+/** Settings → Shopping list: the big shop's day and how often, and changing them. */
 export function BigShopRow() {
   const plan = useLive(shopPlan, []) ?? undefined;
   const [open, setOpen] = useState(false);

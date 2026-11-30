@@ -186,7 +186,7 @@ export function IcloudSyncScreen() {
 
       {st && !st.available && <NotHereBanner reason="icloud" title="iCloud sync works in the iPhone and iPad app" />}
 
-      <PageHero icon="folder" tone="blue" lead="One shared folder in iCloud Drive">
+      <PageHero icon="folder" tone="blue" lead="iCloud sync" sub="One shared folder in iCloud Drive.">
         <span className="small">Your household shares one sealed folder in iCloud Drive. No server, no account.{' '}<More title="iCloud sync"><p>Your household shares one folder. Each iPhone and iPad puts its changes there and picks up everyone else's, at home or away. No server, and
           no account with Restock. What's in the folder is sealed, so only your household's devices can read it.</p></More></span>
         <span className="small">Syncs while Restock is open, not while it's closed.</span>

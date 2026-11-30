@@ -66,7 +66,7 @@ export type Screen =
   /** 0.9.3: Settings → Home Assistant (the shopping list both ways). */
   | { name: 'homeAssistant' }
   | { name: 'household' }
-  // 0.20.0: Settings → Sync → Resync (ui/screens/Resync.tsx)
+  // 0.20.0: Settings → Household sync → Resync (ui/screens/Resync.tsx)
   | { name: 'resync' }
   /** 0.11.3: one tab's categories. */
   | { name: 'categories'; section: Section }

@@ -110,7 +110,7 @@ export function PermissionsScreen() {
   return (
     <div className="screen">
       <TopBar title="Permissions" />
-      <PageHero icon="lock" tone="amber" lead="What Restock may use" sub="Notifications, alarms, the camera and location. Each is asked for only when it’s needed." />
+      <PageHero icon="lock" tone="amber" lead="Permissions" sub="What Restock may use: notifications, alarms, the camera and location. Each is asked for only when it’s needed." />
       <PermissionList />
     </div>
   );

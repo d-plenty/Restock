@@ -178,7 +178,7 @@ export function WifiSyncScreen({ apple }: { apple?: boolean }) {
     <div className="screen">
       <TopBar title={apple ? 'iPhone to iPhone over Wi-Fi' : 'Sync with another phone'} />
 
-      <PageHero icon="wifi" tone="green" lead="Straight between phones, on your own Wi-Fi">
+      <PageHero icon="wifi" tone="green" lead={apple ? 'iPhone to iPhone over Wi-Fi' : 'Sync with another phone'} sub="Straight between phones, on your own Wi-Fi.">
         <span className="small">No server, no account. Phones swap changes on the same Wi-Fi.{' '}<More title="Syncing over Wi-Fi"><p>No server and no account. The phones swap changes with each other when they're on the same Wi-Fi. Nothing leaves your home, and what they
           send is sealed so only your household's phones can read it.</p></More></span>
         <span className="small">This {device} syncs while Restock is open. The Android phone answers in the background.{' '}<More title="When it syncs"><p><strong>This {device} syncs while Restock is open on it.</strong> An Android phone (Samsung, Google Pixel, Oppo, Motorola, Nokia and most

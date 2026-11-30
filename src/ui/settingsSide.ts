@@ -1,6 +1,6 @@
 // 0.18.1: an iPad (or Android tablet, or the web page) held sideways shows Settings side by side:
 // the list on the left, the page on the right. A Settings page opened from inside that page
-// (Look and colours → Animations, say) opens on the right too. Held upright, it's one page at a time.
+// (Make it yours → Animations, say) opens on the right too. Held upright, it's one page at a time.
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { useNav } from './nav';
 import { usePadWide } from './padWide';

@@ -81,6 +81,13 @@ describe("an item's page", () => {
     await waitFor(() => expect(pressed(/^Now/)).toBe('true'));
     expect((await allListEntries()).some((e) => e.groupId === g.id)).toBe(true);
 
+    // 0.21.0: Now turns off again too (it said "Already on your shopping list")
+    await tap(/^Now/);
+    await waitFor(() => expect(pressed(/^Now/)).toBe('false'));
+    expect((await allListEntries()).some((e) => e.groupId === g.id)).toBe(false);
+    await tap(/^Now/);
+    await waitFor(() => expect(pressed(/^Now/)).toBe('true'));
+
     await tap(/^When it’s on special/);
     await waitFor(() => expect(pressed(/^When it’s on special/)).toBe('true'));
     expect((await waitingForSpecial()).has(g.id)).toBe(true);

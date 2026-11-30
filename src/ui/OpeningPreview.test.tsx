@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
 import { OpeningPreview } from './OpeningPreview';
 
-// 0.16.0: Settings → Look and colours → See the openings.
+// 0.16.0: Settings → Make it yours → See the openings.
 afterEach(cleanup);
 
 describe('see the openings', () => {

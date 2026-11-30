@@ -98,7 +98,7 @@ final class ServerSync {
     }
 
     /** 0.19.0: what a phone still linked to its server the pre-0.14.0 way is told. */
-    static final String OLD_LINK = "This phone joined your Restock server before Restock 0.14.0. Leave the server here (Settings → Sync), then join it again with a new code from an admin.";
+    static final String OLD_LINK = "This phone joined your Restock server before Restock 0.14.0. Leave the server here (Settings → Household sync), then join it again with a new code from an admin.";
 
     /** Forgets a server's notes (not the connection): its files are read and written afresh. */
     void clearNotes() throws Exception {

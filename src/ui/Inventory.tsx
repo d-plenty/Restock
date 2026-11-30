@@ -550,7 +550,7 @@ export function InventorySettingsScreen() {
   return (
     <div className="screen inv-screen">
       <TopBar title="Inventory" />
-      <PageHero icon="box" tone="orange" lead="Know what you have" sub="Keep track of how much is at home, and what’s running low." />
+      <PageHero icon="box" tone="orange" lead="Inventory" sub="Know what you have: how much is at home, and what’s running low." />
       <InventorySettingsBody />
     </div>
   );

@@ -94,7 +94,7 @@ export function CategoriesScreen({ section }: { section: Section }) {
   return (
     <div className="screen">
       <TopBar title={`${SECTION_NAMES[section]} categories`} />
-      <PageHero icon="sliders" tone="blue" lead="How this tab is sorted" sub="Add, rename, reorder or delete its groups.">
+      <PageHero icon="sliders" tone="blue" lead={`${SECTION_NAMES[section]} categories`} sub="How this tab is sorted: add, rename, reorder or delete its groups.">
         <span className="small">
           Saved as you go.{' '}
           <More title="Categories">

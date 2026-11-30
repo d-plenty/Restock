@@ -1,0 +1,1 @@
+Settings is tidier. Every page has one name wherever it appears: Sync is now Household sync and Look and colours is now Make it yours. Shopping list and Receipts are two pages. The main Settings list shows names and icons only; what a page covers is on the card at its top. On an item's page, Now turns off again when you tap it a second time.

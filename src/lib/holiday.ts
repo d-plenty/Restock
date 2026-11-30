@@ -1,7 +1,7 @@
 // 0.16.0: the holidays. On a holiday Restock opens with that holiday's animation (Opening.tsx) and,
 // on the default theme, wears its colours (tokens.css [data-holiday]) with a little decoration in
 // Home's top bar. Then everything goes back to normal by itself. On unless turned off in Settings →
-// Look and colours (look.holidays); someone who picked their own colours keeps them, and only gets
+// Make it yours (look.holidays); someone who picked their own colours keeps them, and only gets
 // the opening.
 //
 //   Christmas      1–26 December
@@ -22,7 +22,7 @@ export const HOLIDAY_NAMES: Record<Holiday, string> = {
   australia: 'Australia Day',
 };
 
-/** 0.18.0: in the order they come in the year (Look and colours lists them so, each with its own switch). */
+/** 0.18.0: in the order they come in the year (Make it yours lists them so, each with its own switch). */
 export const HOLIDAY_ORDER: Holiday[] = ['newyear', 'australia', 'easter', 'halloween', 'christmas'];
 
 /** When each one shows (See the animations and the switches say it). */
@@ -76,7 +76,7 @@ type Look = Pick<Settings, 'look'>;
 /** Holidays switched on (they are unless turned off). */
 const holidaysOn = (s: Look | undefined): boolean => s?.look.holidays !== false;
 
-/** 0.18.0: one holiday switched off on its own (Look and colours), the others still on. */
+/** 0.18.0: one holiday switched off on its own (Make it yours), the others still on. */
 const holidayOff = (s: Look | undefined, h: Holiday): boolean => !!s?.look.holidaysOff?.includes(h);
 
 /** The holiday showing now: its opening animation. */
