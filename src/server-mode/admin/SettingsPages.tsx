@@ -76,7 +76,7 @@ export function HouseholdPage() {
                   </button>
                 )}
               </div>
-              <span className="sv-small">Shown on every phone's Sync screen and at the top of this page.</span>
+              <span className="sv-small">Shown on every phone's Household sync screen and at the top of this page.</span>
             </form>
             <form
               className="sv-field"

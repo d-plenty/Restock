@@ -6,6 +6,17 @@ import type { VersionNotes } from './whatsNew';
 
 export const EARLIER: VersionNotes[] = [
   {
+    version: '0.21.0',
+    about: 'Settings is tidier: one name for each page wherever it appears, a main list of just names and icons, and Shopping list and Receipts as two pages. And Now on an item’s page turns off again.',
+    changes: [
+      'An item’s page: Now is a switch like the two under it. Tap it again to take the item off your shopping list (it used to say it was already there).',
+      'Every Settings page has one name, used on the main list, in its title bar, on the card at its top and in search. Two changed: Sync is now Household sync, and Look and colours is now Make it yours.',
+      'Shopping list and receipts is now two pages: Shopping list (your big shop day, shopping around, clearing what’s ticked) and Receipts.',
+      'The main Settings list shows names and icons only. What each page covers is on the card at its top when you open it. Cards still says how many you’ve added.',
+      'The screens under Settings (Phone sharing, your server, Resync, Inventory, Your shops and the rest) open with their own name as the heading too.',
+    ],
+  },
+  {
     version: '0.20.3',
     about: 'The last step before 1.0: a new About page made for the copy of Restock you have, “Extra shops and tabs” in place of Beta testing features, and Restock 0.20.0 as the oldest version it works with.',
     changes: [

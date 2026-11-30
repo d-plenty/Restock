@@ -12,6 +12,13 @@ The 0.9.1 RC patch (`restock-server-0.9.1.patch`, one shared access code, read-o
 released. v2 replaces its auth; its file storage, sealing and tests are the starting point.
 
 ## Principles
+
+> **These are v2's principles, kept for the record.** Every server since 0.14.0 runs **v3**, where the
+> server is the household's owner: it **holds the household key** and can read what the phones share
+> (see the "v3" section at the end, and `docs/server-v3-design.md`). The "End to end" point below is
+> true of v2 only. Likewise, the web page's shop search described under "v3, 0.9.5" went in 0.19.0:
+> the server no longer contacts any shop.
+
 - **End to end.** The server stores and hands back sealed files. It never has the household key, the
   server key or anything that opens them. A full copy of the server's data volume reveals nothing but
   file names, sizes, times, device names and the activity log.

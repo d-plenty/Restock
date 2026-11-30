@@ -98,6 +98,9 @@ export function checkCustomShop(v: unknown, strict = false): CustomShop | undefi
   const site = asHttps(typeof v.website === 'string' ? v.website : undefined);
   const section = maybeOneOf(v.section, SECTIONS);
   if (!id || !shopName || !site || !section) return undefined;
+  // 0.21.1: a shop is a website with a name, never a number or something on the home network (a shop
+  // added on one phone is searched by every phone in the household).
+  if (/^[\d.]+$/.test(site.hostname) || /\.(local|lan|home|internal|localhost)$/i.test(site.hostname)) return undefined;
   const raw = String(v.website).trim();
   const website = /^https:\/\//i.test(raw) ? raw : /^http:\/\//i.test(raw) ? raw.replace(/^http:/i, 'https:') : site.origin;
   const typed = typeof v.search === 'string' && v.search.trim() ? v.search : undefined;

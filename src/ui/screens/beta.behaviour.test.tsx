@@ -45,6 +45,7 @@ describe('About: where updates come from, for the copy it is', () => {
     await about();
     await tap(/Show its QR code/);
     expect(document.body.textContent).toContain('https://d-plenty.github.io/Restock/repo');
+    expect(document.body.textContent).toContain('74b35f1e9885dafc7c38a3cf9c7a503343a4156580760e4d257b531e74c908d6');
     expect(screen.getByRole('button', { name: /Hide the QR code/ })).toBeTruthy();
   });
   test('Google Play’s copy: Google Play only, no other place to get apps, and no update switch', async () => {

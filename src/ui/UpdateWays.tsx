@@ -3,7 +3,7 @@
 // the APK's copy only) and once after updating (ReadyNotice). 0.20.3: one line and one button each. The F-Droid and Obtainium buttons open
 // those apps at Restock when they're on the phone, and their web pages when they aren't.
 import { lazy, Suspense, useState } from 'react';
-import { FDROID_REPO, FDROID_REPO_ADDRESS, LATEST_RELEASE, openUpdater, RELEASES } from '../lib/updates';
+import { FDROID_FINGERPRINT, FDROID_REPO, FDROID_REPO_ADDRESS, FDROID_REPO_PLAIN, LATEST_RELEASE, openUpdater, RELEASES } from '../lib/updates';
 import { Icon, LoadingBar } from './components';
 
 const RepoQr = lazy(() => import('./screens/SyncCodes').then((m) => ({ default: m.PairingQr })));
@@ -42,7 +42,11 @@ export function UpdateWays() {
           <p className="small" style={{ margin: 0 }}>
             In F-Droid: Settings, Repositories, the plus button, then scan this. Or type{' '}
             <span className="mono" style={{ overflowWrap: 'anywhere' }}>
-              {FDROID_REPO_ADDRESS}
+              {FDROID_REPO_PLAIN}
+            </span>
+            . Typed in, F-Droid shows a fingerprint to check. It should be{' '}
+            <span className="mono" style={{ overflowWrap: 'anywhere' }}>
+              {FDROID_FINGERPRINT}
             </span>
             . <a href={FDROID_REPO} target="_blank" rel="noreferrer">More about the repository</a>.
           </p>

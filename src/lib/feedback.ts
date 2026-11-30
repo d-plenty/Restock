@@ -1,5 +1,6 @@
 import { version } from '../../package.json';
 import { isNative } from '../stores/http';
+import { isIos } from './platform';
 import { getKV, getSettings, marketStatus, putKV, uid } from './db';
 import { problems } from './diagnostics';
 
@@ -51,7 +52,8 @@ async function installId(): Promise<string> {
 }
 
 function platform(): FeedbackMessage['platform'] {
-  if (isNative()) return 'android';
+  // 0.21.1: the iPhone and iPad app is native too, and used to be labelled Android here.
+  if (isNative()) return isIos() ? 'iphone' : 'android';
   return /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iphone' : 'web';
 }
 
@@ -77,7 +79,8 @@ export async function diagnostics(): Promise<Record<string, unknown>> {
   const s = await getSettings();
   // Where you live and shop, your household's name and shop sign-ins stay out: only which shops, and whether a branch is picked.
   // The same for your own server's address and your backup folder.
-  const { priceHelper, autoBackup, stores, area, household, accounts, customShops, sync, ...rest } = s;
+  // 0.21.1: and your own name, this phone's name, the names of tabs you made and anything put away with the extra shops.
+  const { priceHelper, autoBackup, stores, area, household, accounts, customShops, sync, myName, phoneLabel, customSections, betaKept, ...rest } = s;
   const out: Record<string, unknown> = {
     app: version,
     shops: Object.fromEntries(Object.entries(stores ?? {}).map(([c, v]) => [c, v?.primary || v?.storeId ? 'branch picked' : 'no branch'])),
@@ -85,6 +88,10 @@ export async function diagnostics(): Promise<Record<string, unknown>> {
     ownShops: customShops?.length ?? 0,
     homeAreaSet: !!area,
     householdNamed: !!household?.name,
+    nameSet: !!myName,
+    phoneNamed: !!phoneLabel,
+    ownTabs: Object.keys(customSections ?? {}).length,
+    extrasPutAway: !!betaKept,
     syncSettings: { mode: sync?.mode, schedule: sync?.schedule, serverSet: !!sync?.serverUrl, backgroundActivity: sync?.backgroundActivity },
     platform: platform(),
     userAgent: navigator.userAgent,

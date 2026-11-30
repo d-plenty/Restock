@@ -129,7 +129,8 @@ describe('shared prices: sending prices back', () => {
     expect(kv.priceShareCursor).toBe(13);
     expect(kv.priceShareOutbox).toEqual([]);
     expect(kv.priceShare).toMatchObject({ sent: 3, total: 3, lastSentAt: new Date(NOW).toISOString() });
-    expect(kv.installId).toBe('install-1234');
+    expect(kv.shareInstallId).toBe('install-1234');
+    expect(kv.installId).toBeUndefined();
   });
 
   it('nothing new: nothing is sent', async () => {
@@ -152,8 +153,8 @@ describe('shared prices: sending prices back', () => {
   });
 
   it('keeps the install number it has, and makes one when it has none or a broken one', async () => {
-    expect(await installOf(deps([], { installId: 'abc-123456' }).d)).toBe('abc-123456');
-    expect(await installOf(deps([], { installId: '!!' }).d)).toBe('install-1234');
+    expect(await installOf(deps([], { shareInstallId: 'abc-123456' }).d)).toBe('abc-123456');
+    expect(await installOf(deps([], { shareInstallId: '!!', installId: 'feedback-number-1' }).d)).toBe('install-1234');
   });
 
   it('a price row keeps only a real barcode, and the day is this device\'s calendar day', () => {

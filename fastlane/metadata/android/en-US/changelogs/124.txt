@@ -1,0 +1,6 @@
+A privacy tidy-up after an outside review of the code.
+
+- Feedback diagnostics no longer include your name, this phone's name or the names of tabs you made.
+- Shared prices and feedback each use their own random number, so the two can't be matched up.
+- Feedback from iPhone and iPad is labelled iPhone, not Android.
+- Restock's F-Droid repository: the button and QR code carry its fingerprint.

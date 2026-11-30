@@ -43,7 +43,7 @@ Start a thread in [Discussions → Ideas](../../discussions/categories/ideas). S
 
 ## Know the Apple side?
 
-Restock runs on iPhone and iPad as its own app (installed from a computer for now; see [docs/IPHONE.md](docs/IPHONE.md)), and through your own server as a web app on the home screen. It isn't on the App Store yet: help from someone who already has an Apple developer account and knows TestFlight and App Store review is welcome. The details are in the README: [Wanted: someone to bring Restock to iPhone](README.md#wanted-someone-to-bring-restock-to-iphone).
+Restock runs on iPhone and iPad as its own app (installed from a computer for now; see [docs/IPHONE.md](docs/IPHONE.md)). It isn't on the App Store yet: help from someone who already has an Apple developer account and knows TestFlight and App Store review is welcome. The details are in the README: [Wanted: someone to bring Restock to iPhone](README.md#wanted-someone-to-bring-restock-to-iphone).
 
 ## Working on the code
 
@@ -89,7 +89,7 @@ The Restock server is its own repo ([d-plenty/restock-server](https://github.com
 ### House rules
 
 - **Local first.** The phone works fully offline and never needs a server; only searching the shops needs the internet. No accounts, analytics, ads, trackers or Google Play services. Anything that contacts a new service must be added to the privacy policy (`src/lib/legal.json`) in the same pull request.
-- **The server never contacts the shops,** except through the opt-in setting **Let the web page search the shops**, and then only when someone presses Search. Nothing in the background.
+- **The server never contacts the shops.** Only the phones do. (The web page's shop search went in 0.19.0.)
 - **Ask for permissions just in time.** A permission is asked for the first time its feature is used, with a plain reason.
 - **Keep the twins in step.** `Deals.java` mirrors `src/lib/verdict.ts`, `StoreClient.java` mirrors `src/stores/`, and `Shops.java` mirrors `src/shops.ts`. Change both together.
 - **Migrations are append-only.** Add new entries at the end of `MIGRATIONS` in `src/lib/sql/schema.ts`; never edit a shipped one.

@@ -482,6 +482,9 @@ Builds:
   - versionName: 0.21.0
     versionCode: 123
     commit: v0.21.0
+  - versionName: 0.21.1
+    versionCode: 124
+    commit: v0.21.1
     subdir: android/app
     sudo:
       - apt-get update
@@ -496,5 +499,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.21.0
-CurrentVersionCode: 123
+CurrentVersion: 0.21.1
+CurrentVersionCode: 124

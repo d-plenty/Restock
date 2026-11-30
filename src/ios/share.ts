@@ -86,12 +86,15 @@ const PRICES_SQL = (own: boolean) =>
     : '') +
   ` ORDER BY r.id LIMIT ${MAX_ROWS}`;
 
-/** The install number (the app makes the same one for feedback), made here if it isn't there yet. */
+/**
+ * The number that goes with shared prices, made here if it isn't there yet. 0.21.1: its own
+ * ("shareInstallId"), no longer the one feedback sends, so the two can't be tied together.
+ */
 export async function installOf(d: ShareDeps): Promise<string> {
-  const have = await d.getKV<string>('installId');
+  const have = await d.getKV<string>('shareInstallId');
   if (typeof have === 'string' && /^[\w-]{6,64}$/.test(have)) return have;
   const id = d.uid();
-  await d.putKV('installId', id);
+  await d.putKV('shareInstallId', id);
   return id;
 }
 

@@ -21,7 +21,7 @@ You'll get a reply as soon as possible, usually within a week. Once it's fixed, 
 - A shop's page, a backup file or an export file being able to run code or change the app.
 - A way to read or change what local sync sends between phones, join a household without a one-time code, or keep syncing after being removed.
 - On a Restock server: signing in without the passphrase, using a browser's session from another site, getting past the passphrase check on a delete or another admin action, or reading what the server keeps without signing in.
-- Making the server contact anything other than the built-in shops' own addresses through **Let the web page search the shops**, or contact them without someone pressing Search.
+- Making a Restock server contact a shop, or anything else it shouldn't: since 0.19.0 the server never asks the shops.
 - Problems in how official releases are signed or published, or how the server's image is built.
 
 A shop's website blocking Restock or your server, or wrong prices, aren't security problems: please use the normal issue forms for those.

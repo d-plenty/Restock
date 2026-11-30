@@ -71,8 +71,12 @@ export const SOURCE_WORDS: Record<UpdateSource, string> = {
 /** 0.15.1: Restock's own F-Droid repo (GitHub Pages), with every release: the page that says how to add it. */
 export const FDROID_REPO = 'https://d-plenty.github.io/Restock/';
 /** The repo itself, for a QR code F-Droid's "Add repository" scans, and the link F-Droid opens. */
-export const FDROID_REPO_ADDRESS = 'https://d-plenty.github.io/Restock/repo';
-export const FDROID_APP_LINK = 'fdroidrepos://d-plenty.github.io/Restock/repo';
+/** 0.21.1: the repo's signing fingerprint (SHA-256) rides along, so F-Droid checks it instead of asking the person to. */
+export const FDROID_FINGERPRINT = '74b35f1e9885dafc7c38a3cf9c7a503343a4156580760e4d257b531e74c908d6';
+/** The address to type by hand (F-Droid then shows the fingerprint to compare). */
+export const FDROID_REPO_PLAIN = 'https://d-plenty.github.io/Restock/repo';
+export const FDROID_REPO_ADDRESS = `${FDROID_REPO_PLAIN}?fingerprint=${FDROID_FINGERPRINT}`;
+export const FDROID_APP_LINK = `fdroidrepos://d-plenty.github.io/Restock/repo?fingerprint=${FDROID_FINGERPRINT}`;
 /** Obtainium opens this with Restock ready to add; its own page when it isn't on the phone. */
 export const OBTAINIUM_APP_LINK = 'obtainium://add/https://github.com/d-plenty/Restock';
 export const OBTAINIUM_PAGE = 'https://github.com/ImranR98/Obtainium#installation';

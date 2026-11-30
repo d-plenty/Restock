@@ -40,13 +40,17 @@ final class PriceShare {
         return settings == null || !"no".equals(settings.optString("sharePrices", "unasked"));
     }
 
-    /** The install number (the app makes the same one, feedback.ts), made here if it isn't there yet. */
+    /**
+     * The number that goes with shared prices, made here if it isn't there yet. 0.21.1: its own
+     * ("shareInstallId"), no longer the one feedback sends ("installId"), so a feedback message with an
+     * email address can't be tied to the prices a phone shared.
+     */
     static String install(SQLiteDatabase db) {
-        JSONObject v = PriceChecker.readKvRaw(db, "installId");
+        JSONObject v = PriceChecker.readKvRaw(db, "shareInstallId");
         String id = v != null ? v.optString("v", "") : "";
         if (id.matches("[\\w-]{6,64}")) return id;
         id = UUID.randomUUID().toString();
-        PriceChecker.writeKvRaw(db, "installId", JSONObject.quote(id));
+        PriceChecker.writeKvRaw(db, "shareInstallId", JSONObject.quote(id));
         return id;
     }
 

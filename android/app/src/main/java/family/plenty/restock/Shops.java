@@ -172,9 +172,25 @@ final class Shops {
         return id == null ? null : ALL.get(id);
     }
 
+    /**
+     * 0.21.1 (settingsCheck.ts checkCustomShop): a shop is a website with a name, never a number or
+     * something on the home network, as one phone's shop is searched by every phone in the household.
+     */
+    static boolean properSite(String website) {
+        try {
+            String host = java.net.URI.create(website.trim()).getHost();
+            if (host == null || !host.contains(".")) return false;
+            host = host.toLowerCase(java.util.Locale.ROOT);
+            return !host.matches("[\\d.]+") && !host.matches(".*\\.(local|lan|home|internal|localhost)$");
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     /** A shop the person added: read like any website. */
     static synchronized void addCustom(String id, String section, String website) {
         if (id == null || !id.startsWith("custom-") || website == null || !website.startsWith("http")) return;
+        if (!properSite(website)) return;
         add(id, section == null ? "pantry" : section, "web", website, null);
     }
 

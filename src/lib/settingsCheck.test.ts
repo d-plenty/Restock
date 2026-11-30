@@ -120,6 +120,9 @@ describe('shops people add (0.9.0)', () => {
     for (const website of ['javascript:alert(1)', 'ftp://x.com', 'https://localhost', '', 5, 'https://me:pw@x.com.au'])
       expect(checkCustomShop({ ...shop, website })).toBeUndefined();
     expect(checkCustomShop({ ...shop, id: 'woolworths' })).toBeUndefined();
+    // 0.21.1: never a number or something on the home network
+    for (const website of ['https://192.168.1.10', 'https://10.0.0.5/shop', 'https://nas.local', 'https://router.lan', 'https://box.home'])
+      expect(checkCustomShop({ ...shop, website })).toBeUndefined();
     expect(checkCustomShop({ ...shop, section: 'garage' })).toBeUndefined();
     expect(checkCustomShop({ ...shop, name: '  ' })).toBeUndefined();
   });
