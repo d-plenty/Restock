@@ -59,7 +59,10 @@ fi
 mkdir -p "$SITE_DIR"
 cp -r repo "$SITE_DIR/repo"
 ADD_URL="$REPO_URL?fingerprint=$FINGERPRINT"
-APP_URL="fdroidrepos://${REPO_URL#https://}?fingerprint=$FINGERPRINT"
+# Android's own link format, which phone browsers hand to F-Droid (a bare fdroidrepos:// link is often
+# ignored); with no F-Droid installed it stays on this page.
+SITE_URL="${REPO_URL%/repo}/"
+APP_URL="intent://${REPO_URL#https://}?fingerprint=$FINGERPRINT#Intent;scheme=fdroidrepos;S.browser_fallback_url=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$SITE_URL");end"
 python3 - "$SITE_DIR" "$ADD_URL" "$APP_URL" "$FINGERPRINT" "$ROOT" <<'PY'
 import html, sys
 import segno
