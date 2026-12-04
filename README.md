@@ -677,6 +677,66 @@ Everything lives on your phone, so keep a copy somewhere else. Any of these coun
 Settings → **Sync and backups** shows at a glance whether everything is kept somewhere else, and names anything that needs you. With only sync or a server, Restock suggests a backup on the phone as well: sync copies mistakes to every phone, and a server can be down when you need it. Even weekly backups kept for 4 weeks (one tap: **Back up weekly, keep 4**) cover that. You can also **Export a backup** any time. Backups can include loyalty card numbers, so keep them private. Uninstalling Restock deletes its data.
 </details>
 
+<details>
+<summary><strong>How do I move to a new phone?</strong></summary>
+
+On the old phone, Settings → Household sync → **Export a backup**, then choose **Restore from a backup** on the new phone's first screen. If your household syncs, the new phone can simply **Join your household** (or **Join your server**) instead, and everything comes across.
+</details>
+
+<details>
+<summary><strong>How do I update it?</strong></summary>
+
+F-Droid or Obtainium updates it for you once it's set up (Settings → About has a button for each). Or install the newest [restock.apk](https://github.com/plentysoftware/Restock/releases/latest/download/restock.apk) over the one you have: nothing is lost. Restock tells you when there's a new version (you can turn that off). With a Restock server, update the server too. See [Updating](#updating).
+</details>
+
+<details>
+<summary><strong>Is signing in to Woolworths safe?</strong></summary>
+
+Yes. You sign in on Woolworths' own page inside Restock, so your password only ever goes to Woolworths. It lets Restock show your own branch's prices and stock, and fill your Woolworths trolley. For Coles, you just choose your branch: no sign-in.
+</details>
+
+<details>
+<summary><strong>What does Shared prices send?</strong></summary>
+
+Only the shelf prices your phone reads from the shops: the shop, product, size, barcode, price and day. Prices you type in yourself never go, nothing about you is ever included, and the collected prices are free on [GitHub](https://github.com/plentysoftware/restock-prices) and will never be sold. In return, new items get a fair verdict from day one. Turn it off any time in Settings → Privacy and sharing.
+</details>
+
+<details>
+<summary><strong>How do recall alerts work?</strong></summary>
+
+Once a day, Restock checks the official Australian recall lists (FSANZ, Product Safety Australia and the TGA) against your pantry, lists and kept receipts, and tells you if something you have is recalled, with the official notice one tap away. It's on unless you turn it off.
+</details>
+
+<details>
+<summary><strong>Are my receipts private?</strong></summary>
+
+Yes. Receipts are straightened and read on the phone itself. The reader (about 21 MB) is downloaded once, after asking, then works offline. You choose how long receipts are kept, and they only go to your household or server if you turn that on.
+</details>
+
+<details>
+<summary><strong>Why does the iPhone app need installing again every week?</strong></summary>
+
+Restock isn't on the App Store yet, so it's installed from a computer. With a free Apple Account, Apple makes apps installed that way stop after 7 days. Install it again and your data stays. See [iPhone and iPad](#iphone-and-ipad).
+</details>
+
+<details>
+<summary><strong>I forgot my Restock server's passphrase</strong></summary>
+
+See [Forgot your passphrase?](https://github.com/plentysoftware/restock-server#forgot-your-passphrase) in the server's README: one command on the server resets it, and your household, phones and data are kept.
+</details>
+
+<details>
+<summary><strong>How do I start again?</strong></summary>
+
+Settings → **Erase everything and start fresh**, at the bottom (it asks twice). Make a backup first if you might want anything back.
+</details>
+
+<details>
+<summary><strong>How do I tell you about a problem or an idea?</strong></summary>
+
+Settings → **Send feedback** sends a message (with screenshots and diagnostics, if you like) straight to the people who make Restock, with no GitHub account needed. Or open an [issue](../../issues/new/choose), start a [discussion](../../discussions), or email [support@plentysoftware.org](mailto:support@plentysoftware.org).
+</details>
+
 ## How you can help
 
 Restock is built by one person in their spare time. Prices, shops and websites are different all over Australia, so the most useful help is often just **trying it where you live and telling us what you find**.
