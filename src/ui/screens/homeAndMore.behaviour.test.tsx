@@ -122,8 +122,31 @@ describe("an item's page", () => {
     await show(<ListScreen />, 'list');
     expect(await screen.findByText('Added for you')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Big shop: Saturday, every 2 weeks/ })).toBeTruthy();
-    expect(document.querySelector('.auto-adds')?.textContent).toMatch(/Every 2 weeks.*1 item, back on the list Sunday night.*Waiting for a special.*1 item, added when the price drops/);
+    expect(document.querySelector('.auto-adds')?.textContent).toMatch(/Every 2 weeks.*1 item, back on the list Sunday \d+ \w+.*Waiting for a special.*1 item, added when it’s a real special/);
     await tap(new RegExp(`^Stop adding ${a.name}$`));
     await waitFor(async () => expect((await weeklyItems()).size).toBe(0));
+  });
+});
+
+// 1.0.0: Home's search looks at your own things first: your pantry, then your shopping lists.
+describe("Home's search", () => {
+  test('your pantry first, then your lists, then the way on to the shops', async () => {
+    const { type } = await import('../../test/screen');
+    const [g] = await allGroups();
+    await addListEntry({ id: 'l1', text: g.name, groupId: g.id, qty: 2, checked: false, createdAt: new Date().toISOString() });
+    const seen = await show(<HomeScreen />, 'home');
+    await type('Search your pantry, or add something', g.name.split(' ')[0]);
+    expect(await screen.findByRole('list', { name: 'In your pantry' })).toBeTruthy();
+    expect(await screen.findByRole('list', { name: 'On your shopping lists' })).toBeTruthy();
+    await tap(/to your pantry$/);
+    expect(seen.pushed.at(-1)).toMatchObject({ name: 'add', query: g.name.split(' ')[0] });
+  });
+  test('nothing of yours: one big box to add it', async () => {
+    const { type } = await import('../../test/screen');
+    const seen = await show(<HomeScreen />, 'home');
+    await type('Search your pantry, or add something', 'zzqx');
+    expect(await screen.findByText(/isn’t in your pantry yet/)).toBeTruthy();
+    await tap(/Add it to your pantry/);
+    expect(seen.pushed.at(-1)).toMatchObject({ name: 'add', query: 'zzqx' });
   });
 });

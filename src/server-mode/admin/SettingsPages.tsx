@@ -592,7 +592,7 @@ export function BrowserPage() {
 
 // ---------- Updates and moving ----------
 
-const RELEASES = 'https://github.com/d-plenty/restock-server/releases';
+const RELEASES = 'https://github.com/plentysoftware/restock-server/releases';
 
 export function UpkeepPage() {
   const s = useSettings();
@@ -679,7 +679,7 @@ function MoveDialog({ onBackup, onClose }: { onBackup: () => void; onClose: () =
         </li>
         <li>
           On the new computer, in the folder with the backup, restore it into an empty volume:
-          <pre className="sv-code">{`docker run --rm -it -v "$PWD":/backup -v restock-data:/data ghcr.io/d-plenty/restock-server:latest node scripts/restore.mjs /backup/${name} /data`}</pre>
+          <pre className="sv-code">{`docker run --rm -it -v "$PWD":/backup -v restock-data:/data ghcr.io/plentysoftware/restock-server:latest node scripts/restore.mjs /backup/${name} /data`}</pre>
         </li>
         <li>Start the new server on that volume (the same compose file), then stop this one. Phones carry on as before.</li>
       </ol>

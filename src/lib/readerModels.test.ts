@@ -33,7 +33,7 @@ describe('the photo reader download', () => {
     expect(READER_BYTES).toBe(21_450_882);
     expect(READER_SIZE_TEXT).toBe('21 MB');
     // A fixed release tag on Restock's own repository: the files can't change under an installed app.
-    expect(READER_SOURCE).toBe('https://raw.githubusercontent.com/d-plenty/Restock/v0.14.0/src/assets/reader/');
+    expect(READER_SOURCE).toBe('https://raw.githubusercontent.com/plentysoftware/Restock/v0.14.0/src/assets/reader/');
   });
 
   it('downloads both, checks them, keeps them, and reports progress to the end', async () => {

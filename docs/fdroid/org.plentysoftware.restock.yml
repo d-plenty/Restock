@@ -1,0 +1,40 @@
+# Draft recipe for F-Droid (goes in the fdroiddata repository as metadata/org.plentysoftware.restock.yml).
+# 1.0.0 is the first build under this app ID (before 1.0.0 Restock was family.plenty.restock).
+# F-Droid's reviewers will help adjust the build section, especially the Node.js setup.
+Categories:
+  - Money
+  - Shopping
+License: GPL-3.0-only
+AuthorName: D Plenty
+SourceCode: https://github.com/plentysoftware/Restock
+IssueTracker: https://github.com/plentysoftware/Restock/issues
+Changelog: https://github.com/plentysoftware/Restock/releases
+
+AutoName: Restock
+
+AntiFeatures:
+  NonFreeNet:
+    en-US: Reads prices from the shops' own websites (Coles, Woolworths, Aldi and others), which aren't free services.
+
+RepoType: git
+Repo: https://github.com/plentysoftware/Restock.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 125
+    commit: v1.0.0
+    subdir: android/app
+    sudo:
+      - apt-get update
+      - apt-get install -y npm
+    init: cd ../.. && npm ci
+    prebuild:
+      - cd ../..
+      - VITE_FDROID=1 npm run build
+      - npx cap sync android
+    gradle:
+      - github
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0
+CurrentVersionCode: 125

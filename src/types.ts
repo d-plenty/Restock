@@ -440,6 +440,10 @@ export interface Settings {
   shareWaiting?: boolean;
   /** 0.20.3: the big shop (lib/weekly.ts): which day, how often, since when. Unset until asked. This phone's own; a household shares its own copy. */
   bigShop?: { day: number; every: 1 | 2 | 3 | 4; from: string };
+  /** 1.0.0: a second repeat on the same big shop day (every 2 weeks, say), and when it started (lib/weekly.ts). Unset: none. */
+  bigShop2?: { every: 1 | 2 | 3 | 4; from: string };
+  /** 1.0.0: "Cheaper at another shop?" when you add one shop's product and another is cheaper (lib/cheaper.ts). On unless false. This phone's own. */
+  cheaperAsk?: boolean;
   /** 0.20.1: ticked lines clear themselves 24 hours after they were ticked (lib/listAutoClear.ts). On unless false. This phone's own. */
   listAutoClear?: boolean;
   /** Shopping around is only recommended over one store with everything when it saves at least this much (0.9.0). */

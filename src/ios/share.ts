@@ -8,7 +8,7 @@
 // service can tell devices apart and limit how much one sends.
 import { SHARED_PRICE_SHOPS } from '../shops';
 
-export const SHARE_URL = 'https://restock-prices.plenty.family/share/prices';
+export const SHARE_URL = 'https://restock-prices.plentysoftware.org/share/prices';
 const BATCH = 2000;
 const MAX_ROWS = 8000;
 

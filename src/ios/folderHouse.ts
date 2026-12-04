@@ -429,6 +429,7 @@ export class FolderHouse {
       const res = await syncRound(this.e, this.remote(io, list), { webId: me, webPriv: '', webPub: '', keys: (await this.keys()) }, () => new Date(this.now()).toISOString(), {
         v3: true,
         ownName: syncName(me),
+        peers: true,
       });
       (await signedOut()); // the owner's change may have come in just now
       (await this.e.setMeta('folder_error', null));

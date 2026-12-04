@@ -8781,3 +8781,29 @@ textarea.input {
   display: grid;
   place-items: center;
 }
+
+/* ---------- 1.0.0: a search starts with your own things (OwnResults.tsx) ---------- */
+.own-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.own-results > .eyebrow {
+  margin-bottom: -2px;
+}
+.own-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+.own-none {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

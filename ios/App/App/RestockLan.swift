@@ -97,7 +97,7 @@ final class RestockLanConnection {
 /// The app's connections, its listener and its looking for other phones. Everything runs on one queue.
 final class RestockLan {
     static let shared = RestockLan()
-    let queue = DispatchQueue(label: "family.plenty.restock.lan")
+    let queue = DispatchQueue(label: "org.plentysoftware.restock.lan")
     private var outgoing: [String: RestockLanConnection] = [:]
     private var incoming: [String: RestockLanConnection] = [:]
     /// The app listens for more than one thing at a time (the household's phones; a one-time send), each under its own name.

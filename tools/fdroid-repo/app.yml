@@ -5,10 +5,10 @@ Categories:
   - Shopping
 License: GPL-3.0-only
 AuthorName: D Plenty
-WebSite: https://github.com/d-plenty/Restock
-SourceCode: https://github.com/d-plenty/Restock
-IssueTracker: https://github.com/d-plenty/Restock/issues
-Changelog: https://github.com/d-plenty/Restock/releases
+WebSite: https://github.com/plentysoftware/Restock
+SourceCode: https://github.com/plentysoftware/Restock
+IssueTracker: https://github.com/plentysoftware/Restock/issues
+Changelog: https://github.com/plentysoftware/Restock/releases
 AutoName: Restock
 AntiFeatures:
   NonFreeNet:

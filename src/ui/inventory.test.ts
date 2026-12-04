@@ -152,7 +152,7 @@ describe('0.13.1 inventory: the household rows', () => {
     expect(settingChangeOk('have:g1', { k: 'have:g1', v: '{"m":"c","a":2}' }, false, room)).toBe(true);
     expect(settingChangeOk('inv:tab:pantry', { k: 'inv:tab:pantry', v: 'true' }, false, room)).toBe(true);
     expect(settingTab('have:g1', '{"m":"c","a":2}')).toBeNull(); // the whole household's
-    const java = read('../../android/app/src/main/java/family/plenty/restock/SharedSettings.java');
+    const java = read('../../android/app/src/main/java/org/plentysoftware/restock/SharedSettings.java');
     expect(java).toContain("k LIKE 'inv:%' OR k LIKE 'have:%'"); // a phone that leaves keeps its inventory
   });
   it('an item deleted takes its amount with it', async () => {

@@ -24,7 +24,7 @@ describe('About: where updates come from, for the copy it is', () => {
     expect(document.body.textContent).toMatch(/Android · installed from the APK/);
     expect(document.body.textContent).toMatch(/doesn’t install its own updates/);
     for (const name of [/^Open F-Droid$/, /^Open Obtainium$/]) expect(screen.getByRole('button', { name })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Latest APK/ }).getAttribute('href')).toBe('https://github.com/d-plenty/Restock/releases/latest');
+    expect(screen.getByRole('link', { name: /Latest APK/ }).getAttribute('href')).toBe('https://github.com/plentysoftware/Restock/releases/latest');
     // nothing left to check or install with
     expect(screen.queryByRole('button', { name: /^Check$|^Update$|Check for updates/ })).toBeNull();
   });
@@ -44,7 +44,7 @@ describe('About: where updates come from, for the copy it is', () => {
   test('the QR code shows the repository to scan, and its address to type', async () => {
     await about();
     await tap(/Show its QR code/);
-    expect(document.body.textContent).toContain('https://d-plenty.github.io/Restock/repo');
+    expect(document.body.textContent).toContain('https://restock.plentysoftware.org/repo');
     expect(document.body.textContent).toContain('74b35f1e9885dafc7c38a3cf9c7a503343a4156580760e4d257b531e74c908d6');
     expect(screen.getByRole('button', { name: /Hide the QR code/ })).toBeTruthy();
   });
@@ -70,8 +70,8 @@ describe('About: where updates come from, for the copy it is', () => {
       setChannel(c);
       await about();
       for (const name of [/What's new/, /Privacy policy/, /Fine print/]) expect(screen.getByRole('button', { name })).toBeTruthy();
-      expect(screen.getByRole('link', { name: /Source code/ }).getAttribute('href')).toBe('https://github.com/d-plenty/Restock');
-      expect(screen.getByRole('link', { name: /Report a problem/ }).getAttribute('href')).toBe('https://github.com/d-plenty/Restock/issues');
+      expect(screen.getByRole('link', { name: /Source code/ }).getAttribute('href')).toBe('https://github.com/plentysoftware/Restock');
+      expect(screen.getByRole('link', { name: /Report a problem/ }).getAttribute('href')).toBe('https://github.com/plentysoftware/Restock/issues');
       cleanup();
     }
   });

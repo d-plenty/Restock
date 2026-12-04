@@ -17,12 +17,12 @@ import Foundation
 
 enum RestockBackground {
     /// Also listed in Info.plist (BGTaskSchedulerPermittedIdentifiers); iOS refuses any other name.
-    static let taskId = "family.plenty.restock.refresh"
+    static let taskId = "org.plentysoftware.restock.refresh"
     /// 0.15.2: the longer price check (listed in Info.plist too).
-    static let checkId = "family.plenty.restock.check"
-    /// 0.15.2: a Check now carrying on (Info.plist lists "family.plenty.restock.checknow.*"; each one
+    static let checkId = "org.plentysoftware.restock.check"
+    /// 0.15.2: a Check now carrying on (Info.plist lists "org.plentysoftware.restock.checknow.*"; each one
     /// gets a name of its own, registered just before it's asked for, as iOS needs).
-    static let checkNowPrefix = "family.plenty.restock.checknow."
+    static let checkNowPrefix = "org.plentysoftware.restock.checknow."
     static weak var plugin: RestockApplePlugin?
     private static var current: BGTask?
     private static var currentCheck: BGTask?

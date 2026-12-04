@@ -288,8 +288,10 @@ export function checkSettings(raw: unknown, opts: { strict?: boolean } = {}): Se
     listCompare: oneOf(s.listCompare, ['unit', 'price'] as const, D.listCompare),
     ...(s.shareGiftCards === true ? { shareGiftCards: true } : {}),
     ...(bigShopOf(s.bigShop) ? { bigShop: bigShopOf(s.bigShop) } : {}),
+    ...(s.bigShop2 && bigShopOf({ ...s.bigShop2, day: 0 }) ? { bigShop2: { every: bigShopOf({ ...s.bigShop2, day: 0 })!.every, from: bigShopOf({ ...s.bigShop2, day: 0 })!.from } } : {}),
     // 0.20.3: only written when turned off
     ...(s.shareWaiting === false ? { shareWaiting: false } : {}),
+    ...(s.cheaperAsk === false ? { cheaperAsk: false } : {}),
     // 0.20.1: only written when turned off
     ...(s.listAutoClear === false ? { listAutoClear: false } : {}),
     shopAroundMin: number(s.shopAroundMin, D.shopAroundMin, 0, 1000),

@@ -20,12 +20,12 @@ describe('the version, everywhere', () => {
   it('the store changelog, F-Droid, the README and What’s new have it', () => {
     expect(existsSync(new URL(`../fastlane/metadata/android/en-US/changelogs/${code}.txt`, import.meta.url))).toBe(true);
     expect(read(`fastlane/metadata/android/en-US/changelogs/${code}.txt`).length).toBeLessThanOrEqual(500);
-    const fd = read('docs/fdroid/family.plenty.restock.yml');
+    const fd = read('docs/fdroid/org.plentysoftware.restock.yml');
     expect(fd).toContain(`CurrentVersion: ${version}\n`);
     expect(fd).toContain(`CurrentVersionCode: ${code}\n`);
     expect(fd).toContain(`  - versionName: ${version}\n    versionCode: ${code}\n    commit: v${version}\n`);
     const readme = read('README.md');
-    expect(readme).toContain(`release%20candidate%20${version}-`);
+    expect(readme).toContain(`badge/version-${version}-`);
     expect(readme).toContain(`## New in ${version}\n`);
     expect(WHATS_NEW[0].version).toBe(version);
   });

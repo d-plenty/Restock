@@ -59,7 +59,7 @@ describe('where updates come from (0.20.1)', () => {
   it('nothing is left that downloads an APK or installs one', () => {
     const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
     expect(read('./updates.ts')).not.toMatch(/installUpdate|browser_download_url|\.apk'/);
-    const plugin = read('../../android/app/src/main/java/family/plenty/restock/RestockNativePlugin.java');
+    const plugin = read('../../android/app/src/main/java/org/plentysoftware/restock/RestockNativePlugin.java');
     expect(plugin).not.toMatch(/installUpdate|REQUEST_INSTALL_PACKAGES|application\/vnd\.android\.package-archive/);
     expect(read('../../android/app/src/main/AndroidManifest.xml')).not.toContain('REQUEST_INSTALL_PACKAGES');
     // only the two kinds of link, and an https page

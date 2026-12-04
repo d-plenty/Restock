@@ -76,7 +76,7 @@ export function keepLocalCostcoLine(cur: Row, merged: Row): void {
 }
 import { applyRows, checkValue, keysFor, settingChangeOk, settingTab, valueOf as settingValueOf, type SettingsRoom } from '../lib/sharedSettings';
 import { cleanSummary } from '../lib/phoneSummary';
-import { appTooOld } from '../lib/minVersion';
+import { appTooOld, peerTooOld, peerVersionWords } from '../lib/minVersion';
 
 /**
  * 0.20.3: which Restock this is, for a phone's own file ("app") and its messages on the Wi-Fi
@@ -1254,7 +1254,7 @@ export class SyncCore {
    * when the file was passed over (this browser's own, a removed phone, or one that names another
    * device inside than its name says).
    */
-  *takeFile(name: string, sum: string, m: SyncFileMessage, at: string): Gen<number> {
+  *takeFile(name: string, sum: string, m: SyncFileMessage, at: string, peers = false): Gen<number> {
     const me = (yield* this.device());
     const seenKey = 'folder_seen:' + name;
     // 0.9.3: who wrote it is the file's name (the server lets each device write only its own), as on
@@ -1267,8 +1267,10 @@ export class SyncCore {
     }
     // 0.20.3: a file written by a Restock older than this one syncs with is passed over (SyncFolder.readOthers);
     // the Sync screen says which phone. Its next file, once that phone is updated, is read as usual.
-    if (typeof m.app === 'string' && appTooOld(m.app)) {
-      (yield* this.noteOldPeer(device, typeof m.name === 'string' ? m.name : null, m.app));
+    // 1.0.0: and, straight from other phones (iCloud Drive: `peers`), one that doesn't say (0.20.2 and
+    // older). Through a Restock server those still come in: the server checks phones' versions itself.
+    if (peers ? peerTooOld(m.app) : typeof m.app === 'string' && appTooOld(m.app)) {
+      (yield* this.noteOldPeer(device, typeof m.name === 'string' ? m.name : null, peerVersionWords(m.app)));
       (yield* this.setMeta(seenKey, sum));
       return -1;
     }
@@ -1595,7 +1597,8 @@ export class SyncCore {
       v: 1,
       device: (yield* this.device()),
       name: (yield* this.meta('name')) ?? (server ? 'Server' : phone ? 'iPhone' : 'Web'),
-      ...(phone && APP ? { app: APP } : {}),
+      // (only the iPhone app says it: the server and its web page leave APP unset)
+      ...(APP ? { app: APP } : {}),
       keyv,
       at,
       entries: c.entries,

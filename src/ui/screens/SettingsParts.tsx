@@ -89,7 +89,7 @@ export function ConnectionsSheet({ settings, onClose }: { settings: Settings; on
       </button>
       <p className="small">Still failing? Try Unblock, or report it on GitHub.{' '}<More title="If a shop keeps failing"><p>Still failing? Try Shop connections → Always use the browser, or Unblock the shop and do its check if it asks. If a shop keeps
         failing, please{' '}
-        <a href="https://github.com/d-plenty/Restock/issues/new/choose" target="_blank" rel="noreferrer">
+        <a href="https://github.com/plentysoftware/Restock/issues/new/choose" target="_blank" rel="noreferrer">
           report it on GitHub
         </a>{' '}
         with the error above.</p></More></p>

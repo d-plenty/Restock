@@ -22,13 +22,45 @@ beforeEach(async () => {
   onSpecialsAdded(undefined);
 });
 
-const opt = (chain: string, price: number, special: boolean, stale?: 'ended' | 'old') => ({ product: { id: `${chain}:1`, chain }, price, unitPrice: price, stats: { current: { isSpecial: special } }, verdict: { stale } });
-const rec = (id: string, name: string, ...options: ReturnType<typeof opt>[]) => ({ group: { id, name, section: 'pantry' }, options }) as unknown as Recommendation;
+// 1.0.0: on special means Restock's verdict says a sale (good: 15%+ off), not only the shop's sign.
+type Kind = 'great' | 'good' | 'small' | 'wait' | 'fake' | 'normal';
+const opt = (chain: string, price: number, special: boolean, stale?: 'ended' | 'old', kind: Kind = special ? 'good' : 'normal', size?: { qty: number; multi?: { n: number; total: number } }) => ({
+  product: { id: `${chain}:${price}`, chain, storeProductId: `${chain}-${price}`, name: `${chain} pack`, ...(size ? { qty: size.qty, qtyUnit: 'ml' } : {}) },
+  role: 'main',
+  price,
+  unitPrice: price,
+  ...(size?.multi ? { multi: size.multi, shelfPrice: price * 1.4 } : {}),
+  locked: false,
+  stats: { current: { isSpecial: special } },
+  verdict: { stale, kind, discount: kind === 'great' ? 0.35 : kind === 'good' ? 0.2 : kind === 'small' ? 0.05 : 0 },
+});
+const rec = (id: string, name: string, ...options: ReturnType<typeof opt>[]) =>
+  ({ group: { id, name, section: 'pantry', alertLevel: 'good', sameProductIds: [], altProductIds: [] }, options }) as unknown as Recommendation;
 
 describe('what counts as on special now', () => {
   it('one of your products on special today, cheapest first', () => {
     expect(specialNow(rec('g', 'Milo', opt('coles', 9, false), opt('woolworths', 6.5, true), opt('aldi', 6, true)))?.product.chain).toBe('aldi');
     expect(specialNow(rec('g', 'Milo', opt('coles', 9, false)))).toBeUndefined();
+  });
+  it('1.0.0: a fake special, a wait-for-a-better-one or too small a saving for the item’s alerts doesn’t count', () => {
+    expect(specialNow(rec('g', 'Air freshener', opt('coles', 6, true, undefined, 'wait')))).toBeUndefined();
+    expect(specialNow(rec('g', 'Air freshener', opt('coles', 6, true, undefined, 'fake')))).toBeUndefined();
+    expect(specialNow(rec('g', 'Air freshener', opt('coles', 6, true, undefined, 'small')))).toBeUndefined();
+    const any = rec('g', 'Air freshener', opt('coles', 6, true, undefined, 'small'));
+    (any.group as { alertLevel: string }).alertLevel = 'any';
+    expect(specialNow(any)?.product.chain).toBe('coles');
+    const great = rec('g', 'Air freshener', opt('coles', 6, true, undefined, 'good'));
+    (great.group as { alertLevel: string }).alertLevel = 'great';
+    expect(specialNow(great)).toBeUndefined();
+  });
+  it('1.0.0: a special that’s still dearer than another shop for the same amount doesn’t count (the Sprite)', () => {
+    // Woolworths: 10 x 375 mL, 2 for $23 ($11.50 each). Coles: 24 x 375 mL for $23.50, not on special.
+    const woolies = opt('woolworths', 11.5, true, undefined, 'good', { qty: 3750, multi: { n: 2, total: 23 } });
+    const coles = opt('coles', 23.5, false, undefined, 'normal', { qty: 9000 });
+    expect(specialNow(rec('g', 'Sprite', woolies, coles))).toBeUndefined();
+    // Coles dearer than that: the Woolworths deal is a real special.
+    const dear = opt('coles', 40, false, undefined, 'normal', { qty: 9000 });
+    expect(specialNow(rec('g', 'Sprite', woolies, dear))?.product.chain).toBe('woolworths');
   });
   it('a special that has ended, or a price too old to trust, doesn’t count', () => {
     expect(specialNow(rec('g', 'Milo', opt('coles', 6, true, 'ended'), opt('woolworths', 6, true, 'old')))).toBeUndefined();
@@ -48,7 +80,7 @@ describe('waiting, then on the list', () => {
     recs = [rec('g1', 'Milo', opt('coles', 6.5, true)), rec('g2', 'Coffee pods', opt('woolworths', 8.5, false))];
     expect(await addSpecialsToList()).toEqual([{ name: 'Milo', chain: 'coles', price: 6.5 }]);
     const list = await allListEntries();
-    expect(list.map((e) => [e.text, e.groupId, e.qty, e.checked])).toEqual([['Milo', 'g1', 1, false]]);
+    expect(list.map((e) => [e.text, e.groupId, e.qty, e.checked, e.chain])).toEqual([['Milo', 'g1', 1, false, 'coles']]);
     expect([...(await waitingForSpecial())]).toEqual(['g2']);
     // the next check, still on special: not added again
     expect(await addSpecialsToList()).toEqual([]);

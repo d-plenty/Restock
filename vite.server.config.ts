@@ -24,7 +24,10 @@ function restockPwa(): Plugin {
       handler(html) {
         // The phone app's page has the cream theme colour; the web app's top strip is navy.
         // 0.18.3: the server's own page (src/server-mode/admin), not the app.
-        const page = html.replace(/<meta name="theme-color"[^>]*>\s*/, '').replace('/src/main.tsx', '/src/server-mode/admin/entry.tsx').replace('<title>Restock</title>', '<title>Restock server</title>');
+        const page = html
+          // 1.0.0: the app's own Content-Security-Policy (and its note) stays out: the server sends its own, stricter one.
+          .replace(/<!--[\s\S]*?-->\s*<meta http-equiv="Content-Security-Policy"[^>]*>\s*/, '')
+          .replace(/<meta name="theme-color"[^>]*>\s*/, '').replace('/src/main.tsx', '/src/server-mode/admin/entry.tsx').replace('<title>Restock</title>', '<title>Restock server</title>');
         return {
           html: page,
           tags: [

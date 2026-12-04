@@ -305,7 +305,7 @@ export function lineCost(o: { price?: number; shelfPrice?: number; multi?: Multi
 }
 
 const pct = (d: number) => `${Math.round(d * 100)}%`;
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+export const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
 /** At this discount or more, a sale is never "wait for a better one". */
 const HALF_PRICE = 0.45;
 
@@ -391,6 +391,10 @@ export function judge(stats: PriceStats, hasCard = true, allowMulti = true): Ver
   const enoughHistory = stats.readings >= 4 && stats.spanDays >= 21;
   // Half price is about as good as supermarket specials get, so it's never "wait".
   if (enoughHistory && stats.low !== undefined && stats.low < p * 0.95 && discount < HALF_PRICE) {
+    const when0 = stats.lowDate ? ` on ${shortDate(stats.lowDate)}` : stats.fromMarket ? ' in shared prices' : '';
+    // 1.0.0: "wait" is about a special: one the shop doesn't call a special is at its usual price
+    // (an Air Wick at $6 all along was "Wait for a better special" on Coles' specials page).
+    if (!isSpecial) return { kind: 'normal', headline: 'Usual price', detail: `Not on special. It's been as low as ${money(stats.low)}${when0}.`, discount, basis };
     const cycle = stats.cycleWeeks ? ` It goes on special about every ${stats.cycleWeeks} weeks.` : '';
     const when = stats.lowDate ? ` on ${shortDate(stats.lowDate)}` : stats.fromMarket ? ' in shared prices' : '';
     return {
@@ -730,6 +734,15 @@ export function worthAlerting(rec: Recommendation): boolean {
   const o = dealOption(rec);
   const level = rec.group.alertLevel;
   if (!o || level === 'never' || o.product.id.startsWith('demo-')) return false;
+  return meetsLevel(o, rec.group, level);
+}
+
+/**
+ * 1.0.0: is this sale as big as the item's alert setting asks? The same test for "tell me" (alerts)
+ * and "add it" (When it's on special, lib/waitForSpecial.ts). `level` 'never' means alerts are off,
+ * so for adding it's taken as On special (15%+).
+ */
+export function meetsLevel(o: Option, group: Pick<Group, 'alertLevel' | 'alertPct'>, level: Group['alertLevel'] = group.alertLevel === 'never' ? 'good' : group.alertLevel): boolean {
   const k = o.verdict.kind;
   switch (level) {
     case 'any':
@@ -739,7 +752,7 @@ export function worthAlerting(rec: Recommendation): boolean {
     case 'great':
       return k === 'great';
     case 'custom':
-      return (o.verdict.discount ?? 0) >= (rec.group.alertPct ?? 30) / 100 - 1e-9;
+      return (o.verdict.discount ?? 0) >= (group.alertPct ?? 30) / 100 - 1e-9;
     default:
       return false;
   }

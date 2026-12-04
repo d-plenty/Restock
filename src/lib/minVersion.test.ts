@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appTooOld, MIN_APP, oldAppWords, oldServerWords, versionParts } from './minVersion';
+import { appTooOld, MIN_APP, oldAppWords, oldPeerAppWords, oldServerWords, peerTooOld, peerVersionWords, versionParts } from './minVersion';
 import { backupTooOld, OLD_BACKUP_WORDS, readBackup } from './backup';
 
 describe('the oldest Restock that still syncs', () => {
@@ -21,12 +21,12 @@ describe('the oldest Restock that still syncs', () => {
 describe('0.20.3: phones that sync straight to each other say their version', () => {
   it('Android and the iPhone app go by the same oldest version, and say the same words', async () => {
     const { readFileSync } = await import('node:fs');
-    const java = readFileSync(new URL('../../android/app/src/main/java/family/plenty/restock/SyncEngine.java', import.meta.url), 'utf8');
+    const java = readFileSync(new URL('../../android/app/src/main/java/org/plentysoftware/restock/SyncEngine.java', import.meta.url), 'utf8');
     expect(/static final String MIN_APP = "([^"]+)";/.exec(java)?.[1]).toBe(MIN_APP);
     expect(java).toContain('"Update Restock on this phone to " + MIN_APP + " or newer to keep syncing. Older versions can\'t sync with this one."');
     expect(oldAppWords()).toBe("Update Restock on this phone to 0.20.0 or newer to keep syncing. Older versions can't sync with this one.");
     // both put "app" in the hello and in a phone's own file
-    for (const f of ['SyncEngine.java', 'SyncFolder.java']) expect(readFileSync(new URL(`../../android/app/src/main/java/family/plenty/restock/${f}`, import.meta.url), 'utf8')).toMatch(/put\("app", PhoneSummary\.appVersion\)/);
+    for (const f of ['SyncEngine.java', 'SyncFolder.java']) expect(readFileSync(new URL(`../../android/app/src/main/java/org/plentysoftware/restock/${f}`, import.meta.url), 'utf8')).toMatch(/put\("app", PhoneSummary\.appVersion\)/);
   });
 });
 
@@ -48,5 +48,16 @@ describe('0.20.3: backup files follow the same rule', () => {
     expect(() => readBackup(file({ exportedAt: '2026-10-01T00:00:00Z' }))).toThrow(OLD_BACKUP_WORDS);
     expect(OLD_BACKUP_WORDS).toMatch(/older than 0\.20\.0.*Make a new one/);
     expect(readBackup(file({ exportedAt: '2026-11-30T00:00:00Z', madeWith: '0.20.3' })).counts.items).toBe(0);
+  });
+});
+
+describe('1.0.0: phone to phone, a phone that doesn’t say its version is too old', () => {
+  it('0.20.2 and older say nothing: turned away, and told to get 0.20.3', () => {
+    for (const v of [undefined, null, '', 'abc', '0.19.0']) expect(peerTooOld(v), String(v)).toBe(true);
+    for (const v of ['0.20.0', '0.20.3', '1.0.0']) expect(peerTooOld(v), v).toBe(false);
+    expect(oldPeerAppWords(undefined)).toContain('0.20.3 or newer');
+    expect(oldPeerAppWords('0.19.0')).toContain(`${MIN_APP} or newer`);
+    expect(peerVersionWords(undefined)).toBe('0.20.2 or older');
+    expect(peerVersionWords('0.19.0')).toBe('0.19.0');
   });
 });

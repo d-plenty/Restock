@@ -6,7 +6,7 @@
 import { gunzipSync, strFromU8 } from 'fflate';
 
 const SOURCE = 'restock-prices';
-export const WINDOW_BASE = 'https://raw.githubusercontent.com/d-plenty/restock-prices/main/window/';
+export const WINDOW_BASE = 'https://raw.githubusercontent.com/plentysoftware/restock-prices/main/window/';
 const WINDOWS = [56, 182, 365];
 const DAY = 86_400_000;
 const LEARNING_DAYS = 25;

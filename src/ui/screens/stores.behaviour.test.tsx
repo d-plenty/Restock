@@ -42,7 +42,7 @@ describe('no version updates itself (0.20.1), and Google Play\'s asks for the ba
     expect(m).toContain('<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />');
   });
   test('the native side has no updater, and Google Play\'s asks for the battery list instead', () => {
-    const java = read('../../../android/app/src/main/java/family/plenty/restock/RestockNativePlugin.java');
+    const java = read('../../../android/app/src/main/java/org/plentysoftware/restock/RestockNativePlugin.java');
     expect(java).not.toContain('installUpdate');
     expect(java).toMatch(/!"play"\.equals\(BuildConfig\.CHANNEL\)\s*\? new Intent\(Settings\.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS/);
     expect(java).toContain('Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS');

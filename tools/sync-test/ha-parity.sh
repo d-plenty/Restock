@@ -10,10 +10,10 @@ cd "$(dirname "$0")/../.."
 : "${ORGJSON:?Set ORGJSON to the org.json jar (https://github.com/stleary/JSON-java)}"
 npx vitest run --config tools/sync-test/vitest.config.ts tools/sync-test/schema.test.ts >/dev/null
 npx vitest run src/lib/haParity.test.ts >/dev/null
-J=android/app/src/main/java/family/plenty/restock
-T=tools/sync-test/family/plenty/restock
+J=android/app/src/main/java/org/plentysoftware/restock
+T=tools/sync-test/org/plentysoftware/restock
 O=tools/sync-test/out
 rm -rf $O/ha-classes && mkdir -p $O/ha-classes
 cp tools/sync-test/bridge.py $O/
 javac -nowarn -d $O/ha-classes -cp "$ORGJSON" -sourcepath android/app/src/main/java $T/HaSyncTest.java $T/TestDb.java $J/HaSync.java $J/HaMatch.java
-java -cp "$O/ha-classes:$ORGJSON" family.plenty.restock.HaSyncTest "$O"
+java -cp "$O/ha-classes:$ORGJSON" org.plentysoftware.restock.HaSyncTest "$O"

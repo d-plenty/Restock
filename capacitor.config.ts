@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'family.plenty.restock',
+  appId: 'org.plentysoftware.restock',
   appName: 'Restock',
   webDir: 'dist',
   // 0.9.0: no webContentsDebuggingEnabled here, so desktop Chrome can only inspect the WebView

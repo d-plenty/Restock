@@ -49,7 +49,7 @@ describe('wifiSyncOn (0.9.6, review L4)', () => {
     expect(wifiSyncOn(undefined)).toBe(true);
   });
   it('the phone says off, not on, when it can\'t work it out (SyncHub.wifiOn)', () => {
-    const hub = readFileSync(new URL('../../../android/app/src/main/java/family/plenty/restock/SyncHub.java', import.meta.url), 'utf8');
+    const hub = readFileSync(new URL('../../../android/app/src/main/java/org/plentysoftware/restock/SyncHub.java', import.meta.url), 'utf8');
     const body = hub.slice(hub.indexOf('boolean wifiOn()'), hub.indexOf('void setWifi('));
     expect(body).toContain('return false;');
     expect(body).not.toContain('return true;');

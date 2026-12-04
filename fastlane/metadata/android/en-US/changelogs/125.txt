@@ -1,0 +1,9 @@
+Restock 1.0.0, a new app (org.plentysoftware.restock): back up the old Restock, import it here.
+
+- Search on Home shows your pantry and lists first.
+- A deal you tap stays that deal, at that shop; a 2 for $23 goes on as 2.
+- Another shop cheaper? Restock asks first.
+- When it's on special waits for a real special.
+- Two repeats: every week, every 2 weeks.
+- Wait cards show the saving and the lowest lately.
+- Fixed: the cart on Wait cards; the navy strip on holidays.

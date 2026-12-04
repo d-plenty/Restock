@@ -16,9 +16,13 @@ import { createSqlJsDriver } from '../../src/lib/sql/sqljs';
 import { addListEntry, getReceipt, getSettings, initDb, saveReceipt, updateListEntry, updateSettings } from '../../src/lib/db';
 import { getHouseholdSettings, setHouseholdSettings } from '../../src/lib/householdSettings';
 import { signedText, verifySig, b64u, newEcdhKey } from '../../src/server-mode/crypto';
-import { WebSyncEngine } from '../../src/server-mode/engine';
+import { sayAppVersion, WebSyncEngine } from '../../src/server-mode/engine';
 import { syncDbOf } from '../../src/server-mode/sqldb';
 import { syncRound, type Remote } from '../../src/server-mode/round';
+
+// 1.0.0: the Java phones here read the server's folder as a shared folder (phone to phone), where a
+// file that doesn't say its version is from a phone too old to sync with. On a real server it needn't.
+sayAppVersion('1.0.0');
 
 const OUT = 'tools/sync-test/out';
 const WORK = join(OUT, 'web-parity');
@@ -127,7 +131,7 @@ function logOf(rows: Rows, web: string) {
 it.skipIf(!CP)('the web merges the phones’ files like a phone, and the phones take in the web’s', async () => {
   rmSync(WORK, { recursive: true, force: true });
   mkdirSync(join(WORK, 'files'), { recursive: true });
-  const java = spawn('java', ['-cp', CP, 'family.plenty.restock.SyncWebParity', OUT, WORK], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const java = spawn('java', ['-cp', CP, 'org.plentysoftware.restock.SyncWebParity', OUT, WORK], { stdio: ['pipe', 'pipe', 'inherit'] });
   const lines: string[] = [];
   const waiting = new Map<string, () => void>();
   createInterface({ input: java.stdout }).on('line', (l) => {

@@ -1,6 +1,6 @@
 name: F-Droid repo
 
-# Rebuilds Restock's own F-Droid repository (https://d-plenty.github.io/Restock/) from the
+# Rebuilds Restock's own F-Droid repository (https://restock.plentysoftware.org/) from the
 # newest GitHub releases and publishes it on GitHub Pages. Runs after each release, or by hand
 # from the Actions tab. Needs the FDROID_KEYSTORE and FDROID_KEYSTORE_PASS secrets.
 #
@@ -59,7 +59,7 @@ jobs:
           FDROID_KEYSTORE_PASS: ${{ secrets.FDROID_KEYSTORE_PASS }}
           APK_DIR: ${{ github.workspace }}/apks
           SITE_DIR: ${{ github.workspace }}/site
-          REPO_URL: https://d-plenty.github.io/Restock/repo
+          REPO_URL: https://restock.plentysoftware.org/repo
         run: bash tools/fdroid-repo/build.sh
 
       - uses: actions/upload-pages-artifact@v4

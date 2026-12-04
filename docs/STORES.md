@@ -40,7 +40,7 @@ shops and tabs, and it's the one to use if you don't want a store.
    row, then the production application (see below). Nothing in the app shortens that.
 2. **The Data safety and App Privacy drafts were wrong to say nothing goes to the developer.** Two
    things do, and both must be declared (the drafts below are corrected):
-   - **Send feedback** goes to `restock-prices.plenty.family`: what the person wrote, up to three
+   - **Send feedback** goes to `restock-prices.plentysoftware.org`: what the person wrote, up to three
      screenshots they chose, and diagnostics unless they untick it. Only when they press Send.
    - **Shared prices** (on unless turned off): the shelf prices the phone read from Coles, Woolworths
      and Aldi (shop, product, size, barcode, price, day). Nothing about the person.
@@ -232,7 +232,7 @@ The questions are about what the app sends off the phone to the developer or to 
 Both stores need a privacy policy at a web address. Since 0.15.2 it's
 [docs/PRIVACY.md](PRIVACY.md) (and the fine print, [docs/TERMS.md](TERMS.md)): the same words the app
 shows, made from them by `node tools/legal-pages/make.mjs` (a test fails if they drift apart). Its
-address is `https://github.com/d-plenty/Restock/blob/main/docs/PRIVACY.md`.
+address is `https://github.com/plentysoftware/Restock/blob/main/docs/PRIVACY.md`.
 
 ## Sources
 

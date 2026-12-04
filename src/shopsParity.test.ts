@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import javaSource from '../android/app/src/main/java/family/plenty/restock/Shops.java?raw';
+import javaSource from '../android/app/src/main/java/org/plentysoftware/restock/Shops.java?raw';
 import { SHOPS } from './shops';
 
 // Shops.java is the background checks' copy of the shop list. Read its add(...) lines and make

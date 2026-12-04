@@ -56,6 +56,8 @@ interface RoundOptions {
   /** 0.13.2, a phone (the iPhone and iPad app): its own file's name, and what goes in it besides the entries (`shares`). */
   ownName?: string;
   extra?: () => Record<string, unknown> | Promise<Record<string, unknown>>;
+  /** 1.0.0: the files are other phones' own, not through a server (iCloud Drive): one that doesn't say its version is passed over. */
+  peers?: boolean;
 }
 
 const CHAIN = /^[a-z0-9-]{1,60}$/;
@@ -181,7 +183,7 @@ export async function syncRound(e: AnyEngine, remote: Remote, k: Keys, now = () 
       const dev = /^restock-sync-(.+)\.bin$/.exec(name)?.[1];
       const sh = dev && (m as { device?: unknown }).device === dev ? sharedSectionOf(m as unknown as Record<string, unknown>, dev) : undefined;
       if (sh) res.shared.push(sh);
-      const n = (await e.takeFile(name, sum, m, at));
+      const n = (await e.takeFile(name, sum, m, at, opts.peers));
       if (n < 0) continue;
       res.received += n;
       res.phones++;

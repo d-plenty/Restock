@@ -24,5 +24,20 @@ export function appTooOld(v: string | null | undefined, min = MIN_APP): boolean 
   return false;
 }
 
+// 1.0.0: a phone that doesn't say its version (0.20.2 and older: phones say it from 0.20.3) isn't
+// synced with any more, phone to phone (Wi-Fi, a shared folder or iCloud Drive). Through a Restock
+// server it still is from 0.20.0: phones have told servers their version since 0.15.0.
+
+/** The first Restock that says its version to other phones. */
+export const SAYS_FROM = '0.20.3';
+/** A phone's version, as another phone sees it: too old, or not said at all. */
+export function peerTooOld(v: unknown): boolean {
+  return typeof v !== 'string' || !versionParts(v) || appTooOld(v);
+}
+/** What the phone that's too old is told: to MIN_APP when it said its version, else to SAYS_FROM. */
+export const oldPeerAppWords = (v: unknown) => (typeof v === 'string' && versionParts(v) ? oldAppWords() : oldAppWords(SAYS_FROM));
+/** What the Sync screen says the other phone is on: its version, or "0.20.2 or older". */
+export const peerVersionWords = (v: unknown) => (typeof v === 'string' && versionParts(v) ? v : '0.20.2 or older');
+
 /** "A", "A and B", "A, B and C". */
 export const andList = (xs: string[]): string => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);

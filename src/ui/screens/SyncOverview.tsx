@@ -1,4 +1,4 @@
-import { MIN_APP } from '../../lib/minVersion';
+import { MIN_APP, SAYS_FROM } from '../../lib/minVersion';
 import { IosBox } from '../IosWhy';
 import { deviceWord, isIos } from '../../lib/platform';
 import { useState } from 'react';
@@ -68,7 +68,7 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
         <div className="banner amber" role="status">
           <strong>{info.oldPeer.name || 'A phone in your household'} needs updating</strong>
           <span style={{ fontSize: 13 }}>
-            It's on Restock {info.oldPeer.app}. This phone syncs with {MIN_APP} or newer, so nothing is swapped with it until it's updated. It keeps everything it has.
+            It's on Restock {info.oldPeer.app}. This phone syncs with {/or older/.test(info.oldPeer.app) ? `${SAYS_FROM} or newer phone to phone` : `${MIN_APP} or newer`}, so nothing is swapped with it until it's updated. It keeps everything it has.
           </span>
         </div>
       )}

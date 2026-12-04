@@ -23,7 +23,7 @@ const SHARED_GOES =
 const SHARED_NEVER =
   'Anything you type in or change yourself, who you are, your account, cards, branch or location, your lists, pantry or what you tick off, receipts, or the words you search. Prices from shops you added yourself and sample items stay here too.';
 const SHARED_WHERE =
-  "To Restock's shared price service (restock-prices.plenty.family). It checks each price, adds it to the history every night, and publishes it openly on GitHub (d-plenty/restock-prices), free for anyone to use. Nothing in it identifies you or says which phone a price came from.";
+  "To Restock's shared price service (restock-prices.plentysoftware.org). It checks each price, adds it to the history every night, and publishes it openly on GitHub (plentysoftware/restock-prices), free for anyone to use. Nothing in it identifies you or says which phone a price came from.";
 const SHARED_INSTALL =
   "With the prices goes a random number made for this install, so the service can tell phones apart and stop any one sending too much. It isn't linked to you, and your internet address isn't kept.";
 const SHARED_GET =
@@ -143,7 +143,7 @@ export function SharedPricesSection({ settings }: { settings: Settings }) {
           </p>
           <p className="small" style={{ margin: 0 }}>
             <strong>Where it goes:</strong> {SHARED_WHERE}{' '}
-            <a href="https://github.com/d-plenty/restock-prices" target="_blank" rel="noreferrer">
+            <a href="https://github.com/plentysoftware/restock-prices" target="_blank" rel="noreferrer">
               See it on GitHub
             </a>
           </p>

@@ -257,19 +257,26 @@ export function RecRow({ rec, listed, entry, lead, onOpen, openLabel, hideAction
   );
 }
 
-/** Home's way in to adding: a search box and the barcode button. Both open Add on top. */
-export function AddBar({ placeholder = 'Search the shops to add' }: { placeholder?: string }) {
+/**
+ * Home's way in to adding: a search box and the barcode button. Both open Add on top.
+ * 1.0.0: with `value`/`onValue` the screen keeps what's typed and shows your own things first
+ * (OwnResults); `onSearch` then decides what the keyboard's Search does (true: stay here).
+ */
+export function AddBar({ placeholder = 'Search the shops to add', value, onValue, onSearch }: { placeholder?: string; value?: string; onValue?: (v: string) => void; onSearch?: (q: string) => boolean }) {
   const nav = useNav();
-  const [q, setQ] = useState('');
+  const [own, setOwn] = useState('');
+  const q = value ?? own;
+  const setQ = onValue ?? setOwn;
   return (
     <form
       className="add-bar"
       onSubmit={(e) => {
         e.preventDefault();
         const query = cleanSearch(q);
-        setQ('');
         // 0.12.9: the keyboard goes down, so it isn't left over the results Add opens with
         (document.activeElement as HTMLElement | null)?.blur?.();
+        if (onSearch?.(query)) return;
+        setQ('');
         nav.push({ name: 'add', query: query || undefined });
       }}
     >

@@ -785,7 +785,7 @@ export async function deleteGroup(groupId: string): Promise<void> {
     // 0.13.1: and how much of it there is at home (inventory.ts), so Undo brings that back too
     { sql: 'DELETE FROM household_settings WHERE k = ?', params: ['have:' + groupId] },
     // 0.20.3: and its place among what's added by itself (waitForSpecial.ts, weekly.ts)
-    { sql: 'DELETE FROM household_settings WHERE k IN (?, ?)', params: ['wait:' + groupId, 'weekly:' + groupId] },
+    { sql: 'DELETE FROM household_settings WHERE k IN (?, ?, ?)', params: ['wait:' + groupId, 'weekly:' + groupId, 'weekly2:' + groupId] },
   ];
   if (orphans.length) {
     const ph = placeholders(orphans.length);

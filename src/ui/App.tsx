@@ -63,6 +63,7 @@ import { Onboarding } from './screens/Onboarding';
 import { WhatsNewPrompt } from './screens/WhatsNew';
 import { NameSheet } from './NameAsk';
 import { lessMotion, Opening, openingPlayed } from './Opening';
+import { HolidayAsk, holidayAsked } from './HolidayAsk';
 import { holidayNow } from '../lib/holiday';
 import { labelPhone } from '../lib/myName';
 import { InventoryScreen, InventorySettingsScreen } from './Inventory';
@@ -422,6 +423,9 @@ function RestockApp() {
   const [whatsNew, setWhatsNew] = useState(false);
   // 0.20.1: what this phone has been told about Extra shops and tabs (the one-time notice after updating)
   const betaTold = useLive(() => (ready ? betaSaid() : Promise.resolve(undefined)), [ready]);
+  // 1.0.0: the first holiday this phone opens on: keep the animations, or change them (HolidayAsk.tsx)
+  const askedHoliday = useLive(() => (ready ? holidayAsked() : Promise.resolve(true)), [ready]);
+  const [holidayLater, setHolidayLater] = useState(false);
   const [nameLater, setNameLater] = useState(false);
   const [opening, setOpening] = useState(() => !openingPlayed());
   // 0.18.3: a browser is waiting for this admin phone's yes (ApprovalSheet.tsx loads then).
@@ -866,6 +870,9 @@ function RestockApp() {
         {/* 0.20.1: once after updating, when What's new has been read or put away: getting ready for 1.0 (ReadyNotice.tsx) */}
         {!whatsNew && settings?.onboarded && (settings.nameAsked || nameLater) && betaTold?.notice && top?.name !== 'whatsnew' && !opening && (
           <ReadyNotice said={betaTold} onClose={() => void betaNoticeRead().then(() => refresh())} />
+        )}
+        {!whatsNew && settings?.onboarded && (settings.nameAsked || nameLater) && !betaTold?.notice && !opening && askedHoliday === false && !holidayLater && holidayNow(settings) && (
+          <HolidayAsk holiday={holidayNow(settings)!} onClose={() => setHolidayLater(true)} />
         )}
         {whatsNew && (
           <WhatsNewPrompt

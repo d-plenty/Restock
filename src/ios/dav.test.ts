@@ -7,7 +7,10 @@ import { describe, expect, it } from 'vitest';
 import { initDb, updateSettings } from '../lib/db';
 import { createSqlJsDriver } from '../lib/sql/sqljs';
 import { signedText, signWithPkcs8, verifySig } from '../server-mode/crypto';
-import { AsyncSyncEngine } from '../server-mode/engine';
+import { AsyncSyncEngine, sayAppVersion } from '../server-mode/engine';
+
+// 1.0.0: phones that don't say their version aren't synced with straight from the folder: these say 1.0.0 (as the app does, ios/sync.ts).
+sayAppVersion('1.0.0');
 import { asyncSyncDbOf, syncDbOf } from '../server-mode/sqldb';
 import { davAddress, davFolder, DavProblem, isHomeHost, nextcloudFolderUrl, nextcloudServer, parseListing, pollNextcloud, startNextcloud, type DavHttp } from './dav';
 import { FolderHouse } from './folderHouse';

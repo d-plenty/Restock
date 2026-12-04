@@ -44,7 +44,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/checkout@v5
         with:
-          repository: d-plenty/restock-server
+          repository: plentysoftware/restock-server
           path: restock-server
       - uses: actions/setup-node@v5
         with:

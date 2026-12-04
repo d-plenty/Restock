@@ -215,7 +215,7 @@ export function FeedbackScreen() {
       {!message.trim() && <p className="small">Write a message to send it.</p>}
       <p className="small">
         Prefer GitHub? You can also{' '}
-        <a href="https://github.com/d-plenty/Restock/issues" target="_blank" rel="noreferrer">
+        <a href="https://github.com/plentysoftware/Restock/issues" target="_blank" rel="noreferrer">
           open an issue on Restock's GitHub page
         </a>
         . The privacy policy (Settings → About) says how feedback is kept.

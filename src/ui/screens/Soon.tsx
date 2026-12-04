@@ -38,7 +38,7 @@ const ALL_SOON: Soon[] = [
       <>
         <p>
           Restock is already in{' '}
-          <a href="https://d-plenty.github.io/Restock/" target="_blank" rel="noreferrer">
+          <a href="https://restock.plentysoftware.org/" target="_blank" rel="noreferrer">
             its own F-Droid repo
           </a>
           , with every release. Coming: the main F-Droid repository, so you can find it in F-Droid without adding a repo.

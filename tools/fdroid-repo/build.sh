@@ -7,14 +7,14 @@
 #   FDROID_KEYSTORE_PASS its password
 #   APK_DIR              folder with the APKs to list (one per version)
 #   SITE_DIR             where to write the website (index.html, repo/)
-#   REPO_URL             the repo's address, e.g. https://d-plenty.github.io/Restock/repo
-#   APP_ID               optional, default family.plenty.restock
+#   REPO_URL             the repo's address, e.g. https://restock.plentysoftware.org/repo
+#   APP_ID               optional, default org.plentysoftware.restock
 #
 # Needs fdroidserver (pip install fdroidserver segno) and Java (keytool).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APP_ID="${APP_ID:-family.plenty.restock}"
+APP_ID="${APP_ID:-org.plentysoftware.restock}"
 ALIAS="restockrepo"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT

@@ -78,7 +78,7 @@ export function DamagedScreen({ why }: { why: string }) {
         {done ? (
           <>
             <p>{done}</p>
-            <p className="small">The damaged file is kept beside the new one until the next repair. If this phone shares a household, open Settings → Sync and press Resync afterwards, so anything missing comes back.</p>
+            <p className="small">The damaged file is kept beside the new one until the next repair. If this phone shares a household, open Settings → Household sync and press Resync afterwards, so anything missing comes back.</p>
             <button className="btn primary block" onClick={() => globalThis.location?.reload()}>
               Open Restock
             </button>

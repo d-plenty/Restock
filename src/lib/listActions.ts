@@ -1,4 +1,7 @@
-import { addListEntry, allListEntries, deleteListEntries, nowIso, uid } from './db';
+import { addListEntry, allListEntries, deleteListEntries, nowIso, uid, updateListEntry } from './db';
+import { chainName } from '../shops';
+import { money } from './units';
+import type { Option } from './verdict';
 import { act } from './undo';
 import type { Group } from '../types';
 
@@ -47,6 +50,67 @@ export const addAllToList = (groups: Group[]) =>
       for (const g of groups) if (await addGroupToList(g)) n++;
       return n;
     },
+  );
+
+// ---------- 1.0.0: a deal tapped at one shop stays that deal ----------
+
+/** "2 for $23.00" for a multi-buy, or undefined. */
+const dealWords = (o: Option) => (o.multi ? `${o.multi.n} for ${money(o.multi.total)}` : undefined);
+
+/** How many to put on: a multi-buy's whole set ("2 for $23": 2), or one. */
+export const dealQty = (o: Option) => Math.max(1, o.multi?.n ?? 1);
+
+/**
+ * Put an item on the list kept at this product and shop (a card on a shop's specials page, a shop's
+ * row on the item's page, the Cheaper sheet's choice): shopping around never moves it, and a
+ * multi-buy goes on as the whole set, so its price counts. A line that's already on the list moves
+ * there and keeps the bigger amount. One Undo puts it back as it was.
+ */
+export async function keepOnList(group: Group, o: Option): Promise<{ qty: number; moved: boolean }> {
+  const qty = dealQty(o);
+  const product = {
+    chain: o.product.chain,
+    name: o.product.name,
+    ...(o.product.brand ? { brand: o.product.brand } : {}),
+    ...(o.product.size ? { size: o.product.size } : {}),
+    ...(o.product.imageUrl ? { imageUrl: o.product.imageUrl } : {}),
+    ...(o.product.storeProductId ? { storeProductId: o.product.storeProductId } : {}),
+  };
+  const there = (await allListEntries()).find((e) => !e.checked && e.groupId === group.id);
+  if (there) {
+    await updateListEntry(there.id, { chain: o.product.chain, product, qty: Math.max(qty, there.qty ?? 1) });
+  } else {
+    await addListEntry({
+      id: uid(),
+      text: group.name,
+      groupId: group.id,
+      categoryId: group.categoryId,
+      chain: o.product.chain,
+      product,
+      qty,
+      section: group.section ?? 'pantry',
+      checked: false,
+      createdAt: nowIso(),
+    });
+  }
+  buzz();
+  return { qty, moved: !!there };
+}
+
+/** What keepOnList's toast says: "Sprite: 2 added at Woolworths for the 2 for $23.00 deal". */
+export function keptWords(name: string, o: Option, r: { qty: number; moved: boolean }): string {
+  const deal = dealWords(o);
+  const at = chainName(o.product.chain);
+  if (r.moved) return deal ? `${name} moved to ${at} for the ${deal} deal` : `${name} moved to ${at} on your shopping list`;
+  if (deal) return `${name}: ${r.qty} added at ${at} for the ${deal} deal`;
+  return `${name} added to your shopping list at ${at}`;
+}
+
+/** keepOnList with its Undo toast. */
+export const keepOnListUndoable = (group: Group, o: Option) =>
+  act(
+    (r: { qty: number; moved: boolean }) => keptWords(group.name, o, r),
+    () => keepOnList(group, o),
   );
 
 /**

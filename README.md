@@ -11,21 +11,21 @@
 </p>
 
 <p align="center">
-  <img alt="Release candidate 0.21.1" src="https://img.shields.io/badge/status-release%20candidate%200.21.1-ffcd00">
+  <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-ffcd00">
   <img alt="Android 8.0 or newer" src="https://img.shields.io/badge/Android-8.0%2B-00843d">
   <img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-012169">
   <img alt="No account, no ads, no tracking" src="https://img.shields.io/badge/no%20account%20·%20no%20ads%20·%20no%20tracking-grey">
 </p>
 
 <p align="center">
-  <a href="https://github.com/d-plenty/Restock/releases/latest/download/restock.apk"><img alt="Download the APK from GitHub" src="docs/badge-download-apk.svg" height="54"></a>
-  <a href="https://d-plenty.github.io/Restock/"><img alt="Get it from Restock's own F-Droid repo" src="docs/badge-fdroid-repo.svg" height="54"></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/d-plenty/Restock"><img alt="Get it on Obtainium" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="62"></a>
+  <a href="https://github.com/plentysoftware/Restock/releases/latest/download/restock.apk"><img alt="Download the APK from GitHub" src="docs/badge-download-apk.svg" height="54"></a>
+  <a href="https://restock.plentysoftware.org/"><img alt="Get it from Restock's own F-Droid repo" src="docs/badge-fdroid-repo.svg" height="54"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/plentysoftware/Restock"><img alt="Get it on Obtainium" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="62"></a>
 </p>
 
 <p align="center">
   <a href="#get-it">Get it</a> ·
-  <a href="#new-in-0211">New in 0.21.1</a> ·
+  <a href="#new-in-100">New in 1.0.0</a> ·
   <a href="#accessibility">Accessibility</a> ·
   <a href="#your-own-restock-server">Restock server</a> ·
   <a href="#iphone-and-ipad">On iPhone</a> ·
@@ -80,7 +80,7 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 - **Scan to add.** An open-source barcode scanner built in, with Open Food Facts lookup. A shop that lists that barcode has it ticked; at the others you tick what you buy.
 - **Undo.** After most changes (Add to list, a tick, a delete, an edit, "Add all to my list"), a small **Undo** shows for a few seconds. One tap puts it all back, however many things changed.
 - **Save settings.** Settings changes wait for a big green **Save settings** button, so you know when they're saved. Leaving with unsaved changes asks first.
-- **Your own Restock server** (optional). Run [Restock server](https://github.com/d-plenty/restock-server) on a NAS, mini PC or Raspberry Pi, or as an app in Home Assistant. **Your server is the house:** you name it, add phones with a code, and each phone chooses what it shares. It syncs around the clock, at home and away, runs your Home Assistant shopping list, and keeps your history. Its web page, and Server admin on an admin phone, look after the phones, the data and the server's settings. See [Your own Restock server](#your-own-restock-server).
+- **Your own Restock server** (optional). Run [Restock server](https://github.com/plentysoftware/restock-server) on a NAS, mini PC or Raspberry Pi, or as an app in Home Assistant. **Your server is the house:** you name it, add phones with a code, and each phone chooses what it shares. It syncs around the clock, at home and away, runs your Home Assistant shopping list, and keeps your history. Its web page, and Server admin on an admin phone, look after the phones, the data and the server's settings. See [Your own Restock server](#your-own-restock-server).
 - **Other sizes of this.** Tick a product and Restock shows the same thing in other packs (375 mL cans × 10, × 24, × 30), compared per litre or per 100 g, so a 10-pack on special doesn't slip past your usual 30-pack.
 - **Sync with your household, no server needed.** Up to 6 phones in the same house share one pantry and shopping list, straight from one phone to another on your Wi-Fi. Away from home, phones can also sync through Nextcloud, another WebDAV server or a Syncthing folder, sealed so only your phones can read it. You pick what's shared: groceries, Keg and Health, each on or off.
 - **Your specials at each shop.** A button on Home for every shop you use, saying how many of your things are on special there. It opens just the things you buy that are on special at that shop (from your pantry and your shopping list), and nothing you don't. The shop's whole catalogue is one tap away, on its own site.
@@ -133,8 +133,8 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 - **Spreadsheets**: export your pantry, shopping list and price history as CSV files for Excel, Google Sheets, LibreOffice or Numbers.
 - **Make it yours**: Light, Dark or System, with true black for OLED screens; the default theme or Simple; an accent colour, a theme colour and an app icon colour, from 13 plain colours or Restock's own colour wheel; and Animations (the opening and the holidays).
 - **Accessibility**: the first step of setup and its own page in Settings: text size, bold text, high contrast, easier reading spacing, bigger buttons, no swiping, less motion and more. See [Accessibility](#accessibility).
-- **Updates**: from 0.20.1 Restock doesn't update itself (the app stores don't allow it, and it's getting ready for them). It still tells you when a new version is out (**Tell me when there's an update**, which you can turn off). Add [Restock's own F-Droid repo](https://d-plenty.github.io/Restock/) or use Obtainium and they keep it up to date; Settings → About has a button for each, or download the newest APK yourself. About is made for the copy you have (0.20.3): the APK shows those three, the iPhone and iPad app shows the newest file and how to install it, and the copies for Google Play and the App Store say the store keeps them up to date.
-- **Shared prices**: one switch, on unless you turn it off (Settings → Privacy and sharing, or setup). Your phone downloads 8 weeks, 6 months or 12 months of shared history for your shops from [restock-prices](https://github.com/d-plenty/restock-prices) (Restock's own collection of Coles, Woolworths and Aldi prices, from its collector and from phones), weekly or every day, so new items get a fair verdict from day one. In return it shares the shelf prices it reads from those shops (shop, product, size, barcode, the price and the day). Prices you type in yourself never go, nothing about you is ever included, and the data is free on GitHub and will never be sold. See [Shared prices](#shared-prices).
+- **Updates**: from 0.20.1 Restock doesn't update itself (the app stores don't allow it, and it's getting ready for them). It still tells you when a new version is out (**Tell me when there's an update**, which you can turn off). Add [Restock's own F-Droid repo](https://restock.plentysoftware.org/) or use Obtainium and they keep it up to date; Settings → About has a button for each, or download the newest APK yourself. About is made for the copy you have (0.20.3): the APK shows those three, the iPhone and iPad app shows the newest file and how to install it, and the copies for Google Play and the App Store say the store keeps them up to date.
+- **Shared prices**: one switch, on unless you turn it off (Settings → Privacy and sharing, or setup). Your phone downloads 8 weeks, 6 months or 12 months of shared history for your shops from [restock-prices](https://github.com/plentysoftware/restock-prices) (Restock's own collection of Coles, Woolworths and Aldi prices, from its collector and from phones), weekly or every day, so new items get a fair verdict from day one. In return it shares the shelf prices it reads from those shops (shop, product, size, barcode, the price and the day). Prices you type in yourself never go, nothing about you is ever included, and the data is free on GitHub and will never be sold. See [Shared prices](#shared-prices).
 - **Your data**: Settings → Your data shows what you spent (from what you tick off), where, what specials saved, and any item's price over time, on the phone alone or, with **Share my spending with the server** (on unless you turn it off), your household's figures from your Restock server.
 - **Feedback**: Settings → Send feedback sends a message (with screenshots and diagnostics if you like) straight to the people who make Restock. No GitHub account needed.
 
@@ -142,7 +142,24 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 
 ## iPhone and iPad
 
-Restock runs on iPhone and iPad (one app for both), with the same screens as Android. It is not on the App Store or TestFlight yet, so for now it's installed from a computer, and with a free Apple Account it has to be installed again every 7 days (your data stays). It syncs with a Restock server, with an Android phone over your Wi-Fi, and with other iPhones and iPads through a shared iCloud Drive folder or a Nextcloud or WebDAV folder. Prices are checked in the background too: a little at a time, and a longer check from your set time while the iPhone is charging and on Wi-Fi (iOS picks the exact moment). One thing isn't possible because of Apple's restrictions: the app updating itself. Still to come there: the App Store, and home screen widgets. **[How to install it, the warnings, and what's different](docs/IPHONE.md).** The file is `restock-<version>-unsigned.ipa` on the [releases page](https://github.com/d-plenty/Restock/releases).
+Restock runs on iPhone and iPad (one app for both), with the same screens as Android. It is not on the App Store or TestFlight yet, so for now it's installed from a computer, and with a free Apple Account it has to be installed again every 7 days (your data stays). It syncs with a Restock server, with an Android phone over your Wi-Fi, and with other iPhones and iPads through a shared iCloud Drive folder or a Nextcloud or WebDAV folder. Prices are checked in the background too: a little at a time, and a longer check from your set time while the iPhone is charging and on Wi-Fi (iOS picks the exact moment). One thing isn't possible because of Apple's restrictions: the app updating itself. Still to come there: the App Store, and home screen widgets. **[How to install it, the warnings, and what's different](docs/IPHONE.md).** The file is `restock-<version>-unsigned.ipa` on the [releases page](https://github.com/plentysoftware/Restock/releases).
+
+## New in 1.0.0
+
+Restock 1.0: no more "release candidate".
+
+- **A new app.** 1.0.0 is `org.plentysoftware.restock` (the test versions were `family.plenty.restock`), so it installs beside them rather than over the top, on Android and on iPhone and iPad. To bring your things across: in the old Restock, Settings → Backups → Back up now; open 1.0.0 and tap Import from backup on the first screen. If you share with your household or a Restock server, join it again from Settings → Household sync (and remove the old phone from the server's page). Shop sign-ins are signed into again. Then delete the old Restock. F-Droid and Obtainium see it as a new app too: add it again. Shared prices and feedback now go to `restock-prices.plentysoftware.org`.
+
+- **Search starts with your own things.** Type on Home and your pantry comes up first, then what's on your shopping lists, as you type, on the phone. Tap the cart (or the − and +) to put one on your list, or the row to open it. Nothing of yours? One big button searches your shops for it. The shopping list's add box shows what's on your lists too.
+- **A deal you tap stays that deal.** Adding from a shop's specials page, or a shop's row on an item's page, keeps it at that shop as that product, and a multi-buy goes on as the whole set: Woolworths' 2 for $23 goes on as 2 at Woolworths, so the deal counts. Shopping around no longer quietly moves it to Coles.
+- **"Cheaper at Coles".** If another of your products for the item is cheaper for the same amount (5% or 50c or more), Restock asks first: the cheaper one, or yours anyway. It always asks; Settings → Shopping list turns it off.
+- **When it's on special means a real special.** It waits for a sale Restock believes (not a fake special, not "wait for a better one"), as big as the item's alert setting (15% off for most), and the cheapest way to buy it right now. It goes on the list at that shop. Now and When it's on special switch each other off.
+- **Two repeats.** Your big shop day can have a second repeat: every week for milk and bread, every 2 weeks for cream cheese. The first time you pick one, both are set (and you say whether the 2-weekly ones are first bought this coming shop or the next); if you already had a plan, turn the second on in Settings → Shopping list → Big shop day. Each item uses one or the other.
+- **Wait for a better special, with numbers.** Its card shows the shop's saving, and tapping it shows the shop's "was" price and the lowest price lately. And it's only for things the shop has on special: one at its usual price isn't on the specials page any more.
+- **Fixed:** the cart button on "Wait for a better special" cards did nothing; the strip behind the clock stayed navy on holidays.
+- **The first holiday asks.** The first time Restock opens on a holiday, it asks whether to keep the holiday animations, with a way straight to the switches.
+- **Phones say their version, or aren't synced with.** Phone to phone (Wi-Fi, a shared folder, iCloud Drive), Restock 0.20.2 and older aren't synced with any more: update every phone. Through a Restock server they still are, from 0.20.0.
+- **A Content-Security-Policy** for the app's page: scripts only from the app itself.
 
 ## New in 0.21.1
 
@@ -489,7 +506,7 @@ Restock on iPhone and iPad, and a household of both kinds of phone.
 
 ## Older versions
 
-What changed before 0.14.0 is on the [releases page](https://github.com/d-plenty/Restock/releases).
+What changed before 0.14.0 is on the [releases page](https://github.com/plentysoftware/Restock/releases).
 
 ## Accessibility
 
@@ -520,9 +537,9 @@ Read the full **[privacy policy](PRIVACY.md)** and the **[fine print](DISCLAIMER
 
 Android 8.0 or newer, including de-Googled phones. Pick one:
 
-- **Download the APK:** **[restock.apk](https://github.com/d-plenty/Restock/releases/latest/download/restock.apk)** is always the newest version, or pick one from **[Releases](../../releases)**. Open it on your phone and allow the install. To update, install the newer APK over the top; nothing is lost. From 0.20.1 Restock doesn't update itself, so F-Droid or Obtainium (next) are the easy way to stay up to date.
-- **F-Droid (Restock's own repo):** open **[d-plenty.github.io/Restock](https://d-plenty.github.io/Restock/)** on your phone and tap *Add to F-Droid*, or scan its QR code in F-Droid → Settings → Repositories. [This link](https://fdroid.link/#https://d-plenty.github.io/Restock/repo?fingerprint=74b35f1e9885dafc7c38a3cf9c7a503343a4156580760e4d257b531e74c908d6) adds it in one tap, fingerprint included. The repo's fingerprint (SHA-256) is `74b35f1e9885dafc7c38a3cf9c7a503343a4156580760e4d257b531e74c908d6`: if F-Droid shows you one, it should match. Then install Restock from F-Droid and it keeps it up to date. Works with F-Droid, Droid-ify and Neo Store. Restock isn't in the main F-Droid repository yet.
-- **Obtainium:** tap the Obtainium badge at the top on your phone, or add `https://github.com/d-plenty/Restock` in [Obtainium](https://github.com/ImranR98/Obtainium).
+- **Download the APK:** **[restock.apk](https://github.com/plentysoftware/Restock/releases/latest/download/restock.apk)** is always the newest version, or pick one from **[Releases](../../releases)**. Open it on your phone and allow the install. To update, install the newer APK over the top; nothing is lost. From 0.20.1 Restock doesn't update itself, so F-Droid or Obtainium (next) are the easy way to stay up to date.
+- **F-Droid (Restock's own repo):** open **[restock.plentysoftware.org](https://restock.plentysoftware.org/)** on your phone and tap *Add to F-Droid*, or scan its QR code in F-Droid → Settings → Repositories. [This link](https://fdroid.link/#https://restock.plentysoftware.org/repo?fingerprint=74b35f1e9885dafc7c38a3cf9c7a503343a4156580760e4d257b531e74c908d6) adds it in one tap, fingerprint included. The repo's fingerprint (SHA-256) is `74b35f1e9885dafc7c38a3cf9c7a503343a4156580760e4d257b531e74c908d6`: if F-Droid shows you one, it should match. Then install Restock from F-Droid and it keeps it up to date. Works with F-Droid, Droid-ify and Neo Store. Restock isn't in the main F-Droid repository yet.
+- **Obtainium:** tap the Obtainium badge at the top on your phone, or add `https://github.com/plentysoftware/Restock` in [Obtainium](https://github.com/ImranR98/Obtainium).
 - **iPhone and iPad:** the app is installed from a computer for now. See [iPhone and iPad](#iphone-and-ipad). 
 
 All three Android ways are the same APK, signed with the same key, so you can switch between them and updates install over the top. Nothing is lost.
@@ -541,7 +558,7 @@ All three Android ways are the same APK, signed with the same key, so you can sw
 
 ## Your own Restock server
 
-[Restock server](https://github.com/d-plenty/restock-server) is optional. It's a small server you run at home: on a NAS (TrueNAS, Synology, QNAP, Unraid), a Raspberry Pi 4 or 5, a mini PC, or as an app in Home Assistant. One `docker run` command, or a Compose file for Dockge, Portainer and TrueNAS. Then:
+[Restock server](https://github.com/plentysoftware/restock-server) is optional. It's a small server you run at home: on a NAS (TrueNAS, Synology, QNAP, Unraid), a Raspberry Pi 4 or 5, a mini PC, or as an app in Home Assistant. One `docker run` command, or a Compose file for Dockge, Portainer and TrueNAS. Then:
 
 - **It's the house.** You name it on its web page and add each phone with a one-time code (from the web page, or from an admin phone). Each phone chooses what it shares: groceries always; Keg, Health, receipts and loyalty cards only if you turn them on. Gift cards never leave the phone.
 - **It syncs around the clock,** at home and away, and keeps your household's history.
@@ -550,7 +567,7 @@ All three Android ways are the same APK, signed with the same key, so you can sw
 - **Server admin on an admin phone** (Settings → Household sync → Restock server) does most of the same from the phone.
 - **Your spending and price charts** are in Your data on each phone.
 
-The server can read what your phones share with it, so it can do all this. It's your server, so keep its data folder and backups private. Traffic between phones and the server is encrypted, even on plain http at home. The [server's README](https://github.com/d-plenty/restock-server) has the install steps for each machine.
+The server can read what your phones share with it, so it can do all this. It's your server, so keep its data folder and backups private. Traffic between phones and the server is encrypted, even on plain http at home. The [server's README](https://github.com/plentysoftware/restock-server) has the install steps for each machine.
 
 ## Restock on iPhone
 
@@ -585,7 +602,7 @@ No. Restock is local first: it works fully on your phone, with no account and no
 <details>
 <summary><strong>Is it on Google Play or the App Store?</strong></summary>
 
-Not yet. Android phones can install it from [GitHub](https://github.com/d-plenty/Restock/releases/latest/download/restock.apk), [Restock's own F-Droid repo](https://d-plenty.github.io/Restock/) or Obtainium (see [Get it](#get-it)). It isn't in the main F-Droid repository yet. The iPhone and iPad app is installed from a computer: see [iPhone and iPad](#iphone-and-ipad). The versions for Google Play and the App Store are built with every release: [what's left before they can go on the stores](docs/STORES.md).
+Not yet. Android phones can install it from [GitHub](https://github.com/plentysoftware/Restock/releases/latest/download/restock.apk), [Restock's own F-Droid repo](https://restock.plentysoftware.org/) or Obtainium (see [Get it](#get-it)). It isn't in the main F-Droid repository yet. The iPhone and iPad app is installed from a computer: see [iPhone and iPad](#iphone-and-ipad). The versions for Google Play and the App Store are built with every release: [what's left before they can go on the stores](docs/STORES.md).
 </details>
 
 <details>
@@ -649,8 +666,8 @@ Everything lives on your phone, so keep a copy somewhere else. Any of these coun
 
 1. **Phone-to-phone sync:** the other phones in your household hold a copy. Works offline, with no server.
 2. **Automatic backups into a folder:** a folder on the phone, or one that Nextcloud, Syncthing or a drive app keeps in the cloud.
-3. **Your own Restock server in Docker,** on a Raspberry Pi, mini PC or NAS: [step-by-step guides for each](https://github.com/d-plenty/restock-server#which-machine).
-4. **The same Restock server as a Home Assistant app,** if you run Home Assistant OS: [how to install it](https://github.com/d-plenty/restock-server#as-a-home-assistant-app-no-docker-needed).
+3. **Your own Restock server in Docker,** on a Raspberry Pi, mini PC or NAS: [step-by-step guides for each](https://github.com/plentysoftware/restock-server#which-machine).
+4. **The same Restock server as a Home Assistant app,** if you run Home Assistant OS: [how to install it](https://github.com/plentysoftware/restock-server#as-a-home-assistant-app-no-docker-needed).
 
 Settings → **Sync and backups** shows at a glance whether everything is kept somewhere else, and names anything that needs you. With only sync or a server, Restock suggests a backup on the phone as well: sync copies mistakes to every phone, and a server can be down when you need it. Even weekly backups kept for 4 weeks (one tap: **Back up weekly, keep 4**) cover that. You can also **Export a backup** any time. Backups can include loyalty card numbers, so keep them private. Uninstalling Restock deletes its data.
 </details>
@@ -665,7 +682,7 @@ Restock is built by one person in their spare time. Prices, shops and websites a
 | **Notice a shop isn't working** | Opening a [**Shop stopped working**](../../issues/new?template=store-broken.yml) issue. In the app, Settings → Advanced (Turn on testing features) → Diagnostics → **Send search details** saves exactly what the shop sent back. Attach that file and it can usually be fixed fast. |
 | **See the wrong product or price** | Opening a [**Wrong product or price**](../../issues/new?template=product-mismatch.yml) issue with the barcode and what the shelf says. |
 | **Use a bottle shop or chemist** | Testing it! These connections are the newest and least tested. |
-| **Run a Restock server** | Running `docker compose exec restock-server node scripts/try-search.mjs` and telling us which shops answer your server. Problems with the server itself go in [its own issues](https://github.com/d-plenty/restock-server/issues). |
+| **Run a Restock server** | Running `docker compose exec restock-server node scripts/try-search.mjs` and telling us which shops answer your server. Problems with the server itself go in [its own issues](https://github.com/plentysoftware/restock-server/issues). |
 | **Have a computer** | Running the [search test tools](tools/README.md): they search every shop from your computer and save what came back, so searches can be checked and fixed against real results. |
 | **Know your way around Apple** | Building a real iPhone app. See [Wanted: someone to bring Restock to iPhone](#wanted-someone-to-bring-restock-to-iphone). |
 | **Write code** | Picking up an issue labelled [`good first issue`](../../labels/good%20first%20issue) or [`help wanted`](../../labels/help%20wanted). Shop connections, accessibility and the features still to come are all open. Start with [CONTRIBUTING.md](CONTRIBUTING.md). |
@@ -690,7 +707,7 @@ Interested? Say hello in [Discussions](../../discussions) or on the [iPhone issu
 
 ## Roadmap
 
-Restock is at the **release candidate** stage (0.20.0 onwards are release candidates; every version before 0.20.0 was a beta, and is labelled so on the Releases page): everything planned for 1.0 is in, and it's being tested. After 1.0 there are no dates and no version numbers for what's next: each feature comes out when it's ready, and fixes come out in small updates in between, as soon as they're done. Found something? [Report a problem](../../issues/new/choose).
+**Restock 1.0.0 is out.** Versions 0.20.0 to 0.21.1 were release candidates, and every version before 0.20.0 a beta, as the Releases page labels them. From here there are no dates and no version numbers for what's next: each feature comes out when it's ready, and fixes come out in small updates in between, as soon as they're done. Found something? [Report a problem](../../issues/new/choose).
 
 **✅ Out now**
 - **Your own Restock server, as the house:** name it, add phones from its web page, and each phone chooses what it shares. It syncs around the clock, runs Home Assistant for everyone, and keeps each phone's backup.
@@ -730,13 +747,13 @@ It's here now. Every price Restock sees can help everyone else: with **Shared pr
 
 - **Only prices and products:** each product's shop, name, brand, size and barcode, and its prices by day (the shelf price, any special or multi-buy, the date).
 - **Never anything personal:** who you are, your loyalty or gift cards, your branch or location, your pantry, your shopping list or what you ticked off, your receipts, or prices you typed in. No account. The words you search are never sent either, but the products a search showed are (that's how their prices get shared), and those can hint at what was searched. (A random number for each install goes with the prices, only to tell phones apart and limit how much one sends. From 0.21.1 it's a different number from the one feedback uses, so the two can't be matched up.)
-- **Public and free:** the shared history is on GitHub in [restock-prices](https://github.com/d-plenty/restock-prices), for anyone to use. It will never be sold.
+- **Public and free:** the shared history is on GitHub in [restock-prices](https://github.com/plentysoftware/restock-prices), for anyone to use. It will never be sold.
 - **Your choice:** turn it off in Settings → Privacy and sharing. A Restock server sends nothing.
 
 An idea for later: Restock servers sharing prices with each other directly.
 
 ### The main F-Droid repository
-Restock in the main [F-Droid](https://f-droid.org) repository, built by F-Droid from the source. Until then, [Restock's own F-Droid repo](https://d-plenty.github.io/Restock/) has every release.
+Restock in the main [F-Droid](https://f-droid.org) repository, built by F-Droid from the source. Until then, [Restock's own F-Droid repo](https://restock.plentysoftware.org/) has every release.
 
 ## How it works
 
@@ -750,7 +767,7 @@ src/
   server-mode/  the Restock server's web page, which looks after the server (its phones, data and settings)
   server-core/  what the server runs from this repo: the merge engine
   shops.ts      every shop, which tab it's on and how it's reached
-android/app/src/main/java/family/plenty/restock/
+android/app/src/main/java/org/plentysoftware/restock/
                 background checks, the SQLite bridge, recalls, widgets, local sync (Sync*.java),
                 and Java twins of the verdict and shop code
 tools/          search test tools for a computer (see tools/README.md), and the sync scenarios
@@ -759,7 +776,7 @@ docs/           screenshots, the F-Droid recipe, the release guide, the stores (
 
 **Local sync**, briefly: every change to a synced table is logged in the phone's database with a time and the phone it came from. Phones find each other on the Wi-Fi with Android's network service discovery (under a random name and a tag that changes every day, so a phone can't be followed from place to place), swap whatever the other hasn't seen over a direct connection encrypted with AES-256-GCM, and the later change wins; ticks and amounts are merged separately, and a delete wins over an edit that didn't know about it. The household key is made on the owner phone and handed over only through a one-time, 10-minute pairing code, with a fresh key exchange (ECDH) so even someone who saw the code can't read the hand-over; removing a phone changes the key. Changes only the owner may make are signed by the owner phone, and each phone checks the signature. Folder and WebDAV sync use the same sealed format, one file per phone, through Restock's own small WebDAV client (https only, except for servers at home or on Tailscale). The household's keys and any drive password are sealed with a key in Android's Keystore. `tools/sync-test` runs whole households of phones through the real Java code.
 
-**Restock server**, briefly: a small Node server ([d-plenty/restock-server](https://github.com/d-plenty/restock-server)) that owns the household. Phones exchange the same sealed one-file-per-phone format as folder sync, so traffic is encrypted even over plain http; each phone joins with a one-time code and signs every request with its own ECDSA key. The server holds the household's key, merges every file into its own SQLite database with the same TypeScript merge rules the web app uses (checked against the Java code in `tools/sync-test`), and writes its own file as one more member of the household. It never contacts the shops. The protocol is in [docs/server-protocol.md](docs/server-protocol.md), the design in [docs/server-v3-design.md](docs/server-v3-design.md).
+**Restock server**, briefly: a small Node server ([plentysoftware/restock-server](https://github.com/plentysoftware/restock-server)) that owns the household. Phones exchange the same sealed one-file-per-phone format as folder sync, so traffic is encrypted even over plain http; each phone joins with a one-time code and signs every request with its own ECDSA key. The server holds the household's key, merges every file into its own SQLite database with the same TypeScript merge rules the web app uses (checked against the Java code in `tools/sync-test`), and writes its own file as one more member of the household. It never contacts the shops. The protocol is in [docs/server-protocol.md](docs/server-protocol.md), the design in [docs/server-v3-design.md](docs/server-v3-design.md).
 
 **Restock's own F-Droid repo** is built by a GitHub Action ([`fdroid-repo.yml`](.github/workflows/fdroid-repo.yml)) from each release's APK and published on GitHub Pages.
 
@@ -778,7 +795,7 @@ Shops change their websites without notice, so connections break from time to ti
 | [SECURITY.md](SECURITY.md) | Report a security problem privately |
 | [docs/RELEASING.md](docs/RELEASING.md) | How official releases are made and signed |
 | [tools/README.md](tools/README.md) | Search test tools for a computer |
-| [Restock server](https://github.com/d-plenty/restock-server) | Your own server, for sync, the web page and Restock on iPhone |
+| [Restock server](https://github.com/plentysoftware/restock-server) | Your own server, for sync, the web page and Restock on iPhone |
 | [Releases](../../releases) | Every version, with what changed |
 | [Discussions](../../discussions) | Ideas, questions and help |
 

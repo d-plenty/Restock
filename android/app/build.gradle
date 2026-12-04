@@ -17,14 +17,14 @@ gradle.taskGraph.whenReady { graph ->
 }
 
 android {
-    namespace = "family.plenty.restock"
+    namespace = "org.plentysoftware.restock"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "family.plenty.restock"
+        applicationId "org.plentysoftware.restock"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 124
-        versionName "0.21.1"
+        versionCode 125
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -64,7 +64,7 @@ android {
     }
     buildTypes {
         debug {
-            // 0.9.0: a debug build is its own app (family.plenty.restock.debug, version "0.9.0-debug"),
+            // 0.9.0: a debug build is its own app (org.plentysoftware.restock.debug, version "0.9.0-debug"),
             // signed with this computer's debug key, so it can never install over the real Restock
             // or be mistaken for it. Android shows it as a second Restock.
             applicationIdSuffix ".debug"

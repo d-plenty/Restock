@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { act } from '../../lib/undo';
 import { addListEntry, allListEntries, getSettings, nowIso, uid } from '../../lib/db';
 import { findCatalogue, type CatalogueLink } from '../../lib/catalogues';
-import { addToList } from '../../lib/listActions';
 import { buildCatalogue, doubtfulDeals } from '../../lib/myCatalogue';
 import { filterSpecials, type Special, type SpecialSort } from '../../lib/mySpecials';
 import { listLineKeys, ownSpecials, realCount } from '../../lib/ownSpecials';
@@ -12,6 +11,7 @@ import { unitTextOf } from '../../lib/searchHelp';
 import { noteSeen, seenSpecials } from '../../lib/seen';
 import { loadSpecials, type SpecialsList } from '../../lib/specials';
 import { money } from '../../lib/units';
+import { shortDate } from '../../lib/verdict';
 import { useLive } from '../../lib/useLive';
 import { chainName, SECTION_NAMES, shopDef, websiteOf, type Section, type StoreChain } from '../../shops';
 import { isNative } from '../../stores/http';
@@ -22,6 +22,7 @@ import { NoneFound } from '../simple';
 import { cleanSearch } from '../../lib/searchText';
 import { catalogueShops, httpsLink } from './Catalogues';
 import { OnlineOnlyMark } from '../tagInfo';
+import { useKeepOnList } from '../CheaperSheet';
 
 // 0.12.2: one shop's catalogue, opened from its square button on Home or from More → Your shops.
 // 0.12.3: My catalogue is merged into it, and it shows only your own things on special there: the
@@ -72,6 +73,7 @@ export function ShopCatalogueScreen({ chain }: { chain: StoreChain }) {
   const [shown, setShown] = useState(STEP);
   const [info, setInfo] = useState<Special>();
   const [added, setAdded] = useState<Set<string>>(new Set());
+  const keep = useKeepOnList();
 
   const load = async (fresh = false) => {
     if (!full || !base?.lines) return;
@@ -116,8 +118,17 @@ export function ShopCatalogueScreen({ chain }: { chain: StoreChain }) {
 
   const addLine = async (s: Special) => {
     if (s.groupId) {
-      const d = base.deals.find((x) => x.rec.group.id === s.groupId);
-      if (d && !(await addToList(d.rec.group))) nav.toast(`${d.rec.group.name} is already on your shopping list`);
+      // 1.0.0: the deal on the card, real or doubtful ("wait" cards did nothing: only the real ones
+      // were looked in), kept at this shop as this product, multi-buys as the whole set.
+      const all = [...base.deals, ...base.doubts];
+      const keyOf = (o: { product: { chain: string; storeProductId?: string; id: string } }) => `${o.product.chain}|${o.product.storeProductId ?? o.product.id}`;
+      const d = all.find((x) => x.rec.group.id === s.groupId && keyOf(x.option) === s.key) ?? all.find((x) => x.rec.group.id === s.groupId);
+      if (!d) return;
+      if (base.listed.has(d.rec.group.id)) {
+        nav.toast(`${d.rec.group.name} is already on your shopping list`);
+        return;
+      }
+      await keep.add(d.rec, d.option);
       return;
     }
     await act(`${s.name} added to your shopping list`, () =>
@@ -240,7 +251,10 @@ export function ShopCatalogueScreen({ chain }: { chain: StoreChain }) {
                 <span className="cat-tile-foot">
                   <span className="cat-tile-prices">
                     <span className="cat-tile-price num">{money(s.price)}</span>
-                    <span className={`cat-tile-save num${s.doubt ? ' doubt' : ''}`}>{s.saving > 0 ? `Save ${money(s.saving)}` : (s.note ?? 'On special')}</span>
+                    <span className={`cat-tile-save num${s.doubt ? ' doubt' : ''}`}>
+                      {/* 1.0.0: a doubtful one shows the shop's saving too (it only said "Has been cheaper") */}
+                      {s.saving > 0 ? `Save ${money(s.saving)}` : s.doubt && s.shopSaving && s.deal.tone === 'wait' ? `Save ${money(s.shopSaving)}, but…` : (s.note ?? 'On special')}
+                    </span>
                   </span>
                   <button
                     className={`btn primary plus-btn${on ? ' on' : ''}`}
@@ -273,8 +287,10 @@ export function ShopCatalogueScreen({ chain }: { chain: StoreChain }) {
             </div>
             {info.was !== undefined && (
               <div>
-                <dt>{info.from === 'yours' ? 'Usual price' : 'Was'}</dt>
-                <dd className="num">{money(info.was)}</dd>
+                <dt>{info.doubt ? `${name} says it was` : info.from === 'yours' ? 'Usual price' : 'Was'}</dt>
+                <dd className="num">
+                  <s>{money(info.was)}</s>
+                </dd>
               </div>
             )}
             {info.saving > 0 && (
@@ -283,7 +299,24 @@ export function ShopCatalogueScreen({ chain }: { chain: StoreChain }) {
                 <dd className="num">{money(info.saving)}</dd>
               </div>
             )}
-            {info.note && (
+            {info.doubt && !!info.shopSaving && info.was !== undefined && (
+              <div>
+                <dt>{name}&rsquo;s saving</dt>
+                <dd className="num">
+                  {money(info.shopSaving)} ({Math.round((info.shopSaving / info.was) * 100)}% off)
+                </dd>
+              </div>
+            )}
+            {info.low && (
+              <div>
+                <dt>Lowest lately</dt>
+                <dd className="num">
+                  {money(info.low.price)}
+                  {info.low.date ? ` on ${shortDate(info.low.date)}` : ''}
+                </dd>
+              </div>
+            )}
+            {info.note && !info.doubt && (
               <div>
                 <dt>Offer</dt>
                 <dd>{info.note}</dd>
@@ -300,7 +333,7 @@ export function ShopCatalogueScreen({ chain }: { chain: StoreChain }) {
             {info.doubt
               ? info.deal.tone === 'fake'
                 ? `This is ${info.groupName ?? 'one of your items'}. ${name} marks it as a special, but from its price history this is what it usually costs.`
-                : `This is ${info.groupName ?? 'one of your items'}. It's on special at ${name}, but it has been cheaper: worth waiting if you can.`
+                : `This is ${info.groupName ?? 'one of your items'}. It's on special at ${name}, but it's been ${info.low ? money(info.low.price) : 'cheaper'} lately: worth waiting if you can.`
               : info.from === 'yours'
               ? `This is ${info.groupName ?? 'one of your items'}: Restock has its price history, so this is a real saving against what it usually costs.`
               : `This is on your shopping list, and ${name} has it on special this week. It isn't in your pantry, so Restock doesn't watch its price or check the special is a real one.`}
@@ -338,6 +371,7 @@ export function ShopCatalogueScreen({ chain }: { chain: StoreChain }) {
           )}
         </Sheet>
       )}
+      {keep.sheet}
     </div>
   );
 }

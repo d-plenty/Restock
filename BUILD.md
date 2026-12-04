@@ -85,7 +85,7 @@ sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
 ```bash
 cd ~
-git clone https://github.com/d-plenty/Restock.git restock
+git clone https://github.com/plentysoftware/Restock.git restock
 cd ~/restock
 npm ci
 ```
@@ -171,7 +171,7 @@ npm run android:apk
 Installing over the top keeps your data. To test setup like a brand-new user, uninstall first:
 
 ```bash
-adb uninstall family.plenty.restock
+adb uninstall org.plentysoftware.restock
 adb install ~/restock/android/app/build/outputs/apk/github/release/app-github-release.apk
 ```
 
@@ -190,7 +190,7 @@ npm test
 VITE_FAKE_STORES=1 npm run dev
 ```
 
-**On the phone**, build a debug APK first (`npm run android:apk-debug`, which lands in `android/app/build/outputs/apk/github/debug/app-github-debug.apk`; release builds can't be inspected). It installs as a separate app (`family.plenty.restock.debug`, with its own data), so it never replaces the real Restock. Then, plug it in with USB debugging on, open `chrome://inspect` in Chrome or Chromium on your computer and click **inspect** under Restock: the Console shows errors from the app. Background checks log with:
+**On the phone**, build a debug APK first (`npm run android:apk-debug`, which lands in `android/app/build/outputs/apk/github/debug/app-github-debug.apk`; release builds can't be inspected). It installs as a separate app (`org.plentysoftware.restock.debug`, with its own data), so it never replaces the real Restock. Then, plug it in with USB debugging on, open `chrome://inspect` in Chrome or Chromium on your computer and click **inspect** under Restock: the Console shows errors from the app. Background checks log with:
 
 ```bash
 adb logcat -s RestockCheck
@@ -200,17 +200,17 @@ Tapping **Check now** in the app runs exactly the same code as the background ch
 
 ## The Restock server's web app and core
 
-The [Restock server](https://github.com/d-plenty/restock-server) runs two things built from this repo: the web app (also what goes on an iPhone's home screen) and the core (the merge engine, Home Assistant's sync and the shop search). You only need these if you work on the server or build its image yourself; its Docker build makes them on its own.
+The [Restock server](https://github.com/plentysoftware/restock-server) runs two things built from this repo: the web app (also what goes on an iPhone's home screen) and the core (the merge engine, Home Assistant's sync and the shop search). You only need these if you work on the server or build its image yourself; its Docker build makes them on its own.
 
 ```bash
 cd ~/restock
-git clone https://github.com/d-plenty/restock-server.git server   # once: the server's code, inside this checkout
+git clone https://github.com/plentysoftware/restock-server.git server   # once: the server's code, inside this checkout
 npm run build:server-web     # the web app, into server/public/app/
 npm run build:server-core    # the core, into server/core/restock-core.mjs
 cd server && npm test        # the server's tests, with that core
 ```
 
-The server needs Node 22.13 or newer. How to run it is in [its README](https://github.com/d-plenty/restock-server#readme).
+The server needs Node 22.13 or newer. How to run it is in [its README](https://github.com/plentysoftware/restock-server#readme).
 
 ## The Google Play version
 

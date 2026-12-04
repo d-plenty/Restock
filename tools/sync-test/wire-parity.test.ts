@@ -7,16 +7,19 @@ import { expect, it } from 'vitest';
 import { createSqlJsDriver } from '../../src/lib/sql/sqljs';
 import { initDb, updateSettings } from '../../src/lib/db';
 import { signedText, verifySig, signWithPkcs8 } from '../../src/server-mode/crypto';
-import { AsyncSyncEngine } from '../../src/server-mode/engine';
+import { AsyncSyncEngine, sayAppVersion } from '../../src/server-mode/engine';
 import { asyncSyncDbOf, syncDbOf } from '../../src/server-mode/sqldb';
 import { nodeLan } from '../../src/ios/nodeLan';
 import { WifiHouse } from '../../src/ios/wire';
+
+// 1.0.0: phones say their version to each other (the iPhone app does as it starts); one that doesn't is too old.
+sayAppVersion('1.0.0');
 
 const CP = process.env.PARITY_CP ?? '';
 const OUT = process.env.PARITY_OUT ?? 'tools/sync-test/out';
 
 function javaPhone(id: string, role: 'owner' | 'joiner') {
-  const p = spawn('java', ['-cp', CP, 'family.plenty.restock.WirePeer', OUT, id, role], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const p = spawn('java', ['-cp', CP, 'org.plentysoftware.restock.WirePeer', OUT, id, role], { stdio: ['pipe', 'pipe', 'inherit'] });
   const lines = createInterface({ input: p.stdout });
   const waiting: ((l: string) => void)[] = [];
   const got: string[] = [];

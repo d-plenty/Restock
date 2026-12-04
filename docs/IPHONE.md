@@ -24,7 +24,7 @@ from the Android app.
 - A Windows 10 or 11 PC, or a Mac.
 - Your Apple Account (the free kind is fine).
 - The file **`restock-<version>-unsigned.ipa`** from the newest release on
-  [the Restock releases page](https://github.com/d-plenty/Restock/releases), under Assets.
+  [the Restock releases page](https://github.com/plentysoftware/Restock/releases), under Assets.
 
 ## Installing with Sideloadly (Windows or Mac)
 

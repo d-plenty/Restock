@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { initDb, updateSettings } from '../lib/db';
 import { createSqlJsDriver } from '../lib/sql/sqljs';
 import { signedText, signWithPkcs8, verifySig } from '../server-mode/crypto';
-import { AsyncSyncEngine } from '../server-mode/engine';
+import { AsyncSyncEngine, sayAppVersion } from '../server-mode/engine';
+
+// 1.0.0: a phone that doesn't say its version isn't synced with: these iPhones say they're 1.0.0 (as the app does as it starts, ios/sync.ts).
+sayAppVersion('1.0.0');
 import { asyncSyncDbOf, syncDbOf } from '../server-mode/sqldb';
 import { nodeLan } from './nodeLan';
 import { dayTag, isWifiCode, pairingTag, parseCode, WifiHouse, type Found, type Photos } from './wire';
@@ -102,7 +105,6 @@ describe('0.14.0: two iPhones syncing over the Wi-Fi', () => {
   }, 60_000);
 
   it('0.20.3: phones say their Restock version; one older than 0.20.0 is told to update and nothing is swapped, until it is updated', async () => {
-    const { sayAppVersion } = await import('../server-mode/engine');
     const air = new Map<string, Found>();
     const a = await iphone('a1a1a1a1a1a1a1a1', air);
     const b = await iphone('b2b2b2b2b2b2b2b2', air);
@@ -125,13 +127,18 @@ describe('0.14.0: two iPhones syncing over the Wi-Fi', () => {
       expect((await b.house.syncAll()).reached).toBe(1);
       expect(b.names()).toBe('Rice');
       expect((await a.e.meta('old_peer'))).toBeNull();
-      // a phone that says nothing (0.20.2 and older) is still taken
+      // 1.0.0: a phone that says nothing (0.20.2 and older) is turned away too, told to get 0.20.3 or newer
       sayAppVersion(undefined);
       a.raw.run("INSERT INTO items (id, name, created_at, section) VALUES ('i-tea', 'Tea', 'x', 'pantry')");
+      expect((await b.house.syncAll()).reached).toBe(0);
+      expect(b.names()).toBe('Rice');
+      expect(b.house.lastError).toMatch(/Update Restock on this phone to 0\.20\.3 or newer/);
+      expect(JSON.parse((await a.e.meta('old_peer'))!)).toMatchObject({ app: '0.20.2 or older' });
+      sayAppVersion('1.0.0');
       expect((await b.house.syncAll()).reached).toBe(1);
       expect(b.names()).toBe('Rice|Tea');
     } finally {
-      sayAppVersion(undefined);
+      sayAppVersion('1.0.0');
     }
   });
 

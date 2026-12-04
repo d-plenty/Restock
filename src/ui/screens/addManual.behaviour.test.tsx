@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { allGroups, allListEntries } from '../../lib/db';
 import { cleanup, freshData, screen, show, tap, type, waitFor } from '../../test/screen';
+import { act, fireEvent, within } from '@testing-library/react';
 import { AddScreen } from './Add';
 
 beforeEach(() => freshData({ empty: true }));
@@ -57,11 +58,16 @@ describe('Add → More ways to add → Add manually', () => {
     expect(screen.getByRole('button', { name: 'Saturday' }).getAttribute('aria-pressed')).toBe('true');
     expect(document.body.textContent).toMatch(/You shop on Saturday\..*Sunday night/);
     await tap('Wednesday');
-    await tap('2 weeks');
+    // the first repeat's chips (the second repeat has its own row)
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('group', { name: 'How often' })).getByRole('button', { name: '2 weeks' }));
+    });
+    // 1.0.0: the second repeat (every 2 weeks to start with) moves to every week
+    expect(within(screen.getByRole('group', { name: 'Second repeat, how often' })).getByRole('button', { name: '1 week' }).getAttribute('aria-pressed')).toBe('true');
     expect(document.body.textContent).toMatch(/You shop on Wednesday, every 2 weeks\..*Thursday night/);
     expect(await shopPlan()).toBeUndefined();
     await tap(/^Save$/);
-    await waitFor(async () => expect(await shopPlan()).toMatchObject({ day: 3, every: 2 }));
+    await waitFor(async () => expect(await shopPlan()).toMatchObject({ day: 3, every: 2, second: { every: 1 } }));
     // back on the boxes: Every 2 weeks is ticked, nothing added yet
     await waitFor(() => expect(screen.getByRole('button', { name: /^Every 2 weeks/ }).getAttribute('aria-pressed')).toBe('true'));
     expect(document.body.textContent).toMatch(/Goes to your pantry, the list when it’s on special and the list every 2 weeks\./);

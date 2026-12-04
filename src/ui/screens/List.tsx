@@ -1,5 +1,7 @@
 import { WaitingForSpecial } from './WaitingForSpecial';
 import { autoClearOn } from '../../lib/listAutoClear';
+import { ownSearch } from '../../lib/ownSearch';
+import { ListHits } from '../OwnResults';
 import { useResetOn } from '../useResetOn';
 import { useChunks } from '../useChunks';
 import { CheckStockButton } from '../CheckStock';
@@ -226,20 +228,8 @@ export function useListAdd(entries: ListEntry[], recs: Recommendation[], section
   // Typing in "Add anything": your own pantry items that match come first (0.7.4), so "Nescafe"
   // adds the Nescafe you track, with its photo and cheapest shop, not a blank line.
   const typed = cleanSearch(text).toLowerCase();
-  const words = typed.split(/\s+/).filter((w) => w.length > 1);
-  const pantryMatches = typed
-    ? recs
-        .filter((r) => {
-          const hay = `${r.group.name} ${r.options.map((o) => o.product.name).join(' ')}`.toLowerCase();
-          return words.length ? words.every((w) => hay.includes(w)) : hay.includes(typed);
-        })
-        .sort(
-          (a, b) =>
-            Number(!a.group.name.toLowerCase().startsWith(typed)) - Number(!b.group.name.toLowerCase().startsWith(typed)) ||
-            a.group.name.localeCompare(b.group.name),
-        )
-        .slice(0, 4)
-    : [];
+  // 1.0.0: the same search as Home's (lib/ownSearch.ts): item and product names, accents and all.
+  const pantryMatches = typed ? ownSearch(typed, recs, [], 4).pantry : [];
   const exactPantry = recs.find((r) => r.group.name.trim().toLowerCase() === typed);
   const addFromPantry = async (r: Recommendation) => {
     await add(r.group.name, r.group.id);
@@ -734,6 +724,11 @@ export function ListScreen() {
           ))}
         </div>
       )}
+      {/* 1.0.0: and what's on your lists already (any list), with how many: as Home's search shows it */}
+      {cleanSearch(text) && allRecs && allEntries && (() => {
+        const hits = ownSearch(text, allRecs, allEntries, 6).lists;
+        return hits.length ? <ListHits hits={hits} /> : null;
+      })()}
       {text.trim() && (
         <div className="two add-choices">
           <button className="btn" onClick={() => void add(text)}>
@@ -1325,6 +1320,8 @@ export function EditEntry({
       categoryId: categoryId || undefined,
       // The price was that shop's; a different shop means it's not known any more.
       ...((chain || undefined) !== entry.chain ? { price: undefined } : {}),
+      // 1.0.0: a linked line's product was kept at its old shop: at another, it's the best there.
+      ...(linked && (chain || undefined) !== entry.chain ? { product: undefined } : {}),
     }));
     onClose();
   };

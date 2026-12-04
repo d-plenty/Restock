@@ -359,6 +359,7 @@ export function shopTotals(entries: ListEntry[], recs: Recommendation[], allChai
     return rec.options.filter((o) => o.role === 'main' && !notAt.has(o.product.chain) && (o.product.chain !== 'costco' || costcoDecides()));
   };
   const byGroup = new Map(recs.map((r) => [r.group.id, { ...r, options: usable(r) }]));
+  const allOf = new Map(recs.map((r) => [r.group.id, r.options]));
   // One item's buy from these products: your pick for as many as are on the list, or with
   // "Any size" the cheapest way to get that amount.
   const buy = (rec: Recommendation, opts: Option[], qty: number) =>
@@ -372,8 +373,12 @@ export function shopTotals(entries: ListEntry[], recs: Recommendation[], allChai
     packs: got.packs,
   });
   const linked = open
-    .map((e) => ({ rec: e.groupId ? byGroup.get(e.groupId) : undefined, qty: Math.max(1, e.qty ?? 1) }))
-    .filter((x): x is { rec: Recommendation; qty: number } => !!x.rec);
+    .map((e) => {
+      const rec = e.groupId ? byGroup.get(e.groupId) : undefined;
+      return { rec, qty: Math.max(1, e.qty ?? 1), pin: rec ? pinOf(e, rec, allOf.get(rec.group.id) ?? [], chains) : undefined };
+    })
+    .filter((x): x is { rec: Recommendation; qty: number; pin: Pin | undefined } => !!x.rec);
+  const pins = new Map(linked.filter((x) => x.pin).map((x) => [x.rec.group.id, x.pin!]));
   // One-off buys with a price (0.9.0), as the list prices them. One at a shop that isn't one of these
   // (not going there today) isn't counted, and isn't "without a price" either.
   const notLinked = open.filter((e) => !(e.groupId && byGroup.has(e.groupId)));
@@ -387,18 +392,26 @@ export function shopTotals(entries: ListEntry[], recs: Recommendation[], allChai
 
   // Each item's line at each store that has one of your picks (the same line that store's total uses).
   const linesAt = new Map<string, Map<Chain3, ShopLine>>();
-  for (const { rec, qty } of linked) {
+  for (const { rec, qty, pin } of linked) {
     const at = new Map<Chain3, ShopLine>();
     for (const chain of chains) {
-      const here = buy(
-        rec,
-        rec.options.filter((o) => o.product.chain === chain),
-        qty,
-      );
+      // 1.0.0: a line kept at a shop (a deal tapped there, or its Shop set by hand) buys that there.
+      const pinned = pin?.chain === chain ? pin.option : undefined;
+      const here: Got = pinned
+        ? { pick: pinned, outOfStock: pinned.product.inStock === false }
+        : buy(
+            rec,
+            rec.options.filter((o) => o.product.chain === chain),
+            qty,
+          );
       if (!here.pick) continue;
       const l = line(rec, here, qty);
       // With "Any size" the cost of getting your amount is the like-for-like cost.
-      const fair = here.packs ? lineCost(l.pick, l.qty) : (fairCost(rec, chain, qty) ?? sameAmountCost(here.pick, usual(rec), qty));
+      const fair = pinned
+        ? sameAmountCost(pinned, usual(rec), qty)
+        : here.packs
+          ? lineCost(l.pick, l.qty)
+          : (fairCost(rec, chain, qty) ?? sameAmountCost(here.pick, usual(rec), qty));
       at.set(chain, { ...l, yours: here.pick, fair });
     }
     linesAt.set(rec.group.id, at);
@@ -468,7 +481,9 @@ export function shopTotals(entries: ListEntry[], recs: Recommendation[], allChai
   const around: ShopTotals['around'] = { total: 0, lines: [], missing: [], chains: [] };
   const pickFor = new Map<string, ShopLine>();
   for (const { rec } of linked) {
-    const one = cheapestLine(rec.group.id);
+    // 1.0.0: a kept line stays at its shop; the rest go to their cheapest.
+    const kept = pins.get(rec.group.id);
+    const one = (kept && linesAt.get(rec.group.id)?.get(kept.chain)) || cheapestLine(rec.group.id);
     if (!one) {
       around.missing.push(rec.group.name);
       continue;
@@ -504,6 +519,27 @@ export function shopTotals(entries: ListEntry[], recs: Recommendation[], allChai
   const sortBy = (s: ShopTotal) => (s.missing.length ? withElsewhere(s, by) : measure(s, by));
   stores.sort((a, b) => a.missing.length - b.missing.length || sortBy(a) - sortBy(b) || a.total - b.total);
   return { stores, around, pickFor, linked: linked.length, unpriced, oneOffs, by };
+}
+
+/** 1.0.0: where a list line is kept: its shop, and what it buys there. */
+export interface Pin {
+  chain: Chain3;
+  option: Option;
+}
+
+/**
+ * 1.0.0: a line linked to an item can be kept at one shop: a deal tapped on a shop's page or an
+ * item's row (its shop and the product, `product.storeProductId`), or a Shop set by hand on the line
+ * (its shop only: the best of your products there). Undefined when it isn't kept, the shop isn't one
+ * of these, or nothing there has a price, so it goes to its cheapest as before.
+ */
+export function pinOf(e: ListEntry, rec: Recommendation, all: Option[], chains: readonly Chain3[]): Pin | undefined {
+  const chain = e.chain as Chain3 | undefined;
+  if (!e.groupId || !chain || !chains.includes(chain)) return undefined;
+  const id = e.product?.chain === chain ? e.product.storeProductId : undefined;
+  const exact = id ? all.find((o) => o.product.chain === chain && o.product.storeProductId === id && o.price !== undefined) : undefined;
+  const option = exact ?? best(rec.options.filter((o) => o.product.chain === chain), 'unit', Math.max(1, e.qty ?? 1)).pick;
+  return option ? { chain, option } : undefined;
 }
 
 interface AroundPlan {

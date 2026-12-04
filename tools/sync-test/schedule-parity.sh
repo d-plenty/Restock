@@ -8,8 +8,8 @@ set -e
 cd "$(dirname "$0")/../.."
 : "${ORGJSON:?Set ORGJSON to the org.json jar (https://github.com/stleary/JSON-java)}"
 npx vitest run src/lib/checkSchedule.test.ts >/dev/null
-J=android/app/src/main/java/family/plenty/restock
+J=android/app/src/main/java/org/plentysoftware/restock
 O=tools/sync-test/out
 rm -rf $O/schedule-classes && mkdir -p $O/schedule-classes
-javac -nowarn -d $O/schedule-classes -cp "$ORGJSON" tools/sync-test/family/plenty/restock/CheckScheduleTest096.java $J/CheckSchedule.java
-java -cp "$O/schedule-classes:$ORGJSON" family.plenty.restock.CheckScheduleTest096 tools/sync-test/schedule-fixtures.json
+javac -nowarn -d $O/schedule-classes -cp "$ORGJSON" tools/sync-test/org/plentysoftware/restock/CheckScheduleTest096.java $J/CheckSchedule.java
+java -cp "$O/schedule-classes:$ORGJSON" org.plentysoftware.restock.CheckScheduleTest096 tools/sync-test/schedule-fixtures.json

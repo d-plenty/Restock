@@ -8,12 +8,12 @@ import { SHARED_PRICE_SHOPS } from '../shops';
 // 0.9.14: "Send prices back" (Settings → Privacy and sharing, on unless turned off). What a search
 // shows from Coles, Woolworths and Aldi waits in the "priceShareOutbox" store entry, and
 // PriceShare.java sends it, with the prices price checks read, to Restock's shared price service
-// (restock-prices.plenty.family/share/prices). Only what the shop's website said: a price typed in
+// (restock-prices.plentysoftware.org/share/prices). Only what the shop's website said: a price typed in
 // by hand is never in a search result or a price check, so it never goes. Android app only.
 
 // 0.11.3: one list (shops.ts SHARED_PRICE_SHOPS) for what is sent and what is downloaded. Costco is no longer shared.
 export const SHARE_SHOPS = SHARED_PRICE_SHOPS;
-export const SHARE_URL = 'https://restock-prices.plenty.family/share/prices';
+export const SHARE_URL = 'https://restock-prices.plentysoftware.org/share/prices';
 const OUTBOX = 'priceShareOutbox';
 const MAX_WAITING = 4000;
 const SEND_AFTER_MS = 2 * 60_000;

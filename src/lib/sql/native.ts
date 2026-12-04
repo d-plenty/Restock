@@ -2,7 +2,7 @@ import { registerPlugin, type PermissionState, type PluginListenerHandle } from 
 import type { RunResult, SqlDriver, SqlOp, SqlValue } from './driver';
 import type { Section } from '../../shops';
 
-/** Bridge to the app's own Java code in android/app/src/main/java/family/plenty/restock. */
+/** Bridge to the app's own Java code in android/app/src/main/java/org/plentysoftware/restock. */
 interface RestockNativePlugin {
   sqlQuery(opts: { sql: string; values: SqlValue[] }): Promise<{ rows: Record<string, unknown>[] }>;
   sqlRun(opts: { sql: string; values: SqlValue[] }): Promise<RunResult>;

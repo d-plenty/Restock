@@ -759,7 +759,7 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
             <strong>Don't have a server yet?</strong>
             <span className="small">
               One <code>docker run</code> command sets it up on a NAS or home server, or install it as an app in Home Assistant:{' '}
-              <a href="https://github.com/d-plenty/restock-server" target="_blank" rel="noreferrer">
+              <a href="https://github.com/plentysoftware/restock-server" target="_blank" rel="noreferrer">
                 how to set up a Restock server
               </a>
               .

@@ -636,7 +636,7 @@ public class RestockApplePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
     private func secretQuery(_ key: String) -> [String: Any] {
         return [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "family.plenty.restock",
+            kSecAttrService as String: "org.plentysoftware.restock",
             kSecAttrAccount as String: key
         ]
     }

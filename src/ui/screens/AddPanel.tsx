@@ -52,7 +52,7 @@ export function AddPanel(p: {
   panelOpen: boolean;
   pickedCategory: string | undefined;
   picks: Map<string, StoreProduct>;
-  save: (target: Target, auto?: { special?: boolean; weekly?: boolean }) => Promise<void>;
+  save: (target: Target, auto?: { special?: boolean; weekly?: boolean; weekly2?: boolean }) => Promise<void>;
   saveAttach: () => Promise<void>;
   saving: boolean;
   section: Section;
@@ -233,7 +233,7 @@ export function AddPanel(p: {
                     pantryTitle={pickedCategory ? addToWord(pickedCategory).replace(/^./, (c) => c.toUpperCase()) : SECTION_NAMES[section]}
                     start={{ pantry: toPantry }}
                     busy={!!busyAs}
-                    onDone={(w) => void save(w.pantry ? (w.list ? 'both' : 'pantry') : 'list', { special: w.special, weekly: w.weekly })}
+                    onDone={(w) => void save(w.pantry ? (w.list ? 'both' : 'pantry') : 'list', { special: w.special, weekly: w.weekly, weekly2: w.weekly2 })}
                   />
                 )}
                 {tabHidden && (

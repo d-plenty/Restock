@@ -13,7 +13,7 @@ import UIKit
 
 enum RestockStore {
     /// One at a time, off the main thread.
-    static let queue = DispatchQueue(label: "family.plenty.restock.store")
+    static let queue = DispatchQueue(label: "org.plentysoftware.restock.store")
 
     static func folder() throws -> URL {
         let base = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)

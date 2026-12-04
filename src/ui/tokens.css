@@ -437,31 +437,38 @@
 
 /* ---------- 0.16.0: the holidays (lib/holiday.ts), on the default theme only ----------
    The bars take the holiday's colours, the gold and the main buttons follow, and everything else
-   stays as it is (text colours too, so they stay readable in dark mode). Set on <html data-holiday> by lib/theme.ts, and gone again when the holiday is. */
-:root[data-holiday='christmas'] {
+   stays as it is (text colours too, so they stay readable in dark mode). Set on <html data-holiday> by lib/theme.ts, and gone again when the holiday is.
+   1.0.0: the strip behind the clock (--shade-bg) takes the top's first colour too (it stayed navy),
+   and [data-theme][data-style] makes a holiday win over true black's bars as well. */
+:root[data-holiday='christmas'][data-theme][data-style] {
+  --shade-bg: #a3162a;
   --more-top: linear-gradient(160deg, #a3162a 0%, #6e0d1c 100%);
   --tabbar-bg: #7a0f20;
   --green-solid: #0f6b3a;
 }
-:root[data-holiday='halloween'] {
+:root[data-holiday='halloween'][data-theme][data-style] {
+  --shade-bg: #3a1d5c;
   --more-top: linear-gradient(160deg, #3a1d5c 0%, #1c0f33 100%);
   --tabbar-bg: #24123f;
   --gold: #ff8a1c;
   --green-solid: #a34a00;
 }
-:root[data-holiday='easter'] {
+:root[data-holiday='easter'][data-theme][data-style] {
+  --shade-bg: #4a86c8;
   --more-top: linear-gradient(160deg, #4a86c8 0%, #2f5f9e 100%);
   --tabbar-bg: #2f5f9e;
   --gold: #ffe28a;
   --green-solid: #23774a;
 }
-:root[data-holiday='australia'] {
+:root[data-holiday='australia'][data-theme][data-style] {
+  --shade-bg: #00964a;
   --more-top: linear-gradient(160deg, #00964a 0%, #006b31 100%);
   --tabbar-bg: #006b31;
   --green-solid: #012169;
 }
 
-:root[data-holiday='newyear'] {
+:root[data-holiday='newyear'][data-theme][data-style] {
+  --shade-bg: #2a2f7a;
   --more-top: linear-gradient(160deg, #2a2f7a 0%, #0d1240 100%);
   --tabbar-bg: #141a52;
   --green-solid: #6a2fb0;

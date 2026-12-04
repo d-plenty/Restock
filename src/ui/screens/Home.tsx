@@ -30,6 +30,9 @@ import { useNav } from '../nav';
 import { RecallBanner } from './Recalls';
 import { CardExpiryNotice } from './CardExpiryNotice';
 import { AddBar } from '../simple';
+import { OwnResults } from '../OwnResults';
+import { ownSearch } from '../../lib/ownSearch';
+import { cleanSearch } from '../../lib/searchText';
 import { yourShops } from './Catalogues';
 import { shopTileNote } from '../../lib/ownSpecials';
 import { ownCounts } from '../../lib/ownSpecialsLive';
@@ -58,6 +61,8 @@ export function HomeScreen() {
   const progress = refresh.stage === 'prices' ? (refresh.progress ?? [0, 1]) : undefined;
 
   const cards = useLive(allCards, []);
+  // 1.0.0: what's typed in the search box: your own things show first (OwnResults)
+  const [typed, setTyped] = useState('');
   const [testing, setTesting] = useState(false);
   // 0.10.2: the background checks' log (above the early return: hooks always run in the same order).
   const runs = useLive(getCheckLog, []) ?? [];
@@ -68,6 +73,12 @@ export function HomeScreen() {
   }, []);
   if (!allRecs || !settings || !allEntries) return <ScreenWaiting back={false} name="Home" />;
   const { on, recs, totals, openLines, worth, saving, onlineWorth } = weekDeals(allRecs, settings, allEntries);
+  // 1.0.0: on to the shops with what was typed (Add, already searching for it)
+  const goAdd = () => {
+    const q = cleanSearch(typed);
+    setTyped('');
+    nav.push({ name: 'add', query: q || undefined });
+  };
   const shops = yourShops(settings);
   // Only warn about shops you still use, on a tab that's switched on.
   const failing = failingAll.filter((f) => on.some((sec) => searchChainsIn(settings.enabledChains, sec).includes(f.chain)));
@@ -174,7 +185,10 @@ export function HomeScreen() {
 
       {/* 0.12.0: adding starts here: search, or the barcode button (Add was a tab in the middle of the bar) */}
       {/* On a Restock server's web page there's no shop search (shops turn web pages away), so no search box here: Pantry says where adding is done. */}
-      <AddBar />
+      <AddBar placeholder="Search your pantry, or add something" value={typed} onValue={setTyped} onSearch={(q) => {
+          const f = q ? ownSearch(q, recs, allEntries) : undefined;
+          return !!f && f.pantry.length + f.lists.length > 0;
+        }} />
       {worth.length > 0 && (
         <div className="navy-sum">
           <span>
@@ -186,6 +200,28 @@ export function HomeScreen() {
       )}
       </div>
 
+      {/* 1.0.0: searching starts with your own things: your pantry, then your shopping lists, then the shops */}
+      {cleanSearch(typed) && (
+        <OwnResults
+          typed={cleanSearch(typed)}
+          recs={recs}
+          entries={allEntries}
+          more={
+            <button className="btn primary block own-more" onClick={() => goAdd()}>
+              <Icon name="search" size={18} /> Add &ldquo;{cleanSearch(typed)}&rdquo; to your pantry
+            </button>
+          }
+          none={
+            <div className="card own-none" role="status">
+              <strong>&ldquo;{cleanSearch(typed)}&rdquo; isn&rsquo;t in your pantry yet</strong>
+              <span className="small">Would you like to add it? Restock looks for it at your shops.</span>
+              <button className="btn primary block" onClick={() => goAdd()}>
+                <Icon name="plus" size={18} /> Add it to your pantry
+              </button>
+            </div>
+          }
+        />
+      )}
       {/* 0.12.10: a shop you stepped out of (or that Android closed): pick it up, or begin again */}
       <TripCard open={allEntries.filter((e) => !e.checked).length} />
       {/* 0.10.12: a newer Restock is out: first thing on Home, until it's installed */}

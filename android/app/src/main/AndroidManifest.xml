@@ -44,7 +44,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- The launcher icon. One entry per icon colour (Settings → Look and colours → App icon);
+        <!-- The launcher icon. One entry per icon colour (Settings → Make it yours → App icon);
              exactly one is switched on at a time. Green is the default. -->
         <activity-alias
             android:name=".IconGreen"
@@ -301,7 +301,7 @@
         </receiver>
 
         <!-- 0.8.0: phone-to-phone sync. "Ready to sync" keeps Restock listening for the household's
-             other phones on the same Wi-Fi (a quiet notification; off in Settings → Sync). -->
+             other phones on the same Wi-Fi (a quiet notification; off in Settings → Household sync). -->
         <service
             android:name=".SyncService"
             android:exported="false"

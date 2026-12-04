@@ -8,8 +8,8 @@
         android:shortcutShortLabel="@string/shortcut_scan">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="family.plenty.restock.MainActivity"
-            android:targetPackage="family.plenty.restock">
+            android:targetClass="org.plentysoftware.restock.MainActivity"
+            android:targetPackage="org.plentysoftware.restock">
             <extra android:name="restockAction" android:value="scan" />
         </intent>
     </shortcut>
@@ -20,8 +20,8 @@
         android:shortcutShortLabel="@string/shortcut_list">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="family.plenty.restock.MainActivity"
-            android:targetPackage="family.plenty.restock">
+            android:targetClass="org.plentysoftware.restock.MainActivity"
+            android:targetPackage="org.plentysoftware.restock">
             <extra android:name="restockAction" android:value="list" />
         </intent>
     </shortcut>
@@ -32,8 +32,8 @@
         android:shortcutShortLabel="@string/shortcut_receipt">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="family.plenty.restock.MainActivity"
-            android:targetPackage="family.plenty.restock">
+            android:targetClass="org.plentysoftware.restock.MainActivity"
+            android:targetPackage="org.plentysoftware.restock">
             <extra android:name="restockAction" android:value="receipt" />
         </intent>
     </shortcut>

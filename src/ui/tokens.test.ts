@@ -114,3 +114,19 @@ describe('chart axes (web Data tab)', () => {
     expect(moneyAxis(1500, true)).toBe('$1.5k');
   });
 });
+
+// 1.0.0: on a holiday the strip behind the clock stayed navy under a red (or green, purple…) top.
+describe('1.0.0: each holiday colours the strip behind the clock as well as the top', () => {
+  const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
+  const blocks = [...css.matchAll(/:root\[data-holiday='([a-z]+)'\]([^{]*)\{([^}]*)\}/g)];
+  it('every holiday sets --shade-bg to the first colour of its top, and wins over true black', () => {
+    expect(blocks.map((b) => b[1]).sort()).toEqual(['australia', 'christmas', 'easter', 'halloween', 'newyear']);
+    for (const [, name, sel, body] of blocks) {
+      const shade = /--shade-bg:\s*(#[0-9a-f]{6})/i.exec(body)?.[1];
+      const top = /--more-top:\s*linear-gradient\(\d+deg,\s*(#[0-9a-f]{6})/i.exec(body)?.[1];
+      expect(shade, name).toBeDefined();
+      expect(shade?.toLowerCase(), name).toBe(top?.toLowerCase());
+      expect(sel.trim(), name).toBe('[data-theme][data-style]');
+    }
+  });
+});

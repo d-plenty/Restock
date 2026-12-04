@@ -42,6 +42,9 @@ export interface Special {
   doubt?: boolean;
   /** 0.20.0: the price is the shop's online-only special (lib/onlineOnly.ts). Always shown marked. */
   onlineOnly?: boolean;
+  /** 1.0.0: a doubtful one: what the shop says it saves (shown, never added up), and its lowest lately. */
+  shopSaving?: number;
+  low?: { price: number; date?: string };
 }
 
 /** The Pantry's own words for a judged sale (ui/simple.tsx recNote says the same). */
@@ -86,6 +89,8 @@ export const fromDoubt = (d: CatalogueDeal): Special | undefined => {
     name: o.product.name,
     price: o.price,
     saving: 0,
+    ...(d.was !== undefined && d.shopSaving ? { was: d.was, shopSaving: d.shopSaving } : {}),
+    ...(d.low ? { low: d.low } : {}),
     imageUrl: o.product.imageUrl,
     from: 'yours',
     groupId: d.rec.group.id,

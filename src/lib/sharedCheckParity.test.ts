@@ -8,7 +8,7 @@ const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 describe('which checks are shared (0.20.2)', () => {
   const check = read('./check.ts');
-  const plugin = read('../../android/app/src/main/java/family/plenty/restock/RestockNativePlugin.java');
+  const plugin = read('../../android/app/src/main/java/org/plentysoftware/restock/RestockNativePlugin.java');
   it('iPhone: every check but one by hand', () => {
     expect(check).toContain('shared: opts?.shared ?? !opts?.byHand');
   });

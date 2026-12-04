@@ -9,7 +9,7 @@ import { problems } from './diagnostics';
 // off), and an email only if the person wants a reply. With no connection it waits on this phone
 // and goes the next time Feedback is opened or Restock starts.
 
-const FEEDBACK_URL = 'https://restock-prices.plenty.family/feedback';
+const FEEDBACK_URL = 'https://restock-prices.plentysoftware.org/feedback';
 export const FEEDBACK_KINDS = [
   { id: 'wrong', label: "Something's wrong" },
   { id: 'idea', label: 'An idea' },

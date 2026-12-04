@@ -18,8 +18,10 @@ import { addListEntry, allListEntries, nowIso, refresh } from './db';
 import { autoShared, setAutoSharing, sharedIds } from './sharedIds';
 import { buzz } from './listActions';
 import { loadRecommendations } from './recs';
-import type { Option, Recommendation } from './verdict';
-import { chainName } from '../shops';
+import { meetsLevel, type Option, type Recommendation } from './verdict';
+import { chainName, costcoDecides } from '../shops';
+import { cheapestNow } from './cheaper';
+import { notAtChains } from './picks';
 import type { Group } from '../types';
 
 const KV = 'waitForSpecial';
@@ -45,7 +47,7 @@ export const setWaitingForSpecial = (groupId: string, on: boolean): Promise<void
  * The line for an item that was waiting, unless it's on the list already. Its id comes from the item
  * and when it was asked for, so two phones that find the special at the same moment add one line.
  */
-async function addWaited(group: Group, asked: string): Promise<boolean> {
+async function addWaited(group: Group, asked: string, o?: Option): Promise<boolean> {
   if ((await allListEntries()).some((e) => !e.checked && e.groupId === group.id)) return false;
   const stamp = Date.parse(asked);
   await addListEntry({
@@ -53,7 +55,20 @@ async function addWaited(group: Group, asked: string): Promise<boolean> {
     text: group.name,
     groupId: group.id,
     categoryId: group.categoryId,
-    qty: 1,
+    // 1.0.0: at the shop and as the product that's on special, a multi-buy as its whole set.
+    ...(o
+      ? {
+          chain: o.product.chain,
+          product: {
+            chain: o.product.chain,
+            name: o.product.name,
+            ...(o.product.storeProductId ? { storeProductId: o.product.storeProductId } : {}),
+            ...(o.product.imageUrl ? { imageUrl: o.product.imageUrl } : {}),
+            ...(o.product.size ? { size: o.product.size } : {}),
+          },
+        }
+      : {}),
+    qty: Math.max(1, o?.multi?.n ?? 1),
     section: group.section ?? 'pantry',
     checked: false,
     createdAt: nowIso(),
@@ -63,14 +78,32 @@ async function addWaited(group: Group, asked: string): Promise<boolean> {
 }
 
 /**
- * The item's special right now, if it has one: one of your products for it (or one you're also happy
- * with) that its shop has on special today, cheapest first. A special that has ended, or a price too
- * old to trust, doesn't count; nor does an online-only special unless that shop's switch is on
- * (those aren't specials at all then: lib/onlineOnly.ts).
+ * The item's special right now, if it has a real one (1.0.0: it was any shop's "special" sign, so a
+ * fake special, a "wait for a better one", or a 2 for $23 dearer than Coles' 24-pack all counted).
+ * All of these:
+ * - Restock judges it a sale (Great deal, On special or Small saving): not a fake special, not
+ *   "wait for a better special", not a special that has ended, not a price too old to trust, and
+ *   not a member price without the card;
+ * - as big a sale as the item's alert setting asks (On special, 15%+, for most; lib/verdict.ts
+ *   meetsLevel: one setting for "tell me" and "add it");
+ * - the cheapest way to buy it right now, for the same amount, at shops it's bought at.
+ * One of your products for it, or one you're also happy with; cheapest first.
  */
-export function specialNow(rec: Pick<Recommendation, 'options'>): Option | undefined {
+export function specialNow(rec: Pick<Recommendation, 'group' | 'options'>): Option | undefined {
+  const notAt = new Set(notAtChains(rec.group, (id) => rec.options.find((x) => x.product.id === id)?.product.chain));
   return rec.options
-    .filter((o) => o.stats.current?.isSpecial && !o.verdict.stale && o.price !== undefined)
+    .filter(
+      (o) =>
+        o.price !== undefined &&
+        !o.locked &&
+        !o.verdict.stale &&
+        o.product.inStock !== false &&
+        !notAt.has(o.product.chain) &&
+        (o.product.chain !== 'costco' || costcoDecides()) &&
+        (o.verdict.kind === 'great' || o.verdict.kind === 'good' || o.verdict.kind === 'small') &&
+        meetsLevel(o, rec.group) &&
+        cheapestNow(rec, o),
+    )
     .sort((a, b) => (a.unitPrice ?? a.price ?? 0) - (b.unitPrice ?? b.price ?? 0))[0];
 }
 
@@ -112,7 +145,7 @@ export function addSpecialsToList(): Promise<SpecialAdded[]> {
         }
         const o = specialNow(rec);
         if (!o) continue;
-        if (await addWaited(rec.group, w[id])) added.push({ name: rec.group.name, chain: o.product.chain, price: o.price! });
+        if (await addWaited(rec.group, w[id], o)) added.push({ name: rec.group.name, chain: o.product.chain, price: o.price! });
         done.push(id);
       }
       if (done.length) {

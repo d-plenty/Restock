@@ -10,7 +10,7 @@ Restock keeps everything on your phone, but it still handles things worth protec
 2. Click **Report a vulnerability**.
 3. Say what you found, how to make it happen, and what someone could do with it.
 
-This covers the Restock server ([d-plenty/restock-server](https://github.com/d-plenty/restock-server)) too: report its problems here as well.
+This covers the Restock server ([plentysoftware/restock-server](https://github.com/plentysoftware/restock-server)) too: report its problems here as well.
 
 You'll get a reply as soon as possible, usually within a week. Once it's fixed, you'll be credited in the release notes if you'd like to be.
 
@@ -28,4 +28,4 @@ A shop's website blocking Restock or your server, or wrong prices, aren't securi
 
 ## Supported versions
 
-Only the latest release of the app and of the server gets fixes while Restock is a release candidate.
+Only the latest release of the app and of the server gets fixes.

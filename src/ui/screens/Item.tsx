@@ -1,4 +1,4 @@
-import { DAY_NAMES, everyWords, setWeekly, shopPlan, weeklyItems } from '../../lib/weekly';
+import { DAY_NAMES, everyWords, repeatOf, setWeekly, shopPlan, weeklyOf, type Which } from '../../lib/weekly';
 import { OptionTile, ShopDaySheet, weeklySub } from '../WhereTo';
 import { setWaitingForSpecial, specialNow, waitingForSpecial } from '../../lib/waitForSpecial';
 import { useNow } from '../useNow';
@@ -6,8 +6,8 @@ import { ShelfNotices } from './ShelfNotices';
 import { useRef, useState } from 'react';
 import { flavourNoteFor, flavourSets } from '../../lib/flavours';
 import { act } from '../../lib/undo';
-import { allCategories, allListEntries, cardChains, deleteGroup, getGroup, groupProductIds, openEntryForGroup, readingsFor, removeProductFromGroup, updateGroup } from '../../lib/db';
-import { addToList as addToListUndoable, takeOffList } from '../../lib/listActions';
+import { allCategories, allListEntries, cardChains, deleteGroup, deleteListEntries, getGroup, groupProductIds, openEntryForGroup, readingsFor, removeProductFromGroup, updateGroup } from '../../lib/db';
+import { addToList as addToListUndoable, keepOnList, takeOffList } from '../../lib/listActions';
 import { MARKET_SHOPS } from '../../lib/market';
 import { sharedOn } from '../../lib/priceShare';
 import { genericName, nameHasSize } from '../../lib/naming';
@@ -33,6 +33,8 @@ import { HaveSheet, useInventory } from '../Inventory';
 import { notAtChains } from '../../lib/picks';
 import { PriceHistory } from './ItemHistory';
 import { EditSheet, PriceSheet, OptionSheet } from './ItemSheets';
+import { useKeepOnList } from '../CheaperSheet';
+import { buyWords } from '../../lib/cheaper';
 
 const BANNER: Record<Recommendation['action'], string> = {
   buy: 'green',
@@ -137,6 +139,12 @@ export function unitText(o: Option, style?: CompareStyle) {
   return priceLine(o.product, o.price, style).text;
 }
 
+/** 1.0.0: what "When it's on special" waits for, in the item's alert setting's words. */
+export function waitWords(g: Pick<Group, 'alertLevel' | 'alertPct'>): string {
+  const off = g.alertLevel === 'any' ? 'any saving' : g.alertLevel === 'great' ? '30% off or more' : g.alertLevel === 'custom' ? `${g.alertPct ?? 30}% off or more` : '15% off or more';
+  return `${off}, cheapest anywhere`;
+}
+
 export function ItemScreen({ groupId }: { groupId: string }) {
   const now = useNow(60_000);
   const nav = useNav();
@@ -150,7 +158,7 @@ export function ItemScreen({ groupId }: { groupId: string }) {
       openEntryForGroup(groupId),
       cardChains(),
       waitingForSpecial(),
-      weeklyItems(),
+      weeklyOf(),
       shopPlan(),
     ]);
     // Deleted on another phone (or a moment ago): show "Item removed".
@@ -166,7 +174,8 @@ export function ItemScreen({ groupId }: { groupId: string }) {
       // 0.20.3: waiting to go on the list when it's on special (lib/waitForSpecial.ts)
       waiting: waitingIds.has(groupId),
       // 0.20.3: goes back on the list after each big shop (lib/weekly.ts)
-      weekly: weeklyIds.has(groupId),
+      // 1.0.0: which repeat it's in (1, or the second), if any
+      weekly: weeklyIds.get(groupId),
       plan,
     };
   }, [groupId]);
@@ -184,6 +193,7 @@ export function ItemScreen({ groupId }: { groupId: string }) {
   const [rangeWeeks, setRangeWeeks] = useState<number>();
   const adding = useRef(false);
   const [checkingCostco, setCheckingCostco] = useState(false); // 0.9.6 (review L1): "Check at Costco"
+  const keep = useKeepOnList(); // 1.0.0: a shop's row kept on the list there (CheaperSheet.tsx)
   if (data === undefined) return <ScreenWaiting title="Item" />;
   if (data === null) {
     return (
@@ -272,20 +282,24 @@ export function ItemScreen({ groupId }: { groupId: string }) {
       }
       const added = await addToListUndoable(group); // 0.9.5 (undo)
       if (!added) nav.toast('Already on your shopping list');
+      // 1.0.0: Now and When it's on special are one or the other: on the list now, it isn't waiting.
+      else if (waiting) await setWaitingForSpecial(group.id, false);
     } finally {
       adding.current = false;
     }
   };
 
   // 0.20.3: "Every week": back on the list after each big shop. The first time, which day that is gets asked.
-  const toggleWeekly = async () => {
-    if (weekly) {
+  // 1.0.0: one of two repeats (every week, every 2 weeks); tapping the other moves it.
+  const toggleWeekly = async (which: Which = 1) => {
+    const rp = plan && repeatOf(plan, which);
+    if (weekly === which) {
       await setWeekly(group.id, false);
-      nav.toast(`${group.name} is no longer added ${everyWords(plan?.every ?? 1).toLowerCase()}`);
-    } else if (!plan) setAskDay(true);
+      nav.toast(`${group.name} is no longer added ${everyWords(rp?.every ?? 1).toLowerCase()}`);
+    } else if (!plan || !rp) setAskDay(true);
     else {
-      await setWeekly(group.id, true);
-      nav.toast(`${group.name} goes on your list after each ${DAY_NAMES[plan.day]} shop`);
+      await setWeekly(group.id, true, which);
+      nav.toast(rp.every === 1 ? `${group.name} goes on your list after each ${DAY_NAMES[plan.day]} shop` : `${group.name} goes on your list after your ${DAY_NAMES[plan.day]} shop, ${everyWords(rp.every).toLowerCase()}`);
     }
   };
 
@@ -296,14 +310,28 @@ export function ItemScreen({ groupId }: { groupId: string }) {
       nav.toast(`No longer waiting for a special on ${group.name}`);
       return;
     }
-    if (specialNow(rec)) {
-      const added = await addToListUndoable(group);
-      if (!added) nav.toast('Already on your shopping list');
-      else nav.toast(`${group.name} is on special now, so it’s on your shopping list`);
+    // 1.0.0: a real special now (lib/waitForSpecial.ts specialNow: Restock's judgement, the item's
+    // alert setting, and the cheapest way to buy it) goes on now, kept at that shop. Anything less
+    // (a "special" that's been better, or dearer than another shop) waits, as asked.
+    const now = specialNow(rec);
+    if (now) {
+      if (onList) {
+        nav.toast(`${group.name} is a real special now (${buyWords(now)} at ${chainName(now.product.chain)}), and it’s on your list already`);
+        return;
+      }
+      await act(`${group.name} is a real special now: ${buyWords(now)} at ${chainName(now.product.chain)}, so it’s on your list`, () => keepOnList(group, now));
       return;
     }
+    // On the list already: it comes off (with Undo), and waits instead.
     await setWaitingForSpecial(group.id, true);
-    nav.toast(`${group.name} goes on your shopping list when it’s on special`);
+    if (onList) {
+      const ids = (await allListEntries()).filter((e) => !e.checked && e.groupId === group.id).map((e) => e.id);
+      if (ids.length) {
+        await act(`${group.name} is off your list: it goes back on when it’s a real special`, () => deleteListEntries(ids));
+        return;
+      }
+    }
+    nav.toast(`${group.name} goes on your shopping list when it’s a real special`);
   };
 
   const row = (o: Option, tag?: 'cheapest' | 'swap') => (
@@ -465,8 +493,8 @@ export function ItemScreen({ groupId }: { groupId: string }) {
                 <strong>Now</strong> puts it on the list for this trip.
               </p>
               <p>
-                <strong>When it&rsquo;s on special</strong> is for something you want, but not until it&rsquo;s on sale. Restock keeps checking its price as usual, and when a price check finds it on special at one of your shops it goes on your
-                shopping list and you&rsquo;re told. That happens once: turn it on again to wait for the next special.
+                <strong>When it&rsquo;s on special</strong> is for something you want, but not until it&rsquo;s on sale. Restock keeps checking its price as usual, and when a price check finds a real special it goes on your
+                shopping list, at that shop, and you&rsquo;re told. A real special is one Restock judges a sale (not a fake special, and not one that&rsquo;s been better), at least as big as this item&rsquo;s alert setting, and the cheapest way to buy it right now. That happens once: turn it on again to wait for the next special. It and Now are one or the other.
               </p>
               <p>
                 <strong>{everyWords(plan?.every ?? 1)}</strong> is for what you buy every shop. It goes back on your list the evening after your big shop, unless it&rsquo;s already there. Change the day, or how often, in Settings, Shopping
@@ -477,8 +505,9 @@ export function ItemScreen({ groupId }: { groupId: string }) {
           </span>
         </div>
         <OptionTile icon="cart" title="Now" sub={onList ? 'On your shopping list' : 'For this trip'} on={!!onList} onClick={addToList} />
-        <OptionTile icon="tag" title="When it’s on special" sub={waiting ? 'Waiting: added when the price drops' : 'Restock adds it when the price drops'} on={waiting} onClick={() => void waitForSpecial()} />
-        <OptionTile icon="refresh" title={everyWords(plan?.every ?? 1)} sub={weeklySub(plan)} on={weekly} onClick={() => void toggleWeekly()} />
+        <OptionTile icon="tag" title="When it’s on special" sub={waiting ? `Waiting for ${waitWords(group)}` : 'Restock adds it when it’s a real special'} on={waiting} onClick={() => void waitForSpecial()} />
+        <OptionTile icon="refresh" title={everyWords(plan?.every ?? 1)} sub={weeklySub(plan)} on={weekly === 1} onClick={() => void toggleWeekly(1)} />
+        {plan?.second && <OptionTile icon="refresh" title={everyWords(plan.second.every)} sub={weeklySub(plan, 2)} on={weekly === 2} onClick={() => void toggleWeekly(2)} />}
       </div>
       {askDay && (
         <ShopDaySheet
@@ -910,8 +939,24 @@ export function ItemScreen({ groupId }: { groupId: string }) {
       )}
       {sheet === 'price' && <PriceSheet options={rec.options} productId={chartOption?.product.id} onClose={() => setSheet(undefined)} />}
       {typeof sheet === 'object' && (
-        <OptionSheet group={group} option={sheet.option} options={rec.options} wantUnit={sheet.wantUnit} onClose={() => setSheet(undefined)} />
+        <OptionSheet
+          group={group}
+          option={sheet.option}
+          options={rec.options}
+          wantUnit={sheet.wantUnit}
+          onClose={() => setSheet(undefined)}
+          onKeep={
+            sheet.option.role === 'main'
+              ? () => {
+                  const o = sheet.option;
+                  setSheet(undefined);
+                  void keep.add(rec, o);
+                }
+              : undefined
+          }
+        />
       )}
+      {keep.sheet}
     </div>
   );
 }

@@ -6,7 +6,7 @@
 # sync code uses (Net, and what it uses) are found through -sourcepath.
 # 0.9.3: household settings (SyncTest093), and phones on 0.9.0–0.9.2 reading a 0.9.3 phone's file
 # (tools/sync-test/old, compiled against each version's code from the repo's tags).
-# 0.9.2: then phones and a real Restock server (github.com/d-plenty/restock-server cloned next to
+# 0.9.2: then phones and a real Restock server (github.com/plentysoftware/restock-server cloned next to
 # this repo, or RESTOCK_SERVER_DIR; needs Node 22+, no npm install there).
 # Run from the repo root:  ORGJSON=~/json-20240303.jar bash tools/sync-test/run.sh
 
@@ -14,16 +14,16 @@ set -e
 cd "$(dirname "$0")/../.."
 : "${ORGJSON:?Set ORGJSON to the org.json jar (https://github.com/stleary/JSON-java)}"
 npx vitest run --config tools/sync-test/vitest.config.ts tools/sync-test/schema.test.ts >/dev/null
-J=android/app/src/main/java/family/plenty/restock
+J=android/app/src/main/java/org/plentysoftware/restock
 O=tools/sync-test/out
 rm -rf $O/classes && mkdir -p $O/classes
 cp tools/sync-test/bridge.py $O/
-javac -nowarn -d $O/classes -cp "$ORGJSON" -sourcepath android/app/src/main/java tools/sync-test/family/plenty/restock/*.java $J/SyncEngine.java $J/SyncHousehold.java $J/SyncWire.java $J/SyncFolder.java $J/SyncDav.java $J/Shops.java $J/Net.java
-java -cp "$O/classes:$ORGJSON" family.plenty.restock.SyncTest090 "$O"
-java -cp "$O/classes:$ORGJSON" family.plenty.restock.SyncFamily "$O"
-java -cp "$O/classes:$ORGJSON" family.plenty.restock.SyncTest091 "$O"
+javac -nowarn -d $O/classes -cp "$ORGJSON" -sourcepath android/app/src/main/java tools/sync-test/org/plentysoftware/restock/*.java $J/SyncEngine.java $J/SyncHousehold.java $J/SyncWire.java $J/SyncFolder.java $J/SyncDav.java $J/Shops.java $J/Net.java
+java -cp "$O/classes:$ORGJSON" org.plentysoftware.restock.SyncTest090 "$O"
+java -cp "$O/classes:$ORGJSON" org.plentysoftware.restock.SyncFamily "$O"
+java -cp "$O/classes:$ORGJSON" org.plentysoftware.restock.SyncTest091 "$O"
 # 0.9.3: household-wide settings and the phone's summary for the web.
-java -cp "$O/classes:$ORGJSON" family.plenty.restock.SyncTest093 "$O"
+java -cp "$O/classes:$ORGJSON" org.plentysoftware.restock.SyncTest093 "$O"
 
 # 0.9.3: phones still on 0.9.0, 0.9.1 and 0.9.2 (their own sync code and database layout, from the
 # repo's tags) read a 0.9.3 phone's file: the new data is passed over, the rest comes in as before.
@@ -36,7 +36,7 @@ for tag in base090 base091 v092; do
   rm -rf $OS/src $OS/classes && mkdir -p $OS/src $OS/classes
   git archive "$tag" android/app/src/main/java | tar -x -C $OS/src
   cp tools/sync-test/bridge.py $OS/
-  javac -nowarn -d $OS/classes -cp "$ORGJSON" -sourcepath $OS/src/android/app/src/main/java tools/sync-test/old/OldReader.java tools/sync-test/family/plenty/restock/TestDb.java
+  javac -nowarn -d $OS/classes -cp "$ORGJSON" -sourcepath $OS/src/android/app/src/main/java tools/sync-test/old/OldReader.java tools/sync-test/old/TestDb.java
   java -cp "$OS/classes:$ORGJSON" family.plenty.restock.OldReader "$OS" "$O/old-reader" "$tag"
 done
 
@@ -48,20 +48,20 @@ if git rev-parse -q --verify "refs/tags/v094" >/dev/null 2>&1; then
   rm -rf $OS && mkdir -p $OS/src $OS/classes
   git archive v094 android/app/src/main/java | tar -x -C $OS/src
   cp tools/sync-test/bridge.py $O/migrations.json $OS/
-  javac -nowarn -d $OS/classes -cp "$ORGJSON" -sourcepath $OS/src/android/app/src/main/java tools/sync-test/old/OldPhone094.java tools/sync-test/family/plenty/restock/TestDb.java
+  javac -nowarn -d $OS/classes -cp "$ORGJSON" -sourcepath $OS/src/android/app/src/main/java tools/sync-test/old/OldPhone094.java tools/sync-test/old/TestDb.java
   OLD094="$OS/classes:$ORGJSON;$(cd $OS && pwd)"
 fi
-RESTOCK_OLD094="$OLD094" java -cp "$O/classes:$ORGJSON" family.plenty.restock.SyncTest095 "$O"
+RESTOCK_OLD094="$OLD094" java -cp "$O/classes:$ORGJSON" org.plentysoftware.restock.SyncTest095 "$O"
 # 0.9.6: "Move to" another list (moveLine.ts), on the Wi-Fi and through a shared folder.
-java -cp "$O/classes:$ORGJSON" family.plenty.restock.SyncTest096 "$O"
+java -cp "$O/classes:$ORGJSON" org.plentysoftware.restock.SyncTest096 "$O"
 # 0.9.6: Wi-Fi sync is its own feature, off in a server's house unless set up (an earlier real use is kept).
-java -cp "$O/classes:$ORGJSON" family.plenty.restock.SyncWifiTest096 "$O"
+java -cp "$O/classes:$ORGJSON" org.plentysoftware.restock.SyncWifiTest096 "$O"
 # 0.9.6 (review H1, L2): Costco and the shared shopping list and items.
 
 # 0.14.0: the Wi-Fi for Export data → Send to another phone (LanBridge.java), against itself.
 rm -rf $O/lan-classes && mkdir -p $O/lan-classes
-javac -nowarn -d $O/lan-classes -cp "$ORGJSON" -sourcepath android/app/src/main/java tools/sync-test/family/plenty/restock/LanBridgeTest.java android/app/src/main/java/family/plenty/restock/LanBridge.java android/app/src/main/java/family/plenty/restock/SyncWire.java
-java -cp "$O/lan-classes:$ORGJSON" family.plenty.restock.LanBridgeTest
+javac -nowarn -d $O/lan-classes -cp "$ORGJSON" -sourcepath android/app/src/main/java tools/sync-test/org/plentysoftware/restock/LanBridgeTest.java android/app/src/main/java/org/plentysoftware/restock/LanBridge.java android/app/src/main/java/org/plentysoftware/restock/SyncWire.java
+java -cp "$O/lan-classes:$ORGJSON" org.plentysoftware.restock.LanBridgeTest
 
 bash tools/sync-test/web-parity.sh
 # 0.14.0: the iPhone's phone-to-phone sync (src/ios/wire.ts) against this Java code, over real sockets.
@@ -72,13 +72,13 @@ bash tools/sync-test/market-parity.sh
 bash tools/sync-test/ha-parity.sh
 
 # Phones syncing through a real Restock server. The server lives in its own repo
-# (github.com/d-plenty/restock-server): clone it next to this one, or set RESTOCK_SERVER_DIR.
+# (github.com/plentysoftware/restock-server): clone it next to this one, or set RESTOCK_SERVER_DIR.
 # 0.15.0: only as the house (v3): the 0.9.2 server scenarios (a 0.9.3 household kept as sealed files)
 # are gone with that way of keeping one.
 SERVER_DIR=${RESTOCK_SERVER_DIR:-}
 [ -z "$SERVER_DIR" ] && for d in server ../restock-server; do [ -f "$d/src/server.mjs" ] && SERVER_DIR=$d && break; done
 if [ -z "$SERVER_DIR" ]; then
-  echo "Restock server scenarios skipped: clone github.com/d-plenty/restock-server next to this repo (or set RESTOCK_SERVER_DIR) to run them."
+  echo "Restock server scenarios skipped: clone github.com/plentysoftware/restock-server next to this repo (or set RESTOCK_SERVER_DIR) to run them."
   exit 0
 fi
 export RESTOCK_SERVER_DIR=$(cd "$SERVER_DIR" && pwd)
@@ -105,7 +105,7 @@ if grep -qs "/api/v3/" "$SERVER_DIR"/src/v3/*.mjs; then
     curl -sf "$u/api/v3/health" >/dev/null || { echo "A v3 Restock server didn't start:"; cat "$D"/v3-*.log; exit 1; }
   done
   mkdir -p "$D/v3state"
-  RESTOCK_OLD094="$OLD094" java -cp "$O/classes:$ORGJSON" family.plenty.restock.SyncServerV3Test "$O" "${URLS[@]}" "$D/v3state"
+  RESTOCK_OLD094="$OLD094" java -cp "$O/classes:$ORGJSON" org.plentysoftware.restock.SyncServerV3Test "$O" "${URLS[@]}" "$D/v3state"
 else
   echo "Restock server v3 scenarios skipped: this server has no /api/v3 yet."
 fi

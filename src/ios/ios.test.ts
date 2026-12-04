@@ -124,7 +124,7 @@ describe('iPhone app: the project and its build', () => {
   });
   it('has the same app ID as Android and runs on iOS 15 and later', () => {
     const proj = read('../../ios/App/App.xcodeproj/project.pbxproj');
-    expect(proj).toContain('PRODUCT_BUNDLE_IDENTIFIER = family.plenty.restock;');
+    expect(proj).toContain('PRODUCT_BUNDLE_IDENTIFIER = org.plentysoftware.restock;');
     expect(proj).toContain('IPHONEOS_DEPLOYMENT_TARGET = 15.0;');
   });
   it('the GitHub build signs nothing and holds no keys', () => {
@@ -291,8 +291,8 @@ describe('0.13.2: the screens', () => {
     expect(plist).toContain('NSAllowsArbitraryLoads');
     expect(plist).toContain('<string>_restocksync._tcp</string>');
     // The background task's name is the same in the code and in the list iOS checks it against.
-    expect(plist).toContain('<string>family.plenty.restock.refresh</string>');
-    expect(read('../../ios/App/App/RestockBackground.swift')).toContain('static let taskId = "family.plenty.restock.refresh"');
+    expect(plist).toContain('<string>org.plentysoftware.restock.refresh</string>');
+    expect(read('../../ios/App/App/RestockBackground.swift')).toContain('static let taskId = "org.plentysoftware.restock.refresh"');
   });
   it('every method the TypeScript side calls is one the Swift side has', () => {
     const swift = read('../../ios/App/App/RestockApple.swift');

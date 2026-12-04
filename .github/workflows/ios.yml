@@ -125,13 +125,13 @@ jobs:
           xcrun simctl boot "$PHONE"
           xcrun simctl bootstatus "$PHONE" -b
           xcrun simctl install "$PHONE" "$APP"
-          xcrun simctl launch "$PHONE" family.plenty.restock
+          xcrun simctl launch "$PHONE" org.plentysoftware.restock
           sleep 10
           xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/out/after-10-seconds.png" || true
           sleep 20
           xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/out/after-30-seconds.png" || true
           xcrun simctl spawn "$PHONE" log show --last 2m --style compact --predicate 'process == "App"' > "$RUNNER_TEMP/out/app-log.txt" 2>&1 || true
-          if xcrun simctl spawn "$PHONE" launchctl list | grep -q family.plenty.restock; then
+          if xcrun simctl spawn "$PHONE" launchctl list | grep -q org.plentysoftware.restock; then
             echo "Restock is still running after 30 seconds."
           else
             echo "::error::Restock isn't running 30 seconds after it was opened in the simulator. Its log is in this run's files (ios-simulator)."

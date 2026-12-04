@@ -108,8 +108,8 @@ describe('the privacy policy', () => {
 
   it('0.9.13 to 0.10.0: says what feedback and Shared prices send, and where', () => {
     const text = render();
-    expect(text).toContain('restock-prices.plenty.family');
-    expect(text).toContain('restock-prices.plenty.family/share/prices');
+    expect(text).toContain('restock-prices.plentysoftware.org');
+    expect(text).toContain('restock-prices.plentysoftware.org/share/prices');
     expect(text).toContain('Attach diagnostics');
     expect(text).toMatch(/"Shared prices" is on unless you turn it off/);
     // 0.9.14: it sends now, so the policy no longer says it doesn't.

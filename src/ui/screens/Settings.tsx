@@ -473,6 +473,24 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
                 </select>
               </span>
             </label>
+            {/* 1.0.0: "Cheaper at Coles" when one shop's product is added and another is cheaper (CheaperSheet.tsx). This phone's own. */}
+            <label className="row" data-search="cheaper another shop ask pop up warn">
+              <span className="grow">
+                <span className="title">Tell me if another shop is cheaper</span>
+                <span className="small">
+                  <Brief title="Tell me if another shop is cheaper">
+                    When you add a deal from one shop and another shop has it cheaper for the same amount, Restock asks which you&rsquo;d like. Off, it adds what you picked without asking.
+                  </Brief>
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                className="switch"
+                checked={settings.cheaperAsk !== false}
+                onChange={(e) => void updateSettings({ cheaperAsk: e.target.checked ? undefined : false }, { local: true })}
+                aria-label="Tell me if another shop is cheaper"
+              />
+            </label>
             {/* 0.10.2: how shopping mode starts (picking one there saves it here too). */}
             <label className="row field-row">
               <span className="grow">
@@ -751,7 +769,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
             {row("What's new", `What changed in Restock ${version} and the versions before it`, () => nav.push({ name: 'whatsnew' }))}
             {row('Check my shops are working', 'Tries a search at each of your shops and shows what happens', () => setTesting(true))}
             {row('Send feedback', 'Good or bad, tell us what works and what doesn’t. Screenshots welcome.', () => nav.push({ name: 'feedback' }))}
-            <a className="row" href="https://github.com/d-plenty/Restock/issues" target="_blank" rel="noreferrer">
+            <a className="row" href="https://github.com/plentysoftware/Restock/issues" target="_blank" rel="noreferrer">
               <span className="grow">
                 <span className="title">Restock on GitHub</span>
                 <span className="small">Known problems, and reporting one if you have a GitHub account</span>
@@ -860,11 +878,11 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
             <Logo size={40} />
           </div>
           <p className="small" style={{ textAlign: 'center' }}>
-            Restock {version}{fromAStore() ? '' : ' release candidate'} · free and open source
+            Restock {version} · free and open source
             <br />
             Your data stays on this phone, and your household's phones and server only if you share
             <br />
-            <a href="https://github.com/d-plenty/Restock" target="_blank" rel="noreferrer">
+            <a href="https://github.com/plentysoftware/Restock" target="_blank" rel="noreferrer">
               Source code and bug reports on GitHub
             </a>
           </p>

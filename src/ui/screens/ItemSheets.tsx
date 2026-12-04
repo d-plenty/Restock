@@ -106,7 +106,7 @@ export function EditSheet({
     if (takenItem) {
       setTakenSaid(true);
       // Save is at the bottom of the sheet and the name is at the top: bring the reason into view.
-      requestAnimationFrame(() => document.getElementById('edit-name-taken')?.scrollIntoView({ block: 'center' }));
+      requestAnimationFrame(() => document.getElementById('edit-name-taken')?.scrollIntoView?.({ block: 'center' }));
       return false;
     }
     const t = parseFloat(target.replace(/[^0-9.]/g, ''));
@@ -381,10 +381,13 @@ export function OptionSheet({
   options,
   wantUnit,
   onClose,
+  onKeep,
 }: {
   group: Group;
   option: Option;
   options: Option[];
+  /** 1.0.0: "Put this on my list at Woolworths": kept there as this product (CheaperSheet.useKeepOnList). */
+  onKeep?: () => void;
   /** 0.11.2: opened from "Measured differently": the measure your other picks use, with the amount left to type. */
   wantUnit?: 'g' | 'ml' | 'ea';
   onClose: () => void;
@@ -426,6 +429,11 @@ export function OptionSheet({
 
   return (
     <Sheet title={option.product.name} onClose={onClose}>
+      {onKeep && option.price !== undefined && (
+        <button className="btn primary" onClick={onKeep}>
+          <Icon name="cartPlus" size={18} /> {option.multi ? `Add ${option.multi.n} at ${chainName(option.product.chain)} (${option.multi.n} for ${money(option.multi.total)})` : `Put this on my list at ${chainName(option.product.chain)}`}
+        </button>
+      )}
       <button className="btn" onClick={() => setLooking(true)}>
         <Icon name="info" size={18} /> Photo and product details
       </button>

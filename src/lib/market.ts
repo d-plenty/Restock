@@ -11,7 +11,7 @@ import { giveUpAfter } from './giveUp';
 // what you track leaves the phone.
 
 export const MARKET_SOURCE = 'restock-prices';
-const WINDOW_BASE = 'https://raw.githubusercontent.com/d-plenty/restock-prices/main/window/';
+const WINDOW_BASE = 'https://raw.githubusercontent.com/plentysoftware/restock-prices/main/window/';
 
 /** The three lengths, as Settings shows them. */
 const MARKET_WINDOWS = [

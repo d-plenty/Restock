@@ -63,7 +63,7 @@ describe('Costco 0.9.7: the search', () => {
     expect(isPressOnlyShop('costco')).toBe(true);
     expect(isPressOnlyShop('coles')).toBe(false);
     expect(readFileSync('src/lib/check.ts', 'utf8')).toMatch(/!isPressOnlyShop\(p\.chain\) && isPageless/);
-    expect(readFileSync('android/app/src/main/java/family/plenty/restock/PriceChecker.java', 'utf8')).toMatch(/"costco"\.equals\(chain\)\) continue/);
+    expect(readFileSync('android/app/src/main/java/org/plentysoftware/restock/PriceChecker.java', 'utf8')).toMatch(/"costco"\.equals\(chain\)\) continue/);
   });
 });
 
@@ -91,9 +91,9 @@ describe('Costco 0.9.7: an ordinary shop', () => {
   });
 
   it('the Java sync and settings share it too', () => {
-    const java = readFileSync('android/app/src/main/java/family/plenty/restock/SyncEngine.java', 'utf8');
+    const java = readFileSync('android/app/src/main/java/org/plentysoftware/restock/SyncEngine.java', 'utf8');
     expect(java).not.toMatch(/if \("costco"\.equals\(chain\)\) return LOCAL_TAB;/);
     expect(java).toMatch(/if \(!LOCAL_ONLY\) return false;/);
-    expect(readFileSync('android/app/src/main/java/family/plenty/restock/SharedSettings.java', 'utf8')).not.toMatch(/!"costco"\.equals\(id\)/);
+    expect(readFileSync('android/app/src/main/java/org/plentysoftware/restock/SharedSettings.java', 'utf8')).not.toMatch(/!"costco"\.equals\(id\)/);
   });
 });

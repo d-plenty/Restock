@@ -18,6 +18,12 @@ export interface CatalogueDeal {
   saving: number;
   /** One line under the price: "Save $1.40", "$2.80 each when you buy 2", "$0.91 less than Coles". */
   note: string;
+  /**
+   * 1.0.0: a doubtful one (wait, or not a real special): what the shop says it saves against its
+   * "was" price (never counted in the totals), and the lowest it's been, which is why it's "wait".
+   */
+  shopSaving?: number;
+  low?: { price: number; date?: string };
 }
 
 interface CataloguePage {
@@ -89,6 +95,7 @@ function saleDeal(rec: Recommendation, o: Option): CatalogueDeal | undefined {
  * sale there (`real`) are left out. For a shop's page only: they never count as on special.
  */
 export function doubtfulDeals(recs: Recommendation[], chain: string, real: CatalogueDeal[]): CatalogueDeal[] {
+  // 1.0.0: only what the shop itself marks as a special (verdict.ts says "wait" only then too).
   const has = new Set(real.map((d) => d.rec.group.id));
   const out: CatalogueDeal[] = [];
   for (const rec of recs) {
@@ -96,10 +103,30 @@ export function doubtfulDeals(recs: Recommendation[], chain: string, real: Catal
     const notAt = new Set(notAtChains(rec.group, (id) => rec.options.find((o) => o.product.id === id)?.product.chain));
     if (notAt.has(chain)) continue;
     const o = rec.options
-      .filter((x) => x.role === 'main' && x.product.chain === chain && x.price !== undefined && x.product.inStock !== false && (x.verdict.kind === 'fake' || x.verdict.kind === 'wait'))
+      .filter(
+        (x) =>
+          x.role === 'main' &&
+          x.product.chain === chain &&
+          x.price !== undefined &&
+          x.product.inStock !== false &&
+          (!!x.stats.current?.isSpecial || !!x.multi) &&
+          (x.verdict.kind === 'fake' || x.verdict.kind === 'wait'),
+      )
       .sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity))[0];
     if (!o) continue;
-    out.push({ rec, option: o, badge: o.verdict.kind === 'fake' ? 'NOT A REAL SPECIAL' : 'WAIT', saving: 0, note: o.verdict.kind === 'fake' ? 'Its usual price' : 'Has been cheaper' });
+    // 1.0.0: what the shop says it was, and the lowest Restock has seen, are kept (they weren't shown).
+    const was = o.stats.current?.wasPrice ?? (o.multi ? o.shelfPrice : undefined) ?? o.stats.typical;
+    const shopSaving = was !== undefined && o.price !== undefined && was - o.price > 0.004 ? was - o.price : undefined;
+    const low = o.verdict.kind === 'wait' && o.stats.low !== undefined ? { price: o.stats.low, ...(o.stats.lowDate ? { date: o.stats.lowDate } : {}) } : undefined;
+    out.push({
+      rec,
+      option: o,
+      badge: o.verdict.kind === 'fake' ? 'NOT A REAL SPECIAL' : 'WAIT',
+      saving: 0,
+      ...(shopSaving ? { was, shopSaving } : {}),
+      ...(low ? { low } : {}),
+      note: o.verdict.kind === 'fake' ? 'Its usual price' : low ? `Been ${money(low.price)}` : 'Has been cheaper',
+    });
   }
   return out.sort((a, b) => a.rec.group.name.localeCompare(b.rec.group.name));
 }

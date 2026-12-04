@@ -1,6 +1,6 @@
 // 0.20.3: "Every week": items that go back on the shopping list the evening after each big shop.
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { allListEntries, deleteListEntries, ensureDefaults, getSettings, initDb, queryRows, runOps, updateListEntry } from './db';
 import { createSqlJsDriver } from './sql/sqljs';
 import { addNight, addWeeklyToList, everyWords, lastDue, nextDue, setShopPlan, setWeekly, shopPlan, weeklyItems, weeklyWords, type ShopPlan } from './weekly';
@@ -135,5 +135,67 @@ describe('in a household the items and the plan are everyone’s', () => {
     expect(await shopPlan()).toEqual({ day: 3, every: 4, from: '2026-11-30T00:00:00.000Z' });
     await runOps([{ sql: 'UPDATE household_settings SET v = ? WHERE k = ?', params: ['{"day":9}', 'weekly-plan'] }]);
     expect(await shopPlan()).toBeUndefined(); // a row that isn't a plan is passed over
+  });
+});
+
+// 1.0.0: two repeats on the same day: milk every week, cream cheese every 2 weeks.
+describe('1.0.0: a second repeat', () => {
+  it('this coming shop or the next: the rounds are the evenings after the shop before', async () => {
+    const { secondFrom, firstShopOf, repeatOf } = await import('./weekly');
+    // Thursday 3 Dec 2026, a Sunday shop
+    const now = new Date(2026, 11, 3, 10);
+    const thisOne = secondFrom(0, 'this', now);
+    const nextOne = secondFrom(0, 'next', now);
+    expect(firstShopOf(0, { every: 2, from: thisOne }).toDateString()).toBe(new Date(2026, 11, 6).toDateString());
+    expect(firstShopOf(0, { every: 2, from: nextOne }).toDateString()).toBe(new Date(2026, 11, 13).toDateString());
+    const p: ShopPlan = { day: 0, every: 1, from: now.toISOString(), second: { every: 2, from: nextOne } };
+    // next Sunday (13 Dec): it goes on the list Monday 7 Dec, 6 pm, then every 2 weeks
+    expect(new Date(nextDue(repeatOf(p, 2)!, now)).toString()).toContain('Mon Dec 07 2026 18:00');
+    expect(new Date(nextDue(repeatOf(p, 2)!, new Date(2026, 11, 8))).toString()).toContain('Mon Dec 21 2026 18:00');
+    // this Sunday (6 Dec): bought then as usual; first added Monday 14 Dec, for the 20th
+    const q: ShopPlan = { ...p, second: { every: 2, from: thisOne } };
+    expect(new Date(nextDue(repeatOf(q, 2)!, new Date(2026, 11, 3, 10))).toString()).toContain('Mon Dec 14 2026 18:00');
+  });
+  it('each item is in one repeat; each repeat adds its own on its own rounds', async () => {
+    const { weeklyOf } = await import('./weekly');
+    await group('milk', 'Milk');
+    await group('cc', 'Cream cheese');
+    // made on Thursday 3 Dec, Sunday shop: every week, and every 2 weeks first bought next Sunday (13 Dec)
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 3, 10));
+    try {
+      await setShopPlan(0, 1, { every: 2, start: 'next' });
+    } finally {
+      vi.useRealTimers();
+    }
+    const p = await shopPlan();
+    expect(p?.second?.every).toBe(2);
+    await setWeekly('milk', true, 1);
+    await setWeekly('cc', true, 1);
+    await setWeekly('cc', true, 2); // moves it
+    expect([...(await weeklyOf()).entries()].sort()).toEqual([
+      ['cc', 2],
+      ['milk', 1],
+    ]);
+    expect([...(await weeklyItems())]).toEqual(['milk']);
+    // Monday 7 Dec, 7 pm: both repeats' first round
+    expect(await addWeeklyToList(new Date(2026, 11, 7, 19))).toEqual(['Cream cheese', 'Milk']);
+    expect((await allListEntries()).map((e) => e.id.split('-')[0]).sort()).toEqual(['wk', 'wk2']);
+    await deleteListEntries((await allListEntries()).map((e) => e.id));
+    // Monday 14 Dec: milk again, cream cheese not till the 21st
+    expect(await addWeeklyToList(new Date(2026, 11, 14, 19))).toEqual(['Milk']);
+    await deleteListEntries((await allListEntries()).map((e) => e.id));
+    expect(await addWeeklyToList(new Date(2026, 11, 21, 19))).toEqual(['Cream cheese', 'Milk']);
+  });
+  it('a phone with a plan already keeps one repeat until a second is turned on; null takes it away', async () => {
+    await setShopPlan(6, 1);
+    expect((await shopPlan())?.second).toBeUndefined();
+    await setShopPlan(6, 1, { every: 2, start: 'this' });
+    expect((await shopPlan())?.second?.every).toBe(2);
+    await setShopPlan(6, 1);
+    expect((await shopPlan())?.second?.every).toBe(2); // left out: kept
+    await setShopPlan(6, 1, null);
+    expect((await shopPlan())?.second).toBeUndefined();
+    expect((await getSettings()).bigShop2).toBeUndefined();
   });
 });

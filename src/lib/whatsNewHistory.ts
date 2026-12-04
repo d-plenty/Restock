@@ -6,6 +6,24 @@ import type { VersionNotes } from './whatsNew';
 
 export const EARLIER: VersionNotes[] = [
   {
+    version: '0.21.1',
+    about: 'A privacy tidy-up after an outside review of the code, and Restock’s F-Droid repository now checks itself.',
+    changes: [
+      'Feedback: Attach diagnostics no longer includes your name, this phone’s name, the names of tabs you made, or shops that were put away. They were sent with your settings; now only whether each is set.',
+      'Shared prices and feedback each use their own random number now, so a feedback message (which can have your email) can’t be matched to the prices a phone shared.',
+      'Feedback from the iPhone and iPad app is labelled iPhone, not Android.',
+      'Settings → About → F-Droid: the button and the QR code now carry the repository’s fingerprint, so F-Droid checks it for you. The fingerprint is shown too, if you’d rather type the address.',
+      'A shop you add yourself has to be a website with a name: a number or something on your home network is refused, as every phone in the household searches it.',
+      'The privacy policy says two things more plainly: Restock’s requests to a shop name an ordinary phone browser, and the two random numbers above are separate.',
+    ],
+    inStores: [
+      'Feedback: Attach diagnostics no longer includes your name, this phone’s name or the names of tabs you made. They were sent with your settings; now only whether each is set.',
+      'Shared prices and feedback each use their own random number now, so a feedback message (which can have your email) can’t be matched to the prices a phone shared.',
+      'Feedback from the iPhone and iPad app is labelled iPhone, not Android.',
+      'The privacy policy says two things more plainly: Restock’s requests to a shop name an ordinary phone browser, and the two random numbers above are separate.',
+    ],
+  },
+  {
     version: '0.21.0',
     about: 'Settings is tidier: one name for each page wherever it appears, a main list of just names and icons, and Shopping list and Receipts as two pages. And Now on an item’s page turns off again.',
     changes: [

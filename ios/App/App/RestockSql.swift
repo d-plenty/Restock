@@ -20,11 +20,11 @@ import SQLite3
 private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
 enum RestockSql {
-    static let queue = DispatchQueue(label: "family.plenty.restock.sql")
+    static let queue = DispatchQueue(label: "org.plentysoftware.restock.sql")
     /// Open files, by name (only touched on `queue`).
     static var open: [String: OpaquePointer] = [:]
     /// 0.15.2: the read-only connections, and their queue (only touched on `readQueue`).
-    static let readQueue = DispatchQueue(label: "family.plenty.restock.sql.read")
+    static let readQueue = DispatchQueue(label: "org.plentysoftware.restock.sql.read")
     static var readers: [String: OpaquePointer] = [:]
 
     struct Failure: Error, LocalizedError {

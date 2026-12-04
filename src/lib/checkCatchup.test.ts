@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const J = 'android/app/src/main/java/family/plenty/restock/';
+const J = 'android/app/src/main/java/org/plentysoftware/restock/';
 const worker = readFileSync(`${J}PriceCheckWorker.java`, 'utf8');
 const checker = readFileSync(`${J}PriceChecker.java`, 'utf8');
 

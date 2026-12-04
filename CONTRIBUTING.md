@@ -17,7 +17,7 @@ On GitHub, use the [issue forms](../../issues/new/choose):
 
 Please include the app version (Settings, at the very bottom), your phone and Android version, and a screenshot if you can. Not sure if it's a bug? Ask in [Discussions → Q&A](../../discussions/categories/q-a) first.
 
-**A problem with your Restock server** (it won't start, a phone can't reach it, its web page, Restock on iPhone)? Use [the server's issue forms](https://github.com/d-plenty/restock-server/issues/new/choose) instead.
+**A problem with your Restock server** (it won't start, a phone can't reach it, its web page, Restock on iPhone)? Use [the server's issue forms](https://github.com/plentysoftware/restock-server/issues/new/choose) instead.
 
 ### A shop isn't working? Send its search details
 
@@ -50,7 +50,7 @@ Restock runs on iPhone and iPad as its own app (installed from a computer for no
 Setup and build steps are in [BUILD.md](BUILD.md). In short:
 
 ```bash
-git clone https://github.com/d-plenty/Restock.git restock
+git clone https://github.com/plentysoftware/Restock.git restock
 cd restock
 npm ci
 VITE_FAKE_STORES=1 npm run dev   # click through in a browser with made-up shops
@@ -60,7 +60,7 @@ npm test
 ORGJSON=~/json.jar bash tools/sync-test/run.sh          # the Android sync tests (org.json jar from github.com/stleary/JSON-java)
 ```
 
-The Restock server is its own repo ([d-plenty/restock-server](https://github.com/d-plenty/restock-server)). If you changed it, or what it shares with this one, clone it next to this repo and run `RESTOCK_DIR=../restock npm test` there (the sync tests above use it too).
+The Restock server is its own repo ([plentysoftware/restock-server](https://github.com/plentysoftware/restock-server)). If you changed it, or what it shares with this one, clone it next to this repo and run `RESTOCK_DIR=../restock npm test` there (the sync tests above use it too).
 
 ### Finding your way around
 

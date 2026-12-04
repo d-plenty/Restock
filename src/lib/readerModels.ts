@@ -19,7 +19,7 @@ export const READER_MODELS: readonly ReaderModel[] = [
   { key: 'det', file: 'ppocrv5-mobile-det.onnx', bytes: 4_819_576, sha256: '4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae' },
   { key: 'rec', file: 'ppocrv5-mobile-rec.onnx', bytes: 16_631_306, sha256: '5825fc7ebf84ae7a412be049820b4d86d77620f204a041697b0494669b1742c5' },
 ];
-export const READER_SOURCE = 'https://raw.githubusercontent.com/d-plenty/Restock/v0.14.0/src/assets/reader/';
+export const READER_SOURCE = 'https://raw.githubusercontent.com/plentysoftware/Restock/v0.14.0/src/assets/reader/';
 export const READER_BYTES = READER_MODELS.reduce((n, m) => n + m.bytes, 0);
 /** "20 MB", for the words on screen. */
 export const READER_SIZE_TEXT = `${Math.round(READER_BYTES / 1_000_000)} MB`;

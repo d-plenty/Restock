@@ -12,7 +12,7 @@ import { strToU8 } from 'fflate';
 import { hmac } from '@noble/hashes/hmac';
 import { sha256 } from '@noble/hashes/sha2';
 import { ALL_TABS, appVersionSaid, joinTabs, ownerOnly, parseTabs, type Entry, type Row, type AsyncSyncEngine } from '../server-mode/engine';
-import { appTooOld, MIN_APP, oldAppWords } from '../lib/minVersion';
+import { MIN_APP, oldPeerAppWords, peerTooOld, peerVersionWords, SAYS_FROM, versionParts } from '../lib/minVersion';
 import { b64u, base32, ecdh, hex, newEcdhKey, newJavaKeyPair, openJson, random, sealJson, signWithPkcs8, signedText, unb64, unbase32 } from '../server-mode/crypto';
 import { forgetHousehold, myKeys } from './household';
 
@@ -578,9 +578,11 @@ export class WifiHouse {
     const app = appVersionSaid();
     const h = await this.send(c, { op: 'hello', device: me, name: (await this.name()), port: myPort, ...(app ? { app } : {}) }, false);
     // 0.20.3: the other phone says it's older than this one syncs with: nothing is swapped, and the screen says why (SyncEngine.syncWith).
-    if (typeof h.app === 'string' && appTooOld(h.app)) {
-      (await e.noteOldPeer(String(h.device ?? ''), str(h.name), h.app));
-      throw new WifiProblem(`${str(h.name) || 'The other phone'} is on Restock ${h.app}. Update it to ${MIN_APP} or newer to sync with it.`);
+    // 1.0.0: and one that doesn't say (0.20.2 and older). Not asked of an answer that only says this
+    // phone was taken out, or to fetch the new key (those carry no version).
+    if (h.removed !== true && !h.rekey && peerTooOld(h.app)) {
+      (await e.noteOldPeer(String(h.device ?? ''), str(h.name), peerVersionWords(h.app)));
+      throw new WifiProblem(`${str(h.name) || 'The other phone'} is on Restock ${peerVersionWords(h.app)}. Update it to ${typeof h.app === 'string' && versionParts(h.app) ? MIN_APP : SAYS_FROM} or newer to sync with it.`);
     }
     (await e.noteOldPeer(String(h.device ?? ''), null, null));
     const r = { peer: String(h.device ?? ''), peerName: str(h.name), household: str(h.household), removed: h.removed === true, rekey: str(h.rekey), received: 0, sent: 0, photos: 0 };
@@ -963,9 +965,9 @@ export class WifiHouse {
     switch (op) {
       case 'hello':
         // 0.20.3: a phone that says it's older than MIN_APP is told to update, and nothing is swapped (SyncEngine.handle).
-        if (typeof req.app === 'string' && appTooOld(req.app)) {
-          (await e.noteOldPeer(peer, str(req.name), req.app));
-          return { ...res, error: oldAppWords() };
+        if (peerTooOld(req.app)) {
+          (await e.noteOldPeer(peer, str(req.name), peerVersionWords(req.app)));
+          return { ...res, error: oldPeerAppWords(req.app) };
         }
         (await e.noteOldPeer(peer, null, null));
         (await e.noteTabs());

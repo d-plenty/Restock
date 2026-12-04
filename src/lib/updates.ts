@@ -69,29 +69,29 @@ export const SOURCE_WORDS: Record<UpdateSource, string> = {
 };
 
 /** 0.15.1: Restock's own F-Droid repo (GitHub Pages), with every release: the page that says how to add it. */
-export const FDROID_REPO = 'https://d-plenty.github.io/Restock/';
+export const FDROID_REPO = 'https://restock.plentysoftware.org/';
 /** The repo itself, for a QR code F-Droid's "Add repository" scans, and the link F-Droid opens. */
 /** 0.21.1: the repo's signing fingerprint (SHA-256) rides along, so F-Droid checks it instead of asking the person to. */
 export const FDROID_FINGERPRINT = '74b35f1e9885dafc7c38a3cf9c7a503343a4156580760e4d257b531e74c908d6';
 /** The address to type by hand (F-Droid then shows the fingerprint to compare). */
-export const FDROID_REPO_PLAIN = 'https://d-plenty.github.io/Restock/repo';
+export const FDROID_REPO_PLAIN = 'https://restock.plentysoftware.org/repo';
 export const FDROID_REPO_ADDRESS = `${FDROID_REPO_PLAIN}?fingerprint=${FDROID_FINGERPRINT}`;
-export const FDROID_APP_LINK = `fdroidrepos://d-plenty.github.io/Restock/repo?fingerprint=${FDROID_FINGERPRINT}`;
+export const FDROID_APP_LINK = `fdroidrepos://restock.plentysoftware.org/repo?fingerprint=${FDROID_FINGERPRINT}`;
 /** Obtainium opens this with Restock ready to add; its own page when it isn't on the phone. */
-export const OBTAINIUM_APP_LINK = 'obtainium://add/https://github.com/d-plenty/Restock';
+export const OBTAINIUM_APP_LINK = 'obtainium://add/https://github.com/plentysoftware/Restock';
 export const OBTAINIUM_PAGE = 'https://github.com/ImranR98/Obtainium#installation';
 /** Where official Restock releases are published. */
-export const RELEASES = 'https://github.com/d-plenty/Restock/releases';
-export const LATEST_RELEASE = 'https://github.com/d-plenty/Restock/releases/latest';
+export const RELEASES = 'https://github.com/plentysoftware/Restock/releases';
+export const LATEST_RELEASE = 'https://github.com/plentysoftware/Restock/releases/latest';
 /** 0.20.3: Restock's own page on Google Play (the Play app when it's on the phone). */
-export const PLAY_APP_LINK = 'market://details?id=family.plenty.restock';
-export const PLAY_PAGE = 'https://play.google.com/store/apps/details?id=family.plenty.restock';
+export const PLAY_APP_LINK = 'market://details?id=org.plentysoftware.restock';
+export const PLAY_PAGE = 'https://play.google.com/store/apps/details?id=org.plentysoftware.restock';
 /** F-Droid's own page for the app (a build for the main F-Droid repository). */
-export const FDROID_OWN_PAGE = 'https://f-droid.org/packages/family.plenty.restock/';
+export const FDROID_OWN_PAGE = 'https://f-droid.org/packages/org.plentysoftware.restock/';
 /** Installing the iPhone and iPad app from a computer, step by step. */
-export const IPHONE_GUIDE = 'https://github.com/d-plenty/Restock/blob/main/docs/IPHONE.md';
-export const SOURCE_CODE = 'https://github.com/d-plenty/Restock';
-export const ISSUES = 'https://github.com/d-plenty/Restock/issues';
+export const IPHONE_GUIDE = 'https://github.com/plentysoftware/Restock/blob/main/docs/IPHONE.md';
+export const SOURCE_CODE = 'https://github.com/plentysoftware/Restock';
+export const ISSUES = 'https://github.com/plentysoftware/Restock/issues';
 
 /**
  * Opens F-Droid or Obtainium at Restock; when that app isn't on the phone, its web page instead.
@@ -118,7 +118,7 @@ export async function openUpdater(which: 'fdroid' | 'obtainium' | 'play' | 'fdro
 
 // ---------- "Tell me when there's an update" (the APK only; it only tells) ----------
 
-const LATEST = 'https://api.github.com/repos/d-plenty/Restock/releases/latest';
+const LATEST = 'https://api.github.com/repos/plentysoftware/Restock/releases/latest';
 const DAY = 86_400_000;
 
 /** Is version a newer than b? "0.7.10" is newer than "0.7.9". */

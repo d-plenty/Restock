@@ -98,11 +98,11 @@ export function ManualSheet({
   const [takenSaid, setTakenSaid] = useState(false);
 
   // 0.20.3: `auto`: the new item also waits for a special, or goes on the list every week (WhereTo's boxes)
-  const save = async (target: Target, auto?: { special?: boolean; weekly?: boolean }) => {
+  const save = async (target: Target, auto?: { special?: boolean; weekly?: boolean; weekly2?: boolean }) => {
     if (!name.trim() || savingRef.current) return;
     if (target !== 'list' && takenItem) {
       setTakenSaid(true);
-      requestAnimationFrame(() => document.getElementById('manual-name-taken')?.scrollIntoView({ block: 'center' }));
+      requestAnimationFrame(() => document.getElementById('manual-name-taken')?.scrollIntoView?.({ block: 'center' }));
       return;
     }
     savingRef.current = true;
@@ -117,7 +117,7 @@ export function ManualSheet({
     }
   };
 
-  const saveAs = async (target: Target, auto?: { special?: boolean; weekly?: boolean }) => {
+  const saveAs = async (target: Target, auto?: { special?: boolean; weekly?: boolean; weekly2?: boolean }) => {
     const n = name.trim();
     // 0.9.5 (undo): whatever this adds is one Undo; what to do after comes back from it.
     const next = await act(
@@ -169,6 +169,7 @@ export function ManualSheet({
         }
         if (auto?.special) await setWaitingForSpecial(groupId, true);
         if (auto?.weekly) await setWeekly(groupId, true);
+        if (auto?.weekly2) await setWeekly(groupId, true, 2);
         if (target === 'both') {
           await addListEntry({ id: uid(), text: n, groupId, categoryId: categoryId || undefined, section, checked: false, createdAt: nowIso() });
         }
@@ -252,7 +253,7 @@ export function ManualSheet({
             keep
             busy={!!busyAs}
             blocked={!name.trim()}
-            onDone={(w) => void save(w.list ? 'both' : 'pantry', { special: w.special, weekly: w.weekly })}
+            onDone={(w) => void save(w.list ? 'both' : 'pantry', { special: w.special, weekly: w.weekly, weekly2: w.weekly2 })}
           />
         </>
       )}
