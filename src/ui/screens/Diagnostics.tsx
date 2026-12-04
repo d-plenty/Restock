@@ -23,7 +23,7 @@ import {
 import { PageHero, Brief, CheckedAgo, ChainDot, Icon, LoadingBar, TopBar, More, ScreenWaiting } from '../components';
 import { useNav } from '../nav';
 import { planOf } from '../../lib/checkSchedule';
-import { getCheckLog, missedSlot, missedWords, OUTCOME_WORDS, whenWords } from '../../lib/checkLog';
+import { getCheckLog, getCheckTrace, missedSlot, missedWords, OUTCOME_WORDS, traceLines, whenWords } from '../../lib/checkLog';
 import { syncInfo } from '../../lib/sync';
 import { RestockNative } from '../../lib/sql/native';
 
@@ -97,6 +97,7 @@ export function DiagnosticsScreen() {
       <PageHero icon="pack:tools" tone="slate" lead="Diagnostics" sub="What went wrong lately, in plain words. It stays on your phone unless you copy or send it." />
 
       {isNative() && <BackgroundChecks />}
+      {isNative() && <LastCheck />}
 
       {/* 0.18.2: how quick Restock is on this phone (lib/speedLog.ts) */}
       <SpeedNotes />
@@ -488,6 +489,49 @@ function QuietProblems() {
 let quietSnap: QuietError[] | undefined;
 onQuiet(() => (quietSnap = undefined));
 const quietErrorsSnapshot = () => (quietSnap ??= quietErrors());
+
+/**
+ * 1.0.3: the last price check, step by step (PriceChecker.java's timeline): what it waited for, the
+ * household sync, each shop's products and the slowest, and where it is now or how it ended. Looked
+ * at again every few seconds while it's going, so a check that's stuck shows where.
+ */
+function LastCheck() {
+  const nav = useNav();
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 4000);
+    return () => clearInterval(t);
+  }, []);
+  const trace = useLive(getCheckTrace, [tick]);
+  if (!trace) return null;
+  const lines = traceLines(trace, (c) => chainName(c as StoreChain));
+  const copy = async () => {
+    const text = [`Restock ${__APP_VERSION__}: the last price check`, ...lines].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      nav.toast('Copied');
+    } catch {
+      await shareTextFile(`restock-last-check-${today()}.txt`, text, 'text/plain');
+    }
+  };
+  return (
+    <>
+      <div className="eyebrow">The last price check, step by step</div>
+      <div className="card" style={{ gap: 8 }}>
+        <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
+          {lines.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+        <span className="row-btns" style={{ display: 'flex', gap: 8 }}>
+          <button className="btn small" onClick={() => void copy()}>
+            Copy
+          </button>
+        </span>
+      </div>
+    </>
+  );
+}
 
 /** 0.18.2: Speed on this phone: the slow moments lately, with Copy (for a report). */
 function SpeedNotes() {

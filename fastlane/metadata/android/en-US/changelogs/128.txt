@@ -1,0 +1,1 @@
+Price checks: switching tabs no longer makes the check look as if it started again, and it says when it's waiting for another check or syncing first. Diagnostics shows the last check step by step. Restock server: type the number the browser shows to say yes, and choose how often to look (5, 10 or 15 seconds).

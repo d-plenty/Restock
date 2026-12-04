@@ -1,6 +1,6 @@
 import { useLatest } from './useLatest';
 import { useEffect, useSyncExternalStore } from 'react';
-import { checkPrices, type CheckResult } from '../lib/check';
+import { checkPrices, onCheckStep, type CheckResult, type CheckStep } from '../lib/check';
 import { useLive } from '../lib/useLive';
 import { RestockNative } from '../lib/sql/native';
 import { syncInfo } from '../lib/sync';
@@ -24,17 +24,25 @@ let running: Promise<void> | undefined;
 interface RefreshLive {
   stage?: RefreshStage;
   progress?: [number, number];
+  /** 1.0.3: when this stage began (ms), so its bar carries on where it was when drawn again. */
+  since?: number;
+  /** 1.0.3: before the first product: waiting for another check, or syncing with the household first. */
+  step?: CheckStep;
 }
 let live: RefreshLive = {};
 const watchers = new Set<() => void>();
 function setLive(patch: RefreshLive): void {
-  live = { ...live, ...patch };
+  const stageChanged = 'stage' in patch && patch.stage !== live.stage;
+  live = { ...live, ...patch, ...(stageChanged ? { since: patch.stage ? Date.now() : undefined, ...(patch.stage ? {} : { step: undefined }) } : {}) };
   for (const w of watchers) w();
 }
 const watch = (fn: () => void) => {
   watchers.add(fn);
   return () => watchers.delete(fn);
 };
+// 1.0.3: Android says which step a check is on (lib/check.ts onCheckStep).
+onCheckStep((step) => setLive({ step }));
+
 /** What a refresh is doing right now, on any screen. */
 const useRefreshLive = (): RefreshLive => useSyncExternalStore(watch, () => live);
 
@@ -59,7 +67,7 @@ export async function trackCheck(opts?: { slot?: boolean }): Promise<CheckResult
  * down by this one line (--check-h) and no more.
  */
 export function CheckLine() {
-  const { stage, progress } = useRefreshLive();
+  const { stage, progress, since, step } = useRefreshLive();
   useEffect(() => {
     if (!stage) return;
     document.documentElement.classList.add('checking');
@@ -68,33 +76,37 @@ export function CheckLine() {
   if (!stage) return null;
   return (
     <div className="check-line" role="status">
-      <span>{refreshText(stage, progress)}</span>
-      {stage === 'prices' && progress ? (
+      <span>{refreshText(stage, progress, step)}</span>
+      {stage === 'prices' && progress && step !== 'syncing' && step !== 'waiting' ? (
         <div className="progress">
           <div style={{ width: `${(progress[0] / Math.max(1, progress[1])) * 100}%` }} />
         </div>
       ) : (
-        <LoadingBar seconds={stage === 'prices' ? 30 : 6} />
+        <LoadingBar seconds={stage === 'prices' ? 30 : 6} since={since} />
       )}
     </div>
   );
 }
 
 /** What's happening, for the line under the pull (Home shows it in its own spot). */
-export function refreshText(stage: RefreshStage, progress?: [number, number]): string {
+export function refreshText(stage: RefreshStage, progress?: [number, number], step?: CheckStep): string {
   return stage === 'sync'
     ? 'Syncing with your household…'
     : stage === 'share'
       ? 'Sharing the new prices with your household…'
-      : progress
-        ? `Checking prices… ${progress[0]} of ${progress[1]}`
-        : 'Checking prices…';
+      : step === 'waiting'
+        ? 'Waiting for the other price check to finish…'
+        : step === 'syncing'
+          ? 'Syncing with your household before checking…'
+          : progress
+            ? `Checking prices… ${progress[0]} of ${progress[1]}`
+            : 'Checking prices…';
 }
 
 /** `onChecked` gets the price check's result (Home uses it to show shops that didn't work). */
 export function useFullRefresh(onChecked?: (res: CheckResult) => void) {
   const nav = useNav();
-  const { stage, progress } = useRefreshLive();
+  const { stage, progress, since, step } = useRefreshLive();
   const setStage = (s: RefreshStage | undefined) => setLive({ stage: s });
   const setProgress = (p: [number, number] | undefined) => setLive({ progress: p });
   // Only mention sync when this phone is in a household.
@@ -159,5 +171,5 @@ export function useFullRefresh(onChecked?: (res: CheckResult) => void) {
 
   // Not in a household: pulling does nothing at all.
   const pull = usePullToRefresh(syncOnly, !!stage || !paired, 'Pull to sync with your household', 'Let go to sync');
-  return { props: pull.props, indicator: pull.indicator, run, busy: !!stage, stage, progress, paired };
+  return { props: pull.props, indicator: pull.indicator, run, busy: !!stage, stage, progress, since, step, paired };
 }

@@ -1561,16 +1561,22 @@ export function Hold({ onLong, children }: { onLong: () => void; children: React
  * quickly at first and slows near the end, reaching about 90% at the usual time. It disappears
  * with the thing it belongs to.
  */
-export function LoadingBar({ seconds }: { seconds: number }) {
-  const [p, setP] = useState(0.02);
+/**
+ * A bar that fills over about `seconds` (it never quite gets there). 1.0.3: `since` (ms): when what it
+ * shows began, so a bar drawn again (switching tabs) carries on from where it was instead of starting
+ * from empty, which made a price check look as if it had started again.
+ */
+export function LoadingBar({ seconds, since }: { seconds: number; since?: number }) {
+  const at = (start: number) => Math.min(0.97, Math.max(0.02, 1 - Math.exp((-2.3 * ((Date.now() - start) / 1000)) / seconds)));
+  const [p, setP] = useState(() => (since ? at(since) : 0.02));
   useEffect(() => {
-    const start = Date.now();
+    const start = since ?? Date.now();
     const t = setInterval(() => {
       const s = (Date.now() - start) / 1000;
       setP(Math.min(0.97, 1 - Math.exp((-2.3 * s) / seconds)));
     }, 200);
     return () => clearInterval(t);
-  }, [seconds]);
+  }, [seconds, since]);
   return (
     <div className="loading-bar" role="progressbar" aria-label="Loading" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)}>
       <span style={{ width: `${Math.round(p * 1000) / 10}%` }} />

@@ -6,6 +6,23 @@ import type { VersionNotes } from './whatsNew';
 
 export const EARLIER: VersionNotes[] = [
   {
+    version: '1.0.2',
+    about: 'Home Assistant in order, with more than one list if you like; and a choice about the yes when signing in to your server.',
+    changes: [
+      'Home Assistant, simpler to set up: the address, the token, Test, then pick your list from Home Assistant’s own. It turns on by itself once the test works. The same on your server’s page.',
+      'More than one Home Assistant list: pair each with one of your tabs (Bunnings with Tools, say). Each is just that tab’s list, and something that matches nothing still goes on that tab. One list, sorted for you, is still the usual.',
+      'On your Restock server’s page, a yes on an admin phone when signing in can be off, away from home only, or everywhere (Sign-in and security). Risky changes always need one. A Test button checks it works.',
+      'More than one admin phone: once one answers “Is this you?”, the others close it and say who answered.',
+      'The holiday pictures on the Animations page show the tree and presents (and the rest) instead of cutting them off at the top. On an iPad on its side or a computer, the opening shows them too.',
+      'Forgot your server’s passphrase? Its sign-in page and Change the passphrase now say how to reset it.',
+    ],
+    inStores: [
+      'Home Assistant, simpler to set up: the address, the token, Test, then pick your list. It turns on by itself once the test works.',
+      'More than one Home Assistant list: pair each with one of your tabs (Bunnings with Tools, say).',
+      'The holiday pictures on the Animations page show the tree and presents instead of cutting them off at the top.',
+    ],
+  },
+  {
     version: '1.0.1',
     about: 'Restoring from a backup: your Restock server comes back with it, and your own item names stay as they were.',
     changes: [

@@ -28,6 +28,8 @@ interface RestockNativePlugin {
    */
   checkNow(opts?: { slot?: boolean; byHand?: boolean }): Promise<{ checked: number; updated: number; errors: Record<string, string> }>;
   addListener(event: 'checkProgress', fn: (e: { done: number; total: number }) => void): Promise<PluginListenerHandle>;
+  /** 1.0.3: the step a check is on before it reads products (PriceChecker.STEP). */
+  addListener(event: 'checkStep', fn: (e: { step: 'waiting' | 'syncing' | 'checking' }) => void): Promise<PluginListenerHandle>;
   /** 0.10.0: this phone's earlier spending (spend_log rows) to the server, which adds the ones it hasn't got. */
   serverSpend(opts: { rows: Record<string, unknown>[] }): Promise<{ added: number; skipped: number }>;
   /** 0.11.0: POST /api/v3/data/seen: what this phone's searches found, to the household's own server. */

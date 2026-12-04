@@ -67,17 +67,48 @@ async function myTurn(): Promise<number> {
   return h;
 }
 
+// 1.0.3: everyone waiting on the check hears its progress. Before, a second caller (Check now pressed
+// while the catch-up was running) got the same check but none of its counts, so it showed none.
+const listeners = new Set<(done: number, total: number) => void>();
+let lastProgress: [number, number] | undefined;
+const tellAll = (done: number, total: number) => {
+  lastProgress = [done, total];
+  for (const f of listeners) f(done, total);
+};
+
+/** 1.0.3: the step an Android check is on before it reads products (PriceChecker.STEP). */
+export type CheckStep = 'waiting' | 'syncing' | 'checking';
+const stepFns = new Set<(s: CheckStep | undefined) => void>();
+/** Told each step of a check, and undefined when it ends. */
+export function onCheckStep(fn: (s: CheckStep | undefined) => void): () => void {
+  stepFns.add(fn);
+  return () => void stepFns.delete(fn);
+}
+const tellStep = (s: CheckStep | undefined) => stepFns.forEach((f) => f(s));
+
 export function checkPrices(onProgress?: (done: number, total: number) => void, opts?: CheckOptions): Promise<CheckResult> {
-  if (!running)
-    running = doCheck(onProgress, opts)
+  if (onProgress) {
+    listeners.add(onProgress);
+    // Joining a check already going: where it's got to, straight away.
+    if (running && lastProgress) onProgress(...lastProgress);
+  }
+  if (!running) {
+    lastProgress = undefined;
+    running = doCheck(tellAll, opts)
       .then((r) => {
         // 0.20.3: anything waiting for a special that now has one goes on the shopping list (lib/waitForSpecial.ts)
         void import('./waitForSpecial').then((w) => w.specialsToListNow()).catch(() => undefined);
         void import('./weekly').then((w) => w.weeklyToListNow()).catch(() => undefined);
         return r;
       })
-      .finally(() => (running = undefined));
-  return running;
+      .finally(() => {
+        running = undefined;
+        lastProgress = undefined;
+      });
+  }
+  const mine = running;
+  if (onProgress) void mine.finally(() => listeners.delete(onProgress)).catch(() => undefined);
+  return mine;
 }
 
 async function afterIosCheck(): Promise<void> {
@@ -114,6 +145,7 @@ async function doCheck(onProgress?: (done: number, total: number) => void, opts?
     }
   }
   const handle = await RestockNative.addListener('checkProgress', (e) => onProgress?.(e.done, e.total));
+  const stepHandle = await RestockNative.addListener('checkStep', (e) => tellStep(e.step)).catch(() => undefined);
   try {
     // 0.20.2: byHand tells Android this is a Check now someone pressed: that one reads everything. Any
     // other check (the first on a new phone, a catch-up) leaves out what another phone in the household
@@ -124,6 +156,8 @@ async function doCheck(onProgress?: (done: number, total: number) => void, opts?
     return { checked: r.checked + extra.checked, updated: r.updated + extra.updated, errors: r.errors as CheckResult['errors'], nativeOnly: false };
   } finally {
     await handle.remove();
+    await stepHandle?.remove();
+    tellStep(undefined);
     refresh();
   }
 }

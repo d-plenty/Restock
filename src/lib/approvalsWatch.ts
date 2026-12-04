@@ -7,8 +7,23 @@
 import { useSyncExternalStore } from 'react';
 import { approvals, me, type Approval } from './serverAdmin';
 import { syncInfo } from './sync';
+import { getKV, putKV } from './db';
 
-const EVERY_MS = 10_000;
+/** 1.0.3: how often an admin phone looks while Restock is open: 5, 10 or 15 seconds (this phone's own; 10 to start with). */
+export const APPROVAL_EVERY = [5, 10, 15] as const;
+export type ApprovalEvery = (typeof APPROVAL_EVERY)[number];
+const EVERY_KEY = 'approvalEvery';
+let everyMs = 10_000;
+export async function getApprovalEvery(): Promise<ApprovalEvery> {
+  const v = await getKV<number>(EVERY_KEY).catch(() => undefined);
+  const s = (APPROVAL_EVERY as readonly number[]).includes(v ?? 0) ? (v as ApprovalEvery) : 10;
+  everyMs = s * 1000;
+  return s;
+}
+export async function setApprovalEvery(s: ApprovalEvery): Promise<void> {
+  everyMs = s * 1000;
+  await putKV(EVERY_KEY, s);
+}
 /** 1.0.2: while a request shows, looks more often, so it closes soon after another phone answers. */
 const SHOWING_MS = 3_000;
 let waiting: Approval[] = [];
@@ -90,10 +105,11 @@ export function watchApprovals(found?: () => void): void {
   const tick = () => {
     if (document.visibilityState === 'visible') void lookForApprovals().catch(() => undefined);
   };
-  // 1.0.2: every 10 seconds, and every 3 while one shows.
+  // 1.0.2: every 10 seconds, and every 3 while one shows. 1.0.3: every 5, 10 or 15 (Server admin).
+  void getApprovalEvery().catch(() => undefined);
   let last = 0;
   timer = setInterval(() => {
-    if (Date.now() - last >= (waiting.length ? SHOWING_MS : EVERY_MS) - 500) {
+    if (Date.now() - last >= (waiting.length ? SHOWING_MS : everyMs) - 500) {
       last = Date.now();
       tick();
     }

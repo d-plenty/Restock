@@ -58,7 +58,8 @@ export function HomeScreen() {
   // Check now syncs with the household first, then checks prices, then shares the new prices with
   // the household. Pulling down only syncs (0.8.8). One run at a time, across every tab.
   const refresh = useFullRefresh((res) => setErrors(res.errors as Record<string, string>));
-  const progress = refresh.stage === 'prices' ? (refresh.progress ?? [0, 1]) : undefined;
+  // 1.0.3: waiting for another check, or syncing first: said in words (with a bar), not as 0 of a count.
+  const progress = refresh.stage === 'prices' && refresh.step !== 'waiting' && refresh.step !== 'syncing' ? (refresh.progress ?? [0, 1]) : undefined;
 
   const cards = useLive(allCards, []);
   // 1.0.0: what's typed in the search box: your own things show first (OwnResults)
@@ -142,9 +143,9 @@ export function HomeScreen() {
         <div className="checkline">
           {refresh.stage && !progress ? (
             <>
-              <span>{refreshText(refresh.stage)}</span>
+              <span>{refreshText(refresh.stage, undefined, refresh.step)}</span>
               <div style={{ flex: 1 }}>
-                <LoadingBar seconds={6} />
+                <LoadingBar seconds={6} since={refresh.since} />
               </div>
             </>
           ) : progress ? (

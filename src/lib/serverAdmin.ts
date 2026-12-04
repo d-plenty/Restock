@@ -20,7 +20,8 @@ export interface Approval {
   what: string;
   /** "sign in", "delete data", … (what the browser wants to do). */
   words: string;
-  number: string;
+  /** Not sent to a 1.0.3 phone: it's typed in from the browser. */
+  number?: string;
   browser: string;
   ip: string | null;
   asked: string;
@@ -42,9 +43,13 @@ interface Me {
 }
 
 export const me = () => call<Me>('GET', '/me');
-/** 1.0.2: with the ones answered in the last minute (`done`), so a sheet still showing one closes and says who answered. */
-export const approvals = async () => (await call<{ approvals?: Approval[] }>('GET', '/approvals?recent=1')).approvals ?? [];
-export const answer = (id: string, yes: boolean) => call<{ ok: boolean }>('POST', `/approvals/${encodeURIComponent(id)}`, { yes });
+/**
+ * 1.0.2: with the ones answered in the last minute (`done`), so a sheet still showing one closes and says who answered.
+ * 1.0.3: `typed`: without the number, which the person types in from the browser.
+ */
+export const approvals = async () => (await call<{ approvals?: Approval[] }>('GET', '/approvals?recent=1&typed=1')).approvals ?? [];
+/** 1.0.3: a yes carries the number typed in from the browser (the server checks it); No needs none. */
+export const answer = (id: string, yes: boolean, number?: string) => call<{ ok: boolean }>('POST', `/approvals/${encodeURIComponent(id)}`, yes ? { yes, number: number ?? '' } : { yes });
 
 export const settings = () => call<HouseSettings>('GET', '/settings');
 export const putSettings = (s: Partial<HouseSettings> & Record<string, unknown>) => call<HouseSettings>('PUT', '/settings', s);

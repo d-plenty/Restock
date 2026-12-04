@@ -16,7 +16,7 @@ describe('which checks are shared (0.20.2)', () => {
     expect(check).toContain("RestockNative.checkNow({ ...(opts?.slot ? { slot: true } : {}), byHand: !!opts?.byHand })");
     expect(plugin).toMatch(/static boolean sharedCheck\(boolean slot, boolean byHand\) \{\s*return slot \|\| !byHand;/);
     expect(plugin).toContain('sharedCheck(slot, Boolean.TRUE.equals(call.getBoolean("byHand", false)))');
-    expect(plugin).toMatch(/\}, false, shared\);/);
+    expect(plugin).toMatch(/PriceChecker\.run\(getContext\(\), null, false, shared\);/);
   });
   it('only the Check now someone presses is by hand; the catch-up and a new phone’s first check are not', () => {
     const refresh = read('../ui/refresh.tsx');

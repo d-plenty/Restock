@@ -6,7 +6,7 @@
 import { extrasAllowed } from '../../lib/extras';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import * as admin from '../../lib/serverAdmin';
-import { lookForApprovals, useApprovals } from '../../lib/approvalsWatch';
+import { APPROVAL_EVERY, getApprovalEvery, lookForApprovals, setApprovalEvery, useApprovals, type ApprovalEvery } from '../../lib/approvalsWatch';
 import { checkPassphrase } from '../../server-mode/passphrase';
 import { PageHero, Brief, Icon, LoadingBar, More, TopBar, timeAgo } from '../components';
 import { useNav } from '../nav';
@@ -91,14 +91,14 @@ function MenuPage() {
                 <span className="title" style={{ fontSize: 15 }}>
                   A browser wants to {a.words}
                 </span>
-                <span className="small">
-                  {a.browser} · number {a.number}
-                </span>
+                <span className="small">{a.browser}</span>
               </span>
             </div>
           ))}
         </div>
       )}
+
+      <EveryCard />
 
       <div className="card flush">
         <Opens icon="phone" title="Phones and tablets" sub="Add, remove, make admin" onClick={() => nav.push({ name: 'serverAdmin', page: 'phones' })} />
@@ -143,6 +143,44 @@ function MenuPage() {
         ) : null}
         .
       </p>
+    </div>
+  );
+}
+
+/** 1.0.3: how often this admin phone looks for "Is this you?" while Restock is open. */
+function EveryCard() {
+  const [every, setEvery] = useState<ApprovalEvery>();
+  useEffect(() => {
+    void getApprovalEvery().then(setEvery);
+  }, []);
+  if (!every) return null;
+  return (
+    <div className="card" style={{ gap: 8 }}>
+      <span className="title" style={{ fontSize: 15 }}>
+        Look for &ldquo;Is this you?&rdquo; every
+      </span>
+      <div className="seg" role="group" aria-label="Look for Is this you? every">
+        {APPROVAL_EVERY.map((s) => (
+          <button
+            key={s}
+            type="button"
+            aria-pressed={every === s}
+            onClick={() => {
+              setEvery(s);
+              void setApprovalEvery(s);
+            }}
+          >
+            {s} seconds
+          </button>
+        ))}
+      </div>
+      <span className="small">
+        While Restock is open on this phone.{' '}
+        <More title="Why not straight away?">
+          <p>Your server can&rsquo;t wake a phone up, so this phone asks it. Sooner means it comes up quicker, for a little more battery.</p>
+          <p>With Restock closed, Android only lets it ask about every 15 minutes (iPhones not at all), so open Restock when a browser asks.</p>
+        </More>
+      </span>
     </div>
   );
 }

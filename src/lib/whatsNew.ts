@@ -13,20 +13,18 @@ export interface VersionNotes {
 
 export const WHATS_NEW: VersionNotes[] = [
   {
-    version: '1.0.2',
-    about: 'Home Assistant in order, with more than one list if you like; and a choice about the yes when signing in to your server.',
+    version: '1.0.3',
+    about: 'Price checks say what they’re doing, and “Is this you?” asks for the number on the screen.',
     changes: [
-      'Home Assistant, simpler to set up: the address, the token, Test, then pick your list from Home Assistant’s own. It turns on by itself once the test works. The same on your server’s page.',
-      'More than one Home Assistant list: pair each with one of your tabs (Bunnings with Tools, say). Each is just that tab’s list, and something that matches nothing still goes on that tab. One list, sorted for you, is still the usual.',
-      'On your Restock server’s page, a yes on an admin phone when signing in can be off, away from home only, or everywhere (Sign-in and security). Risky changes always need one. A Test button checks it works.',
-      'More than one admin phone: once one answers “Is this you?”, the others close it and say who answered.',
-      'The holiday pictures on the Animations page show the tree and presents (and the rest) instead of cutting them off at the top. On an iPad on its side or a computer, the opening shows them too.',
-      'Forgot your server’s passphrase? Its sign-in page and Change the passphrase now say how to reset it.',
+      'Switching between Home and the other tabs no longer makes a price check look as if it started again: its bar carries on where it was.',
+      'A price check shows its count from the start, and says so when it’s waiting for another check to finish or syncing with your household first.',
+      'Settings → Advanced → Diagnostics → The last price check, step by step: where each check spent its time, with Copy, so one that hangs shows where.',
+      'Restock server: “Is this you?” asks you to type the two numbers the browser shows, then Yes. A wrong number three times blocks it.',
+      'Server admin → Look for “Is this you?” every 5, 10 or 15 seconds while Restock is open (10 to start with).',
     ],
     inStores: [
-      'Home Assistant, simpler to set up: the address, the token, Test, then pick your list. It turns on by itself once the test works.',
-      'More than one Home Assistant list: pair each with one of your tabs (Bunnings with Tools, say).',
-      'The holiday pictures on the Animations page show the tree and presents instead of cutting them off at the top.',
+      'Switching tabs no longer makes a price check look as if it started again, and it says when it’s waiting or syncing first.',
+      'Diagnostics shows the last price check step by step.',
     ],
   },
 ];

@@ -62,6 +62,87 @@ final class PriceChecker {
     private static final java.util.concurrent.atomic.AtomicInteger ACTIVE = new java.util.concurrent.atomic.AtomicInteger();
 
     /**
+     * 1.0.3: told the progress of every check, whoever started it (Check now, the catch-up, the 5 am
+     * check, the safety net), so the app shows real numbers even while its own request waits for
+     * another check to finish. Set by RestockNativePlugin while the app is running.
+     */
+    static volatile Progress WATCH;
+
+    /** 1.0.3: told the step a check is on before it reads products: "waiting" (for another check), "syncing", "checking". */
+    interface Step {
+        void onStep(String step);
+    }
+
+    static volatile Step STEP;
+
+    private static void step(String s) {
+        Step w = STEP;
+        if (w != null) w.onStep(s);
+    }
+
+    /** 1.0.3: the timeline of the last check (Diagnostics → Price checks): where it spent its time. */
+    static final String TRACE_KV = "checkTrace";
+
+    /** 1.0.3: what a check is doing, for its timeline. Written as it goes, so a check that hangs shows where. */
+    static final class Trace {
+        final long asked = System.currentTimeMillis();
+        final JSONObject o = new JSONObject();
+        final JSONObject shops = new JSONObject();
+        private long savedAt;
+
+        Trace(String why) {
+            try {
+                o.put("why", why).put("asked", ISO.format(Instant.ofEpochMilli(asked))).put("shops", shops);
+            } catch (Exception ignored) {
+                // a timeline is best-effort
+            }
+        }
+
+        void put(String k, Object v) {
+            try {
+                o.put(k, v);
+            } catch (Exception ignored) {
+                // best-effort
+            }
+        }
+
+        /** The time since it was asked for (ms). */
+        long at() {
+            return System.currentTimeMillis() - asked;
+        }
+
+        /** One product read at `chain`: how long it took, and whether it went wrong. */
+        void product(String chain, long ms, String error) {
+            try {
+                JSONObject c = shops.optJSONObject(chain);
+                if (c == null) {
+                    c = new JSONObject().put("n", 0).put("ms", 0L).put("slowest", 0L).put("errors", 0);
+                    shops.put(chain, c);
+                }
+                c.put("n", c.optInt("n") + 1).put("ms", c.optLong("ms") + ms);
+                if (ms > c.optLong("slowest")) c.put("slowest", ms);
+                if (error != null) c.put("errors", c.optInt("errors") + 1).put("lastError", error.length() > 160 ? error.substring(0, 160) : error);
+            } catch (Exception ignored) {
+                // best-effort
+            }
+        }
+
+        /** Where it is now (`now`: a step, a shop), saved at once or at most every 5 seconds. */
+        void save(SQLiteDatabase db, String now, boolean force) {
+            put("now", now);
+            put("ms", at());
+            long t = System.currentTimeMillis();
+            if (!force && t - savedAt < 5000) return;
+            savedAt = t;
+            try {
+                writeKv(db, TRACE_KV, o);
+            } catch (Exception ignored) {
+                // best-effort
+            }
+        }
+    }
+
+    /**
      * 0.9.6: two runs never overlap. A background run that finds another run going stops at once (that
      * run counts). A run that had to wait for another one (the app opening during the 5 am check)
      * stops too when that run has just finished, instead of making a second full check.
@@ -77,19 +158,33 @@ final class PriceChecker {
      */
     static Result run(Context context, Progress progress, boolean fromBackground, boolean shared) throws Exception {
         boolean busy = ACTIVE.getAndIncrement() > 0;
+        // 1.0.3: the progress goes to the app too (WATCH), whoever started the check.
+        final Progress mine = progress;
+        Progress both = (done, total) -> {
+            if (mine != null) mine.onProgress(done, total);
+            Progress w = WATCH;
+            if (w != null && w != mine) w.onProgress(done, total);
+        };
         try {
             if (busy && fromBackground) return new Result();
-            return runLocked(context, progress, fromBackground, busy, shared);
+            Trace trace = new Trace(fromBackground ? "scheduled" : shared ? "catch-up" : "check now");
+            if (busy) {
+                trace.put("waitedFor", "another check");
+                step("waiting");
+            }
+            return runLocked(context, both, fromBackground, busy, shared, trace);
         } finally {
             ACTIVE.decrementAndGet();
         }
     }
 
     /** Synchronized so "Check now" and the background worker never run at the same time. */
-    private static synchronized Result runLocked(Context context, Progress progress, boolean fromBackground, boolean waited, boolean shared) throws Exception {
+    private static synchronized Result runLocked(Context context, Progress progress, boolean fromBackground, boolean waited, boolean shared, Trace trace) throws Exception {
         Result result = new Result();
         SQLiteDatabase db = RestockDatabase.get(context);
         if (!RestockDatabase.ready(db)) return result;
+        // 1.0.3: how long it waited for another check (the lock), for the timeline.
+        trace.put("waitedMs", trace.at());
 
         JSONObject settings = readKv(db, "settings");
         if (settings == null) settings = new JSONObject();
@@ -100,6 +195,8 @@ final class PriceChecker {
             // time of day. All that's left here is the guard against an accidental double run.
             if (recentlyChecked(settings, Instant.now())) return summaryOnly(context, db, settings, result);
         } else if (waited && recentlyChecked(settings, Instant.now())) {
+            trace.put("outcome", "the check it waited for had just finished");
+            trace.save(db, "done", true);
             return summaryOnly(context, db, settings, result);
         }
 
@@ -179,12 +276,21 @@ final class PriceChecker {
         // 0.20.0: one check for the household. Phones that share their prices were each checking every
         // product (400 of them, three or four times a morning). Now a phone syncs first, and whatever
         // another phone has read from the shop today is taken as checked: only the rest is asked for.
+        // 1.0.3: a count straight away (0 of 412), before the household sync below, so the app shows how
+        // many there are rather than a bar that only pretends to move.
+        if (progress != null) progress.onProgress(already.size() > 0 ? Math.min(already.size(), total) : 0, total);
+        trace.put("products", total);
+        trace.save(db, shared ? "syncing with the household" : "starting", true);
         if (shared) {
+            step("syncing");
+            long t0 = System.currentTimeMillis();
             try {
                 SyncHub.get(context).syncAll();
             } catch (Exception e) {
                 // No sync (not paired, no connection): everything is checked here, as before.
+                trace.put("syncError", String.valueOf(e.getMessage()));
             }
+            trace.put("syncMs", System.currentTimeMillis() - t0);
             result.shared = checkedToday(db, already);
         }
         List<String> doneIds = new ArrayList<>(already);
@@ -205,6 +311,7 @@ final class PriceChecker {
             for (List<String[]> list : byChain.values()) if (list.size() > 1) java.util.Collections.rotate(list, -(turn % list.size()));
         }
 
+        step("checking");
         StoreClient client = new StoreClient();
         client.setWebFetcher(StoreWeb.forAll(context), "browser".equals(settings.optString("connection", "auto")));
         JSONObject accounts = settings.optJSONObject("accounts");
@@ -248,11 +355,14 @@ final class PriceChecker {
                 if (shared) {
                     if (++sinceSwap >= SHARE_EVERY) {
                         sinceSwap = 0;
+                        trace.save(db, "swapping with the household", true);
+                        long t0 = System.currentTimeMillis();
                         try {
                             SyncHub.get(context).syncAll();
                         } catch (Exception e) {
                             // Carry on checking.
                         }
+                        trace.put("swapMs", trace.o.optLong("swapMs") + System.currentTimeMillis() - t0);
                         result.shared += checkedToday(db, already);
                     }
                     if (already.contains(p[0])) {
@@ -262,6 +372,10 @@ final class PriceChecker {
                         continue;
                     }
                 }
+                // 1.0.3: the timeline: which shop it's at, and how long each product takes.
+                trace.save(db, chain + " (" + (done + 1) + " of " + total + ")", false);
+                final long p0 = System.currentTimeMillis();
+                String failed = null;
                 try {
                     StoreClient.Quote q;
                     try {
@@ -300,14 +414,17 @@ final class PriceChecker {
                 } catch (StoreClient.BlockedException e) {
                     result.errors.put(chain, e.getMessage());
                     Log.w(TAG, chain + " blocked", e);
+                    trace.product(chain, System.currentTimeMillis() - p0, "blocked: " + e.getMessage());
                     // Don't keep knocking if the store has blocked us.
                     done += 1 + countRemaining(entry.getValue(), p);
                     if (progress != null) progress.onProgress(done, total);
                     break;
                 } catch (Exception e) {
-                    result.errors.put(chain, e.getMessage() != null ? e.getMessage() : e.toString());
+                    failed = e.getMessage() != null ? e.getMessage() : e.toString();
+                    result.errors.put(chain, failed);
                     Log.w(TAG, chain + " check failed", e);
                 }
+                trace.product(chain, System.currentTimeMillis() - p0, failed);
                 done++;
                 doneIds.add(p[0]);
                 already.add(p[0]);
@@ -319,6 +436,10 @@ final class PriceChecker {
 
         // Finished: the next check starts from the beginning.
         db.delete("kv", "key = ?", new String[] {PROGRESS_KV});
+        trace.put("checked", result.checked);
+        trace.put("updated", result.updated);
+        trace.put("outcome", "finished");
+        trace.save(db, "done", true);
         if (shelfChanged) writeKv(db, ShelfWatch.KV, shelf);
         if (aislesChanged) {
             tidyAisles(aisles);

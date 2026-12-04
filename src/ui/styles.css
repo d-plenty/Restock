@@ -8770,6 +8770,23 @@ textarea.input {
   justify-content: center;
   gap: var(--sp-2);
 }
+/* 1.0.3: the two boxes the number is typed into */
+.approve-type input {
+  width: 56px;
+  height: 68px;
+  border-radius: var(--r-md);
+  border: 2px solid var(--line-2);
+  background: var(--surface);
+  color: inherit;
+  font-size: var(--fs-display);
+  font-weight: 800;
+  text-align: center;
+  padding: 0;
+}
+.approve-type input:focus {
+  outline: 3px solid var(--brand-gold);
+  outline-offset: 2px;
+}
 .approve-digits span {
   width: 56px;
   height: 68px;

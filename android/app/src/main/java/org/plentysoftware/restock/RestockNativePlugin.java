@@ -323,12 +323,8 @@ public class RestockNativePlugin extends Plugin {
                 final java.time.Instant owed = slot ? PriceCheckWorker.owedSlot(getContext()) : null;
                 // 0.11.1: if Android stops the app before this finishes, a background job finishes it.
                 PriceCheckWorker.manualStarted(getContext());
-                PriceChecker.Result r = PriceChecker.run(getContext(), (done, total) -> {
-                    JSObject e = new JSObject();
-                    e.put("done", done);
-                    e.put("total", total);
-                    notifyListeners("checkProgress", e);
-                }, false, shared);
+                // 1.0.3: its progress reaches the app through PriceChecker.WATCH (set in load()), like any check's.
+                PriceChecker.Result r = PriceChecker.run(getContext(), null, false, shared);
                 if (owed != null) PriceCheckWorker.markServedNow(getContext(), owed);
                 // 0.11.1: done here, so the safety net has nothing to do; and say so with a notification.
                 PriceCheckWorker.manualFinished(getContext());
@@ -376,7 +372,7 @@ public class RestockNativePlugin extends Plugin {
      * (a code for a new phone), PATCH and DELETE /phones/<device>. Sealed both ways (ServerFolder.sealedCall).
      */
     /** 0.18.3: what an admin phone asks its server for (ios/sync.ts ADMIN_PATHS is the same). */
-    static final String ADMIN_PATHS = "/(me|phones(/[A-Za-z0-9_-]{1,64})?|approvals(/[A-Za-z0-9_-]{20,40}|\\?recent=1)?|confirm/challenge|settings|activity(\\?limit=\\d{1,4})?|browsers(/[A-Za-z0-9_-]{22})?|homeassistant(/(test|sync))?|data/(summary|autodelete)|recovery|passphrase|backupkey|server/(log|updates|restart))";
+    static final String ADMIN_PATHS = "/(me|phones(/[A-Za-z0-9_-]{1,64})?|approvals(/[A-Za-z0-9_-]{20,40}|\\?recent=1(&typed=1)?)?|confirm/challenge|settings|activity(\\?limit=\\d{1,4})?|browsers(/[A-Za-z0-9_-]{22})?|homeassistant(/(test|sync))?|data/(summary|autodelete)|recovery|passphrase|backupkey|server/(log|updates|restart))";
 
     @PluginMethod
     public void serverAdmin(final PluginCall call) {
@@ -1182,6 +1178,19 @@ public class RestockNativePlugin extends Plugin {
         }
         // 0.8.0: another phone's changes arrived; open screens refresh.
         SyncHub.onChanged = () -> notifyListeners("syncChanged", new JSObject());
+        // 1.0.3: and the step it's on before the products (waiting for another check, syncing first).
+        PriceChecker.STEP = (step) -> {
+            JSObject e = new JSObject();
+            e.put("step", step);
+            notifyListeners("checkStep", e);
+        };
+        // 1.0.3: every check's progress reaches the app (PriceChecker.WATCH), whoever started it.
+        PriceChecker.WATCH = (done, total) -> {
+            JSObject e = new JSObject();
+            e.put("done", done);
+            e.put("total", total);
+            notifyListeners("checkProgress", e);
+        };
         // 0.9.4: Home Assistant's settings and token for the server's handover or upgrade (sealed by ServerSync).
         HomeAssistant.install(getContext());
     }
