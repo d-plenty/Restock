@@ -6,6 +6,34 @@ import type { VersionNotes } from './whatsNew';
 
 export const EARLIER: VersionNotes[] = [
   {
+    version: '1.0.0',
+    about: 'Restock 1.0: searching starts with your own things, deals stay the deal you picked, and two repeats for your regular shop.',
+    changes: [
+      'Restock 1.0.0 is a new app (org.plentysoftware.restock), installed beside the test versions. To bring your things across: in the old Restock, Settings → Backups → Back up now; then here, Import from backup on the first screen. To share with your household again, join it from Settings → Household sync. Then delete the old one.',
+      'Search on Home looks at your pantry and your shopping lists first, as you type. Nothing of yours? One tap searches your shops. The shopping list’s add box shows what’s on your lists too.',
+      'A deal you tap on a shop’s page (or a shop’s row on an item) stays that deal on your list, at that shop. A 2 for $23 goes on as 2, so the deal counts.',
+      'If another shop is cheaper for the same amount, Restock asks first, and you pick. Turn this off in Settings → Shopping list.',
+      'When it’s on special now waits for a real special: one Restock judges a sale, as big as the item’s alert setting, and the cheapest way to buy it. Now and When it’s on special switch each other off.',
+      'Two repeats on your big shop day: every week for milk and bread, every 2 weeks for the rest, say. Set it in Settings → Shopping list → Big shop day.',
+      'Wait for a better special cards show the shop’s saving and the lowest price lately. They only show for things the shop has on special.',
+      'Fixed: the cart button on Wait for a better special cards did nothing.',
+      'Fixed: the strip behind the clock stayed navy on holidays.',
+      'The first time Restock opens on a holiday, it asks whether to keep the holiday animations.',
+      'Phone to phone, Restock 0.20.2 and older (which don’t say their version) aren’t synced with any more. Update every phone to 1.0.0. Through a Restock server they still are.',
+      'No more “release candidate”: this is Restock 1.0.0.',
+    ],
+    inStores: [
+      'Restock 1.0.0 is a new app, installed beside the test versions. Bring your things across with a backup from the old one, then delete it.',
+      'Search on Home looks at your pantry and your shopping lists first, as you type. Nothing of yours? One tap searches your shops.',
+      'A deal you tap on a shop’s page stays that deal on your list, at that shop. A 2 for $23 goes on as 2, so the deal counts.',
+      'If another shop is cheaper for the same amount, Restock asks first, and you pick.',
+      'When it’s on special now waits for a real special: one Restock judges a sale, as big as the item’s alert setting, and the cheapest way to buy it.',
+      'Two repeats on your big shop day: every week for milk and bread, every 2 weeks for the rest, say.',
+      'Wait for a better special cards show the shop’s saving and the lowest price lately.',
+      'The first time Restock opens on a holiday, it asks whether to keep the holiday animations.',
+    ],
+  },
+  {
     version: '0.21.1',
     about: 'A privacy tidy-up after an outside review of the code, and Restock’s F-Droid repository now checks itself.',
     changes: [

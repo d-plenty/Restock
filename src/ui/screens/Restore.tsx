@@ -67,7 +67,7 @@ export function RestoreSheet({
     // Only when the choice changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
-  const [tidy, setTidy] = useState(summary.renames.length > 0);
+  const [tidy, setTidy] = useState(false);
   const [skip, setSkip] = useState<Set<string>>(new Set());
   const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);

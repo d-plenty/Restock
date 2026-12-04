@@ -1234,8 +1234,19 @@ export function Onboarding() {
             </div>
           )}
           <div className="spacer" />
-          <button className="btn primary block" onClick={() => void noticeSetUpTiles().then(finish)}>
-            Open Restock
+          <button
+            className="btn primary block"
+            onClick={() =>
+              void (async () => {
+                // 1.0.1: the backup's server code isn't dropped when Open Restock is tapped instead of Join the server.
+                const code = !joinedMsg && isNative() && serverJoin === 'join' ? takePendingJoin() : undefined;
+                await noticeSetUpTiles();
+                await finish();
+                if (code) nav.push({ name: 'restockServer', code, fromSetup: true });
+              })()
+            }
+          >
+            {!joinedMsg && isNative() && serverJoin === 'join' ? 'Open Restock and join the server' : 'Open Restock'}
           </button>
         </>
       )}

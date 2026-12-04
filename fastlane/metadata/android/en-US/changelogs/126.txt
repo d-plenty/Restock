@@ -1,0 +1,1 @@
+Restore from a backup: "Tidy up item names" now starts off, so your names come back as they were. With Connections ticked, Open Restock now joins your Restock server too.
