@@ -51,6 +51,48 @@ interface Picture {
   pill: [string, string] | null;
 }
 
+/**
+ * 1.0.2: the part of each holiday picture worth seeing (from the top to the bottom of it, in its
+ * 390 × 844 drawing): the tree and presents, the kangaroos, the pumpkins, the fireworks. A phone
+ * shows the whole picture; a wider screen (an iPad on its side, a computer) or a small picture on
+ * the Animations page shows the width of it, around this part, rather than only the sand at the
+ * bottom with the presents cut off at the top.
+ */
+export const PICTURE_FOCUS: Record<string, [number, number]> = {
+  christmasDay: [400, 660],
+  christmasNight: [400, 660],
+  newYearDay: [430, 690],
+  newYearNight: [200, 460],
+  australiaDay: [420, 680],
+  australiaNight: [420, 680],
+  halloweenDay: [470, 730],
+  halloweenNight: [470, 730],
+};
+
+/** 1.0.2: the picture's viewBox and fit for a box `w` × `h` (PICTURE_FOCUS). */
+export function pictureView(id: string | undefined, w: number, h: number): { viewBox: string; fit: string } {
+  const whole = { viewBox: '0 0 390 844', fit: 'xMidYMax slice' };
+  // As tall as a phone or taller: the whole picture, from the bottom (as before).
+  if (!(w > 0 && h > 0) || w / h <= 390 / 844) return whole;
+  const seen = 390 / (w / h);
+  const [top, bottom] = (id && PICTURE_FOCUS[id]) || [844 - seen, 844];
+  const y = Math.min(Math.max((top + bottom) / 2 - seen / 2, 0), 844 - seen);
+  return { viewBox: `0 ${y.toFixed(1)} 390 ${seen.toFixed(1)}`, fit: 'xMidYMid slice' };
+}
+
+/** The screen's size (the opening fills it), kept up to date. */
+function useScreen(on: boolean): [number, number] {
+  const get = (): [number, number] => (typeof window === 'undefined' ? [390, 844] : [window.innerWidth, window.innerHeight]);
+  const [size, setSize] = useState(get);
+  useEffect(() => {
+    if (!on || typeof window === 'undefined') return;
+    const f = () => setSize(get());
+    window.addEventListener('resize', f);
+    return () => window.removeEventListener('resize', f);
+  }, [on]);
+  return size;
+}
+
 export function Opening({
   holiday,
   onDone,
@@ -97,6 +139,9 @@ export function Opening({
     };
   }, [pictureKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const pic = picture?.key === pictureKey ? picture.p : undefined;
+  // 1.0.2: the small picture is 84 × 56 (opening.css .op-thumb); the opening fills the screen.
+  const [sw, sh] = useScreen(!thumb);
+  const view = thumb ? pictureView(scene.pictureId, 84, 56) : pictureView(scene.pictureId, sw, sh);
   const easter = holiday === 'easter';
   // Light skies have navy words; dark ones white (opening.css .op-lite).
   const lite = LITE.has(`${h}-${key}`);
@@ -111,8 +156,8 @@ export function Opening({
         <div className={`op-picture op-pf-${scene.pictureId}`} aria-hidden="true">
           <style>{pic.css}</style>
           <svg
-            viewBox="0 0 390 844"
-            preserveAspectRatio="xMidYMax slice"
+            viewBox={view.viewBox}
+            preserveAspectRatio={view.fit}
             ref={(el) => {
               // Less motion: the picture's own SVG animations stop where they'd be, too.
               if (el && (still || thumb)) {

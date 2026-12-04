@@ -550,6 +550,11 @@ p.sv-small {
   padding: 12px 14px;
   font-size: 14px;
 }
+/* 1.0.2: a note that something needs doing (Home Assistant's test, its lists). */
+.sv-note.warn {
+  background: var(--sv-warn-bg);
+  color: var(--sv-warn);
+}
 .sv-error {
   color: var(--sv-red);
   font-size: 14px;
@@ -782,4 +787,17 @@ pre.sv-code {
     justify-content: flex-start !important;
     padding-top: 6px;
   }
+}
+
+/* 1.0.2: Forgot your passphrase? on the sign-in page. */
+.sv-forgot summary {
+  cursor: pointer;
+  color: var(--sv-link, inherit);
+  text-decoration: underline;
+}
+.sv-forgot p {
+  margin: 8px 0 0;
+}
+.sv-forgot code {
+  word-break: break-all;
 }

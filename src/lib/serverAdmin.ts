@@ -25,6 +25,10 @@ export interface Approval {
   ip: string | null;
   asked: string;
   expires: string;
+  /** 1.0.2: answered already (on this phone or another), and by whom. */
+  done?: boolean;
+  answer?: 'yes' | 'no';
+  by?: string;
 }
 
 /** What /me says: the role, the server's version, and (an admin) the updates and how many requests wait. */
@@ -38,7 +42,8 @@ interface Me {
 }
 
 export const me = () => call<Me>('GET', '/me');
-export const approvals = async () => (await call<{ approvals?: Approval[] }>('GET', '/approvals')).approvals ?? [];
+/** 1.0.2: with the ones answered in the last minute (`done`), so a sheet still showing one closes and says who answered. */
+export const approvals = async () => (await call<{ approvals?: Approval[] }>('GET', '/approvals?recent=1')).approvals ?? [];
 export const answer = (id: string, yes: boolean) => call<{ ok: boolean }>('POST', `/approvals/${encodeURIComponent(id)}`, { yes });
 
 export const settings = () => call<HouseSettings>('GET', '/settings');

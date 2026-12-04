@@ -5,6 +5,8 @@
 export const HA_CONFIG = 'homeAssistant';
 /** Which Restock line is which Home Assistant item, and what both looked like last time. */
 export const HA_STATE = 'homeAssistantState';
+/** 1.0.2: the same for each of the other lists (paired with a tab): { [entity]: HaState }. */
+export const HA_STATE_MORE = 'homeAssistantStateMore';
 /** When it last worked, or what went wrong. */
 export const HA_STATUS = 'homeAssistantStatus';
 /**
@@ -19,7 +21,7 @@ const LAST_CHECK_INFO = 'lastCheckInfo';
 
 /** This phone's own: never in a backup, and a restore keeps this phone's (the token isn't in the database at all). */
 /** 0.9.11: "priceHelper" (what the price helper did this week, PriceHelper.java) stays on this phone too. */
-export const LOCAL_ONLY_KV: readonly string[] = [HA_CONFIG, HA_STATE, HA_STATUS, LAST_CHECK_INFO, 'priceHelper', 'priceHelperOutbox', 'installId', 'shareInstallId', 'feedbackOutbox', 'sharedPrices010', 'priceShare', 'priceShareOutbox', 'priceShareCursor', 'spendSentToServer', 'aisles', 'checkLog', 'holidayAsked'];
+export const LOCAL_ONLY_KV: readonly string[] = [HA_CONFIG, HA_STATE, HA_STATE_MORE, HA_STATUS, LAST_CHECK_INFO, 'priceHelper', 'priceHelperOutbox', 'installId', 'shareInstallId', 'feedbackOutbox', 'sharedPrices010', 'priceShare', 'priceShareOutbox', 'priceShareCursor', 'spendSentToServer', 'aisles', 'checkLog', 'holidayAsked'];
 
 // A count of the times the pairing (HA_STATE) was started afresh on this phone: a new address or
 // list, a restore, Erase everything. A round already under way when that happens doesn't save its

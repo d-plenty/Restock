@@ -88,6 +88,8 @@ export interface ApproveView {
   expires?: string;
   expiresIn: number;
   status: 'waiting' | 'yes' | 'no' | 'expired' | string;
+  /** 1.0.2: who answered (a phone's name, or the recovery key). */
+  by?: string;
 }
 let askYes: ((a: ApproveView) => Promise<boolean>) | undefined;
 /**
@@ -293,6 +295,8 @@ export interface HouseSettings {
   recoverySaved?: boolean;
   /** Sign in by scanning with a phone (on unless turned off). */
   qrSignIn?: boolean;
+  /** 1.0.2: when signing in with the passphrase needs a yes on an admin phone. */
+  signInYes?: 'off' | 'away' | 'everywhere';
   /**
    * 0.20.1: Extra shops and tabs for the household (custom tabs, and every shop besides Coles,
    * Woolworths and Aldi): on, every phone joined to the server has them on and can't turn them off.
@@ -315,6 +319,12 @@ export interface Updates {
 export interface HaConfig {
   address?: string;
   entity?: string;
+  /** 1.0.2: the first list's tab (none: Restock sorts what's new on it). null in a PUT: back to sorted. */
+  tab?: string | null;
+  /** 1.0.2: other Home Assistant lists, each paired with a tab. */
+  more?: { entity: string; tab: string }[];
+  /** 1.0.2: the household's tabs (Pantry and each made tab that's on), for "Goes with". */
+  tabs?: { id: string; name: string }[];
   enabled?: boolean;
   /** Is a token saved? (The token itself is never sent back.) */
   hasToken?: boolean;
@@ -380,6 +390,8 @@ export const api3 = {
   /** 0.18.3: a sign-in or risky change waiting for a yes on an admin phone. */
   approveStatus: (id: string) => json<ApproveView & { sealed?: string }>(call('GET', `/api/v3/approve/${enc3(id)}`)),
   approveByRecovery: (id: string, recovery: string) => json<ApproveView>(call('POST', `/api/v3/approve/${enc3(id)}`, { recovery }, undefined, undefined, { seal: true })),
+  /** 1.0.2: Test: a yes asked of the admin phones, changing nothing. */
+  approveTest: () => v3send<{ approve: ApproveView }>('POST', '/api/v3/approve/test', {}),
   approveCancel: (id: string) => call('DELETE', `/api/v3/approve/${enc3(id)}`).then(() => undefined),
   recoverySaved: () => v3send<{ saved: boolean }>('POST', '/api/v3/recovery', { saved: true }),
   userName: (user: string, confirm: Confirm) => v3send<{ user: string }>('POST', '/api/v3/username', { user, confirm }),

@@ -6,6 +6,18 @@ import type { VersionNotes } from './whatsNew';
 
 export const EARLIER: VersionNotes[] = [
   {
+    version: '1.0.1',
+    about: 'Restoring from a backup: your Restock server comes back with it, and your own item names stay as they were.',
+    changes: [
+      'Restore from a backup: “Tidy up item names” is now off until you turn it on, so your pantry and list names come back exactly as they were.',
+      'Restore from a backup on the first screen, with Connections ticked: Open Restock now joins your Restock server too. Before, only the small Join the server button did, and the backup’s code was lost otherwise.',
+    ],
+    inStores: [
+      'Restore from a backup: “Tidy up item names” is now off until you turn it on, so your names come back exactly as they were.',
+      'Restore from a backup with Connections ticked: Open Restock now joins your Restock server too.',
+    ],
+  },
+  {
     version: '1.0.0',
     about: 'Restock 1.0: searching starts with your own things, deals stay the deal you picked, and two repeats for your regular shop.',
     changes: [

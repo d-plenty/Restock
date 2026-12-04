@@ -1,0 +1,1 @@
+Home Assistant: set up in order (address, token, Test, pick your list) and it turns on by itself. Pair more Home Assistant lists with your tabs, like Bunnings with Tools. Server admins: a yes when signing in can be off, away from home only, or everywhere. Holiday pictures no longer cut off on the Animations page.

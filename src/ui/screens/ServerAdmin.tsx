@@ -8,7 +8,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import * as admin from '../../lib/serverAdmin';
 import { lookForApprovals, useApprovals } from '../../lib/approvalsWatch';
 import { checkPassphrase } from '../../server-mode/passphrase';
-import { PageHero, Brief, Icon, LoadingBar, TopBar, timeAgo } from '../components';
+import { PageHero, Brief, Icon, LoadingBar, More, TopBar, timeAgo } from '../components';
 import { useNav } from '../nav';
 import { ServerPhones } from './ServerPhones';
 import { signInComputer } from './signInComputer';
@@ -195,6 +195,20 @@ function PassphrasePage() {
             Current passphrase
           </label>
           <input id={ids.a} className="input" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
+          {/* 1.0.2: forgotten it: it's reset where the server runs, not from a phone. */}
+          <span className="small">
+            Forgotten it?{' '}
+            <More title="Forgot the passphrase?">
+              <p>It can&rsquo;t be reset from a phone. Reset it where the server runs; your household, phones and files are kept.</p>
+              <p>
+                <strong>Docker:</strong> run <code>docker exec restock-server touch /data/reset-passphrase</code>, then restart the server.
+              </p>
+              <p>
+                <strong>Home Assistant app:</strong> in the app&rsquo;s Configuration tab turn on <strong>reset_passphrase</strong>, Save, then Restart (and turn it off again afterwards).
+              </p>
+              <p>Then, on a computer, sign in to the server&rsquo;s page with the starting password and choose a new passphrase.</p>
+            </More>
+          </span>
         </div>
         <div className="field">
           <label htmlFor={ids.b} className="small">

@@ -2,15 +2,22 @@
 // the passphrase, or make a risky change there, and waits for a yes (lib/approvalsWatch.ts). It
 // shows the number the browser shows, which browser and from where. Yes lets it; No blocks it (a
 // sign-in that's said no to is signed out). Shows over whatever screen is open.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { answer } from '../lib/serverAdmin';
-import { doneWith, useApprovals } from '../lib/approvalsWatch';
+import { doneWith, useApprovals, whenAnsweredElsewhere } from '../lib/approvalsWatch';
+import { useNav } from './nav';
 import { Sheet } from './components';
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function ApprovalSheet() {
   const list = useApprovals();
+  const nav = useNav();
+  // 1.0.2: closed because another admin phone answered it: say so.
+  useEffect(() => {
+    whenAnsweredElsewhere((words) => nav.toast(words));
+    return () => whenAnsweredElsewhere(undefined);
+  }, [nav]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const a = list[0];
@@ -22,6 +29,12 @@ export function ApprovalSheet() {
       await answer(a.id, yes);
       doneWith(a.id);
     } catch (e) {
+      // 1.0.2: another admin phone answered first: that one counts, so this closes and says so.
+      if (/already answered/i.test(errText(e))) {
+        doneWith(a.id);
+        nav.toast(errText(e));
+        return;
+      }
       setError(errText(e));
     } finally {
       setBusy(false);

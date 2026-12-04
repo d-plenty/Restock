@@ -52,6 +52,8 @@ public class HaSyncTest {
         vectors(new JSONObject(new String(Files.readAllBytes(Paths.get(vectorsFile)), StandardCharsets.UTF_8)));
         System.out.println("On Restock's database:");
         database(out);
+        System.out.println("1.0.2: more than one list:");
+        scoped(out);
         System.out.println(fails == 0 ? "HaSyncTest: all passed" : "HaSyncTest: " + fails + " failed");
         System.exit(fails == 0 ? 0 : 1);
     }
@@ -505,6 +507,63 @@ public class HaSyncTest {
 
     static void config(TestDb db, boolean enabled) throws Exception {
         HaSync.putKv(db, HaSync.HA_CONFIG, new JSONObject().put("enabled", enabled).put("address", "http://homeassistant.local:8123").put("entity", "todo.shopping_list").toString());
+    }
+
+    /** 1.0.2: Shopping with Pantry, Bunnings with a made tab (c1); and the first list sorted with Bottle shop paired elsewhere. */
+    static void scoped(String dir) throws Exception {
+        TestDb db = fresh(dir);
+        item(db, "g-milk", "Milk", "pantry");
+        item(db, "g-drill", "Drill bits", "c1");
+        listLine(db, "screws", "Screws", "c1", "2026-11-01T00:00:01.000Z");
+        listLine(db, "towel", "Paper towel", "general", "2026-11-01T00:00:02.000Z");
+        HaSync.putKv(db, HaSync.HA_CONFIG, new JSONObject().put("enabled", true).put("address", "http://homeassistant.local:8123").put("entity", "todo.shopping_list").put("tab", "pantry")
+            .put("more", new JSONArray().put(new JSONObject().put("entity", "todo.bunnings").put("tab", "c1")).put(new JSONObject().put("entity", "todo.bunnings").put("tab", "c2"))).toString());
+        HaSync.Config c = HaSync.config(db);
+        check("pantry".equals(c.tab) && c.more.size() == 1 && c.more.get(0)[0].equals("todo.bunnings") && c.more.get(0)[1].equals("c1"), "the other lists as saved, checked (a list only once)");
+        List<HaSync.Scope> sc = HaSync.scopes(c);
+        FakeHa shop = new FakeHa();
+        FakeHa bun = new FakeHa();
+        shop.list.add(new HaSync.Item("s1", "Milk", false));
+        bun.list.add(new HaSync.Item("b1", "Drill bits", false));
+        bun.list.add(new HaSync.Item("b2", "Sandpaper", false));
+        bun.list.add(new HaSync.Item("b3", "Milk", false));
+        for (int round = 0; round < 3; round++) {
+            HaSync.syncRound(HaSync.restApi(fakeTransport(shop, "todo.shopping_list"), "todo.shopping_list"), new HaSync.DbStore(db, "todo.shopping_list", HaSync.pairingResets(), sc.get(0)), 1_000_000, sc.get(0));
+            HaSync.syncRound(HaSync.restApi(fakeTransport(bun, "todo.bunnings"), "todo.bunnings"), new HaSync.DbStore(db, "todo.bunnings", HaSync.pairingResets(), sc.get(1)), 1_000_000, sc.get(1));
+        }
+        List<JSONObject> c1 = db.query("SELECT text, item_id FROM list_entries WHERE section = 'c1' ORDER BY text");
+        check(c1.size() == 4 && c1.get(0).optString("item_id").equals("g-drill") && c1.get(1).isNull("item_id") && c1.get(1).getString("text").equals("Milk"),
+            "Bunnings' list comes onto the made tab: matched to its items, or unlinked at the bottom (its milk isn't the pantry's)");
+        List<JSONObject> pantry = db.query("SELECT text, item_id FROM list_entries WHERE section = 'pantry'");
+        check(pantry.size() == 1 && "g-milk".equals(pantry.get(0).optString("item_id")), "Shopping's milk is the pantry's");
+        boolean screwsToBunnings = false;
+        for (HaSync.Item i : bun.list) if (i.summary.equals("Screws")) screwsToBunnings = true;
+        boolean onShop = false;
+        for (HaSync.Item i : shop.list) if (i.summary.equals("Screws") || i.summary.equals("Paper towel")) onShop = true;
+        check(screwsToBunnings && !onShop && bun.list.size() == 4 && shop.list.size() == 1, "Restock's own lines go to their tab's list only, and nothing doubles over more rounds");
+        JSONObject more = HaSync.moreStates(db);
+        check(more.has("todo.bunnings") && more.getJSONObject("todo.bunnings").getJSONArray("pairs").length() == 4 && new JSONObject(HaSync.kv(db, HaSync.HA_STATE)).getJSONArray("pairs").length() == 1,
+            "each list's pairing is kept on its own");
+        HaSync.State parity = HaSync.State.parse(more.getJSONObject("todo.bunnings").toString());
+        check(parity.pairs.size() == 4, "and reads back");
+
+        // The first list sorted by Restock, with Bottle shop paired with another list: it leaves Bottle shop alone.
+        TestDb db2 = fresh(dir);
+        item(db2, "g-beer", "Beer", "keg");
+        listLine(db2, "wine", "Wine", "keg", "2026-11-01T00:00:01.000Z");
+        HaSync.putKv(db2, "settings", new JSONObject().put("sections", new JSONObject().put("keg", true)).put("enabledChains", new JSONArray().put("danmurphys")).toString());
+        HaSync.putKv(db2, HaSync.HA_CONFIG, new JSONObject().put("enabled", true).put("address", "http://homeassistant.local:8123").put("entity", "todo.shopping_list")
+            .put("more", new JSONArray().put(new JSONObject().put("entity", "todo.bottle_o").put("tab", "keg"))).toString());
+        List<HaSync.Scope> sc2 = HaSync.scopes(HaSync.config(db2));
+        FakeHa first = new FakeHa();
+        FakeHa keg = new FakeHa();
+        first.list.add(new HaSync.Item("f1", "Beer", false));
+        HaSync.syncRound(HaSync.restApi(fakeTransport(first, "todo.shopping_list"), "todo.shopping_list"), new HaSync.DbStore(db2, "todo.shopping_list", HaSync.pairingResets(), sc2.get(0)), 1_000_000, sc2.get(0));
+        HaSync.syncRound(HaSync.restApi(fakeTransport(keg, "todo.bottle_o"), "todo.bottle_o"), new HaSync.DbStore(db2, "todo.bottle_o", HaSync.pairingResets(), sc2.get(1)), 1_000_000, sc2.get(1));
+        List<JSONObject> beer = db2.query("SELECT section, item_id FROM list_entries WHERE text = 'Beer'");
+        check(sc2.get(0).skip.contains("keg") && beer.size() == 1 && "general".equals(beer.get(0).optString("section")) && beer.get(0).isNull("item_id"),
+            "the sorted first list doesn't put things on a tab paired with another list (General instead)");
+        check(keg.list.size() == 1 && keg.list.get(0).summary.equals("Wine") && first.list.size() == 1, "Bottle shop's line goes to its own list only");
     }
 
     static void database(String dir) throws Exception {

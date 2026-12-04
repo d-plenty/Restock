@@ -1,13 +1,13 @@
 // 0.18.3: Server settings, a page each in the sidebar: Household, Addresses, Sign-in and security,
 // Home Assistant, This browser, Updates and moving. Most changes save as they're made; Addresses
 // has its own Save (a mistyped address could cut the phones off).
-import { useId, useState } from 'react';
-import { api3, ApiError, type HaConfig, type HouseSettings } from '../api';
+import { useEffect, useId, useState } from 'react';
+import { api3, ApiError, type ApproveView, type HouseSettings } from '../api';
 import { changeHousePassphrase, confirmPassphrase, remember, session } from '../session';
 import { checkPassphrase } from '../passphrase';
 import { DEFAULT_PREFS, setPrefs, usePrefs } from './prefs';
 import { BackupDialog, DeleteEverything } from './DataPage';
-import { phonesWords } from './PhoneYes';
+import { phonesWords, WaitForPhone } from './PhoneYes';
 import { ago, ask, Card, change, Dialog, errText, Loading, LoadError, Lock, PageHead, Row, saveFile, Seg, sure, Switch, toast, useLoad } from './ui';
 
 const GROUP = 'Server settings';
@@ -225,6 +225,57 @@ export function AddressesPage() {
 
 // ---------- Sign-in and security ----------
 
+const YES_WHEN: { value: 'off' | 'away' | 'everywhere'; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'away', label: 'Away from home only' },
+  { value: 'everywhere', label: 'Everywhere' },
+];
+
+/** 1.0.2: Test: asks the admin phones for a yes (it changes nothing) and says which phone answered. */
+function TestYes({ onClose }: { onClose: () => void }) {
+  const [a, setA] = useState<ApproveView>();
+  const [problem, setProblem] = useState<string>();
+  useEffect(() => {
+    api3
+      .approveTest()
+      .then((r) => setA(r.approve))
+      .catch((e: unknown) => setProblem(errText(e)));
+  }, []);
+  return (
+    <Dialog labelledBy="yes-title" onClose={() => (a && void api3.approveCancel(a.id).catch(() => undefined), onClose())}>
+      {problem ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <p className="sv-error" role="alert">
+            {problem}
+          </p>
+          <button className="sv-btn" type="button" style={{ alignSelf: 'flex-start' }} onClick={onClose}>
+            Close
+          </button>
+        </div>
+      ) : !a ? (
+        <Loading />
+      ) : (
+        <WaitForPhone
+          a={a}
+          step="Test"
+          poll={async () => {
+            const v = await api3.approveStatus(a.id);
+            if (v.status === 'yes') toast(`${v.by ?? 'An admin phone'} said yes. It works`);
+            if (v.status === 'no') return `${v.by ?? 'An admin phone'} said no. Nothing changed: it was only a test.`;
+            return v.status;
+          }}
+          recovery={async (key) => {
+            await api3.approveByRecovery(a.id, key);
+            toast('The recovery key works');
+          }}
+          onDone={onClose}
+          onCancel={() => (void api3.approveCancel(a.id).catch(() => undefined), onClose())}
+        />
+      )}
+    </Dialog>
+  );
+}
+
 export function SecurityPage() {
   const s = useSettings();
   const d = s.data;
@@ -259,10 +310,27 @@ export function SecurityPage() {
     const r = await change(async () => api3.recovery(await confirmPassphrase(pass)), '');
     if (r?.recovery ?? r?.key) setKey(r.recovery ?? r.key);
   };
+  // 1.0.2: when signing in needs a yes: the passphrase, then a yes on an admin phone (turning it on, that's the test).
+  const [testing, setTesting] = useState(false);
+  const signInYes = async (v: 'off' | 'away' | 'everywhere') => {
+    if (!d || v === d.signInYes) return;
+    if (v !== 'off' && !d.approvers?.length) return toast('No admin phone can say yes yet. Make a phone an admin on Phones and admins (Restock 0.18.3 or newer), then try again.');
+    const pass = await ask({
+      title: 'Your passphrase',
+      detail: v === 'off' ? 'Turning this off needs the passphrase and a yes on an admin phone.' : 'Then an admin phone says yes, which also tests that it works.',
+      label: 'Passphrase',
+      action: 'Next',
+      secret: true,
+    });
+    if (!pass) return;
+    const out = await change(async () => api3.putSettings({ signInYes: v }, await confirmPassphrase(pass)), v === 'off' ? 'Off' : 'Saved. A phone said yes, so it works');
+    if (out) s.reload();
+  };
   const others = (browsers.data ?? []).filter((b) => !b.current);
   return (
     <>
       <PageHead group={GROUP} title="Sign-in and security" sub="How you sign in to this page, and the keys that protect the household." />
+      {testing && <TestYes onClose={() => setTesting(false)} />}
       <Wait s={s} />
       {d && (
         <div className="sv-grid2">
@@ -287,8 +355,25 @@ export function SecurityPage() {
           </Card>
           <Card title="Signing in here">
             <Switch label="Sign in by scanning with a phone" sub="An admin phone scans the code on the sign-in page. No passphrase to type." on={d.qrSignIn !== false} disabled={viaPhone()} onChange={(v) => void s.save({ qrSignIn: v })} />
-            <Row label="A yes on an admin phone" sub={d.approvers?.length ? `After the passphrase, and for every risky change. Asks ${phonesWords(d.approvers)}.` : 'No admin phone is on Restock 0.18.3 yet, so the passphrase alone signs in until one is.'}>
-              <span className={`sv-tag ${d.approvers?.length ? 'ok' : 'warn'}`}>{d.approvers?.length ? 'On' : 'Waiting'}</span>
+            <Row
+              label="A yes on an admin phone when signing in"
+              sub={
+                !d.approvers?.length
+                  ? 'No admin phone can say yes yet (an admin phone on Restock 0.18.3 or newer), so the passphrase alone signs in.'
+                  : d.signInYes === 'off'
+                    ? 'Off: the passphrase alone signs in.'
+                    : d.signInYes === 'away'
+                      ? `Away from home only: signing in from your home Wi-Fi needs just the passphrase; from anywhere else, ${phonesWords(d.approvers)} says yes too.`
+                      : `Everywhere: after the passphrase, ${phonesWords(d.approvers)} says yes too.`
+              }
+              wrap
+            >
+              <Seg label="A yes when signing in" options={YES_WHEN} value={d.signInYes ?? 'everywhere'} disabled={viaPhone()} onChange={(v) => void signInYes(v)} />
+            </Row>
+            <Row label="Risky changes" sub={d.approvers?.length ? `Deleting data, the recovery key, the passphrase and the like: always the passphrase and a yes from ${phonesWords(d.approvers)}, wherever you are.` : 'Always the passphrase (and a yes on an admin phone, once one can say yes).'}>
+              <button className="sv-btn sm" type="button" disabled={viaPhone() || !d.approvers?.length} onClick={() => setTesting(true)}>
+                Test
+              </button>
             </Row>
             <Row label="Sign out after" sub="A browser left alone this long has to sign in again" wrap>
               <Seg label="Sign out after" options={hours} value={d.sessionHours ?? 720} disabled={viaPhone()} onChange={(v) => void s.save({ sessionHours: v })} />
@@ -420,6 +505,11 @@ function PassphraseDialog({ onClose }: { onClose: () => void }) {
         <div className="sv-field">
           <label htmlFor={ids.a}>Current passphrase</label>
           <input id={ids.a} className="sv-input" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
+          {/* 1.0.2: forgotten it: reset it where the server runs (sign-in page's Forgot your passphrase?). */}
+          <span className="sv-small">
+            Forgotten it? Reset it where the server runs: with Docker, <code>docker exec restock-server touch /data/reset-passphrase</code> then restart it; in the Home Assistant app, turn on
+            reset_passphrase and restart. Then sign in with the starting password and choose a new one.
+          </span>
         </div>
         <div className="sv-field">
           <label htmlFor={ids.b}>New passphrase</label>
@@ -450,79 +540,241 @@ function PassphraseDialog({ onClose }: { onClose: () => void }) {
 
 // ---------- Home Assistant ----------
 
+/**
+ * 1.0.2: Home Assistant in order. 1, the address; 2, the token; 3, Test, which saves both and brings
+ * Home Assistant's lists; 4, pick the list (and, if wanted, more lists, each with a tab). Saving the
+ * lists turns it on by itself. The switch stays, for turning it off (and on again).
+ */
 export function HomeAssistantPage() {
   const ha = useLoad(() => api3.homeAssistant());
   const d = ha.data;
   const [address, setAddress] = useState<string>();
-  const [entity, setEntity] = useState<string>();
-  const [result, setResult] = useState<string>();
-  const ids = { a: useId(), e: useId() };
-  const put = async (c: HaConfig & { token?: string }, saved = 'Saved') => {
-    const out = await change(() => api3.putHomeAssistant(c), saved);
-    if (out) {
+  const [token, setToken] = useState('');
+  const [changingToken, setChangingToken] = useState(false);
+  const [busy, setBusy] = useState<'test' | 'save'>();
+  const [result, setResult] = useState<{ ok: boolean; text: string }>();
+  const [lists, setLists] = useState<{ entity: string; name: string }[]>();
+  const [first, setFirst] = useState<{ entity: string; tab: string }>();
+  const [more, setMore] = useState<{ entity: string; tab: string }[]>();
+  const ids = { a: useId(), t: useId(), l: useId(), g: useId() };
+  const locked = viaPhone();
+
+  // Opening the page with everything saved: Home Assistant's lists for the pickers, quietly.
+  useEffect(() => {
+    if (!d?.address || !d.hasToken || lists) return;
+    void api3
+      .testHomeAssistant()
+      .then((r) => r.ok && setLists((r.lists ?? []).map((l) => ({ entity: l.entity, name: l.name ?? l.entity }))))
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d?.address, d?.hasToken]);
+
+  if (ha.error) return <><PageHead group={GROUP} title="Home Assistant" /><LoadError error={ha.error} onRetry={ha.reload} /></>;
+  if (!d) return <><PageHead group={GROUP} title="Home Assistant" /><Loading /></>;
+
+  const tabs = d.tabs?.length ? d.tabs : [{ id: 'pantry', name: 'Pantry' }];
+  const tabName = (id: string) => tabs.find((t) => t.id === id)?.name ?? id;
+  const typing = !d.hasToken || changingToken;
+  const shownFirst = first ?? { entity: d.entity || 'todo.shopping_list', tab: d.tab ?? '' };
+  const shownMore = more ?? d.more ?? [];
+  const listName = (e: string) => lists?.find((l) => l.entity === e)?.name ?? e;
+  const listOptions = (keep: string) => [...(lists ?? []), ...(lists?.some((l) => l.entity === keep) || !keep ? [] : [{ entity: keep, name: keep }])];
+  const usedLists = new Set([shownFirst.entity, ...shownMore.map((m) => m.entity)]);
+  const usedTabs = new Set([shownFirst.tab, ...shownMore.map((m) => m.tab)].filter(Boolean));
+  const dirtyLists = !!first || !!more;
+  const problem = (() => {
+    const all = [shownFirst.entity, ...shownMore.map((m) => m.entity)];
+    if (new Set(all).size !== all.length) return 'Each Home Assistant list once.';
+    const t = [shownFirst.tab, ...shownMore.map((m) => m.tab)].filter(Boolean);
+    if (new Set(t).size !== t.length) return 'Each tab with one list.';
+    if (shownMore.some((m) => !m.tab)) return 'Pick a tab for each list.';
+    return undefined;
+  })();
+
+  const test = async () => {
+    setResult(undefined);
+    const a = (address ?? d.address ?? '').trim();
+    if (!a) return setResult({ ok: false, text: 'Put in the address you open Home Assistant with first.' });
+    if (typing && !token.trim()) return setResult({ ok: false, text: 'Paste a long-lived access token from Home Assistant first.' });
+    setBusy('test');
+    try {
+      const r = await api3.testHomeAssistant({ address: a, ...(typing ? { token: token.trim() } : {}) });
+      if (!r.ok) return setResult({ ok: false, text: r.message ?? "It didn't answer." });
+      const got = (r.lists ?? []).map((l) => ({ entity: l.entity, name: l.name ?? l.entity }));
+      setLists(got);
+      // It worked: keep the address and the token (and the list, if the saved one isn't there).
+      const entity = got.some((l) => l.entity === d.entity) ? d.entity : (got.find((l) => l.entity === 'todo.shopping_list')?.entity ?? got[0]?.entity);
+      const out = await api3.putHomeAssistant({ address: a, ...(typing ? { token: token.trim() } : {}), ...(entity && entity !== d.entity ? { entity } : {}) });
       ha.set(out);
       setAddress(undefined);
-      setEntity(undefined);
+      setToken('');
+      setChangingToken(false);
+      setResult(
+        got.length
+          ? { ok: true, text: `Connected. Now pick ${got.length === 1 ? 'the list' : 'which list'} below, then Save.` }
+          : { ok: false, text: 'Connected, but Home Assistant has no to-do lists. Add the Shopping list integration in Home Assistant (Settings → Devices & services), then test again.' },
+      );
+    } catch (e) {
+      setResult({ ok: false, text: errText(e) });
+    } finally {
+      setBusy(undefined);
     }
   };
-  const token = async () => {
-    const t = await ask({ title: 'Home Assistant token', detail: 'A long-lived access token: in Home Assistant, your profile → Security → Long-lived access tokens → Create token.', label: 'Token', action: 'Save', secret: true, autoComplete: 'off' });
-    if (t?.trim()) await put({ token: t.trim() }, 'Token saved');
+
+  const saveLists = async () => {
+    if (problem) return;
+    setBusy('save');
+    const out = await change(
+      () => api3.putHomeAssistant({ entity: shownFirst.entity, tab: shownFirst.tab || null, more: shownMore, enabled: true }),
+      d.enabled ? 'Saved' : 'Saved, and Home Assistant is on',
+    );
+    setBusy(undefined);
+    if (out) {
+      ha.set(out);
+      setFirst(undefined);
+      setMore(undefined);
+      setResult(undefined);
+      void change(() => api3.syncHomeAssistant(), '').then(() => ha.reload());
+    }
   };
-  const dirty = d && ((address !== undefined && address !== d.address) || (entity !== undefined && entity !== d.entity));
+
+  const status = d.lastError ? 'Not working' : d.lastAt ? `Connected · ${ago(d.lastAt)}` : d.hasToken ? 'Not synced yet' : 'No token yet';
   return (
     <>
       <PageHead group={GROUP} title="Home Assistant" sub="Connect Home Assistant, so the shopping list is there too." />
-      {ha.error && <LoadError error={ha.error} onRetry={ha.reload} />}
-      {!d && !ha.error && <Loading />}
-      {d && (
-        <div className="sv-grid2">
-          <Card title="Connection">
-            <Switch label="Shopping list in Home Assistant" sub="Items added by voice or in Home Assistant come onto the list, and the other way." on={!!d.enabled} disabled={viaPhone()} onChange={(v) => void put({ enabled: v }, v ? 'On' : 'Off')} />
+      <div className="sv-grid2">
+        <Card title="1. Connect">
+          <div className="sv-field">
+            <label htmlFor={ids.a}>Home Assistant address</label>
+            <input id={ids.a} className="sv-input" value={address ?? d.address ?? ''} placeholder="http://homeassistant.local:8123" disabled={locked} onChange={(e) => setAddress(e.target.value)} />
+            <span className="sv-small">The address you open Home Assistant with.</span>
+          </div>
+          {typing ? (
             <div className="sv-field">
-              <label htmlFor={ids.a}>Home Assistant address</label>
-              <input id={ids.a} className="sv-input" value={address ?? d.address ?? ''} placeholder="http://homeassistant.local:8123" disabled={viaPhone()} onChange={(e) => setAddress(e.target.value)} />
+              <label htmlFor={ids.t}>Long-lived access token</label>
+              <input id={ids.t} className="sv-input" type="password" autoComplete="off" value={token} disabled={locked} onChange={(e) => setToken(e.target.value)} />
+              <span className="sv-small">In Home Assistant: your profile → Security → Long-lived access tokens → Create token. It's kept on the server only, and never shown again.</span>
+              {changingToken && (
+                <button className="sv-btn sm" type="button" style={{ alignSelf: 'flex-start' }} onClick={() => (setChangingToken(false), setToken(''))}>
+                  Keep the saved token
+                </button>
+              )}
             </div>
-            <div className="sv-field">
-              <label htmlFor={ids.e}>Its to-do list</label>
-              <input id={ids.e} className="sv-input" value={entity ?? d.entity ?? ''} placeholder="todo.shopping_list" disabled={viaPhone()} onChange={(e) => setEntity(e.target.value)} />
-            </div>
-            {dirty && (
-              <button className="sv-btn primary" type="button" style={{ alignSelf: 'flex-start' }} onClick={() => void put({ ...(address !== undefined ? { address } : {}), ...(entity !== undefined ? { entity } : {}) })}>
-                Save
+          ) : (
+            <Row label="Access token" sub="Saved on the server">
+              <button className="sv-btn sm" type="button" disabled={locked} onClick={() => setChangingToken(true)}>
+                Change…
               </button>
-            )}
-            <div className="sv-row wrap">
-              <span className={`sv-tag ${d.lastError ? 'warn' : d.lastAt ? 'ok' : 'user'}`}>{d.lastError ? 'Not working' : d.lastAt ? `Connected · ${ago(d.lastAt)}` : d.hasToken ? 'Not synced yet' : 'No token yet'}</span>
-              <span className="sv-grow" />
-              <button
-                className="sv-btn sm"
-                type="button"
-                disabled={viaPhone()}
-                onClick={() =>
-                  void api3
-                    .testHomeAssistant()
-                    .then((r) => setResult(r.ok ? 'It answered, and the list is there.' : (r.message ?? "It didn't answer.")))
-                    .catch((e: unknown) => setResult(errText(e)))
-                }
-              >
-                Test
-              </button>
-              <button className="sv-btn sm" type="button" disabled={viaPhone()} onClick={() => void token()}>
-                {d.hasToken ? 'Change the token…' : 'Add the token…'}
-              </button>
-            </div>
-            {(result || d.lastError || d.blocked) && <p className="sv-small">{result ?? d.lastError ?? d.blocked}</p>}
-          </Card>
-          <Card title="What it shares">
-            <p className="sv-small">Only the shopping list's items go across: their names and ticks. No prices, receipts or pantry.</p>
-            {d.phone && d.phoneName && <div className="sv-note">Home Assistant was set up on {d.phoneName}. The server runs it from here on.</div>}
-            <button className="sv-btn sm" type="button" style={{ alignSelf: 'flex-start' }} disabled={!d.enabled} onClick={() => void change(() => api3.syncHomeAssistant(), 'Synced with Home Assistant')}>
+            </Row>
+          )}
+          <button className="sv-btn primary" type="button" style={{ alignSelf: 'flex-start' }} disabled={locked || !!busy} onClick={() => void test()}>
+            {busy === 'test' ? 'Testing…' : 'Test'}
+          </button>
+          {result && <div className={`sv-note${result.ok ? '' : ' warn'}`}>{result.text}</div>}
+        </Card>
+
+        <Card title="2. Your lists">
+          {!lists ? (
+            <p className="sv-small">Test the connection first: then Home Assistant's lists show here to pick from.</p>
+          ) : (
+            <>
+              <div className="sv-field">
+                <label htmlFor={ids.l}>Home Assistant list</label>
+                <select id={ids.l} className="sv-input" value={shownFirst.entity} disabled={locked} onChange={(e) => setFirst({ ...shownFirst, entity: e.target.value })}>
+                  {listOptions(shownFirst.entity).map((l) => (
+                    <option key={l.entity} value={l.entity} disabled={l.entity !== shownFirst.entity && usedLists.has(l.entity)}>
+                      {l.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sv-field">
+                <label htmlFor={ids.g}>Goes with</label>
+                <select id={ids.g} className="sv-input" value={shownFirst.tab} disabled={locked} onChange={(e) => setFirst({ ...shownFirst, tab: e.target.value })}>
+                  <option value="">Sorted for you</option>
+                  {tabs.map((t) => (
+                    <option key={t.id} value={t.id} disabled={t.id !== shownFirst.tab && usedTabs.has(t.id)}>
+                      {t.name} only
+                    </option>
+                  ))}
+                </select>
+                <span className="sv-small">
+                  {shownFirst.tab
+                    ? `Only ${tabName(shownFirst.tab)}'s list goes to ${listName(shownFirst.entity)}. Something new there that matches nothing in ${tabName(shownFirst.tab)} still goes on ${tabName(shownFirst.tab)}'s list, at the bottom.`
+                    : `One list for everything: something new on it goes to the tab it matches, and General when it matches nothing. Most people want this.`}
+                </span>
+              </div>
+
+              {shownMore.map((m, i) => (
+                <div key={i} className="sv-row wrap" style={{ gap: 8 }}>
+                  <select className="sv-input" aria-label={`List ${i + 2}`} style={{ flex: '1 1 160px' }} value={m.entity} disabled={locked} onChange={(e) => setMore(shownMore.map((x, k) => (k === i ? { ...x, entity: e.target.value } : x)))}>
+                    {listOptions(m.entity).map((l) => (
+                      <option key={l.entity} value={l.entity} disabled={l.entity !== m.entity && usedLists.has(l.entity)}>
+                        {l.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="sv-small">goes with</span>
+                  <select className="sv-input" aria-label={`List ${i + 2}'s tab`} style={{ flex: '1 1 140px' }} value={m.tab} disabled={locked} onChange={(e) => setMore(shownMore.map((x, k) => (k === i ? { ...x, tab: e.target.value } : x)))}>
+                    <option value="" disabled>
+                      Pick a tab
+                    </option>
+                    {tabs.map((t) => (
+                      <option key={t.id} value={t.id} disabled={t.id !== m.tab && usedTabs.has(t.id)}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button className="sv-btn sm" type="button" disabled={locked} onClick={() => setMore(shownMore.filter((_, k) => k !== i))}>
+                    Remove
+                  </button>
+                </div>
+              ))}
+              {shownMore.length < 6 && lists.some((l) => !usedLists.has(l.entity)) && !tabs.some((t) => !usedTabs.has(t.id)) && (
+                <span className="sv-small">To pair another Home Assistant list with a tab of its own, make the tab on a phone first (More → Create a custom tab).</span>
+              )}
+              {shownMore.length < 6 && lists.some((l) => !usedLists.has(l.entity)) && tabs.some((t) => !usedTabs.has(t.id)) && (
+                <button
+                  className="sv-btn sm"
+                  type="button"
+                  style={{ alignSelf: 'flex-start' }}
+                  disabled={locked}
+                  onClick={() => {
+                    const entity = lists.find((l) => !usedLists.has(l.entity))!.entity;
+                    // A made tab first (Pantry is usually the first list's).
+                    const free = tabs.filter((t) => !usedTabs.has(t.id));
+                    const tab = (free.find((t) => t.id !== 'pantry') ?? free[0])?.id ?? '';
+                    setMore([...shownMore, { entity, tab }]);
+                  }}
+                >
+                  Add another list
+                </button>
+              )}
+              {shownMore.length > 0 && <span className="sv-small">Each other list is only its tab's list: things on it are matched to that tab's items, and what matches nothing still goes on that tab, at the bottom.</span>}
+              {problem && <div className="sv-note warn">{problem}</div>}
+              {(dirtyLists || !d.enabled) && (
+                <button className="sv-btn primary" type="button" style={{ alignSelf: 'flex-start' }} disabled={locked || !!busy || !!problem} onClick={() => void saveLists()}>
+                  {busy === 'save' ? 'Saving…' : d.enabled ? 'Save' : 'Save and turn on'}
+                </button>
+              )}
+            </>
+          )}
+        </Card>
+
+        <Card title="3. Syncing">
+          <Switch label="Shopping list in Home Assistant" sub="Turns on by itself when you save your lists. Off: nothing goes either way." on={!!d.enabled} disabled={locked || (!d.enabled && (!d.hasToken || !lists))} onChange={(v) => void change(() => api3.putHomeAssistant({ enabled: v }), v ? 'On' : 'Off').then((o) => o && ha.set(o))} />
+          <div className="sv-row wrap">
+            <span className={`sv-tag ${d.lastError ? 'warn' : d.lastAt ? 'ok' : 'user'}`}>{status}</span>
+            <span className="sv-grow" />
+            <button className="sv-btn sm" type="button" disabled={!d.enabled} onClick={() => void change(() => api3.syncHomeAssistant(), 'Synced with Home Assistant').then(() => ha.reload())}>
               Sync now
             </button>
-          </Card>
-        </div>
-      )}
+          </div>
+          {(d.lastError || d.blocked) && <p className="sv-small">{d.lastError ?? d.blocked}</p>}
+          {d.phone && d.phoneName && <div className="sv-note">Home Assistant was set up on {d.phoneName}. The server runs it from here on.</div>}
+          <p className="sv-small">Only the shopping lists' items go across: their names and ticks. No prices, receipts or pantry.</p>
+        </Card>
+      </div>
     </>
   );
 }

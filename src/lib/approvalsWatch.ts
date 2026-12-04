@@ -9,6 +9,8 @@ import { approvals, me, type Approval } from './serverAdmin';
 import { syncInfo } from './sync';
 
 const EVERY_MS = 10_000;
+/** 1.0.2: while a request shows, looks more often, so it closes soon after another phone answers. */
+const SHOWING_MS = 3_000;
 let waiting: Approval[] = [];
 const answered = new Set<string>();
 const listeners = new Set<() => void>();
@@ -48,7 +50,14 @@ export async function lookForApprovals(): Promise<Approval[]> {
     }
     return [];
   }
-  const list = (await approvals().catch(() => waiting)).filter((a) => !answered.has(a.id) && Date.parse(a.expires) > Date.now());
+  const all = await approvals().catch(() => waiting);
+  // 1.0.2: one this phone was showing, answered on another phone: it closes, saying who answered.
+  for (const d of all) {
+    if (!d.done || answered.has(d.id) || !waiting.some((w) => w.id === d.id)) continue;
+    answered.add(d.id);
+    onOther?.(`${d.by ?? 'Another admin phone'} said ${d.answer === 'no' ? 'no' : 'yes'} to that already`);
+  }
+  const list = all.filter((a) => !a.done && !answered.has(a.id) && Date.parse(a.expires) > Date.now());
   if (list.map((a) => a.id).join() !== waiting.map((a) => a.id).join()) {
     waiting = list;
     if (list.length) onFirst?.();
@@ -66,6 +75,11 @@ export function doneWith(id: string): void {
 
 let timer: ReturnType<typeof setInterval> | undefined;
 let onFirst: (() => void) | undefined;
+let onOther: ((words: string) => void) | undefined;
+/** 1.0.2: told when a request this phone showed was answered on another phone (the app shows a toast). */
+export function whenAnsweredElsewhere(fn: ((words: string) => void) | undefined): void {
+  onOther = fn;
+}
 /**
  * Starts looking while Restock is in the front; stops in the background. Called once at start.
  * `found`: the first time one is waiting (the app loads the sheet then, not before).
@@ -76,7 +90,14 @@ export function watchApprovals(found?: () => void): void {
   const tick = () => {
     if (document.visibilityState === 'visible') void lookForApprovals().catch(() => undefined);
   };
-  timer = setInterval(tick, EVERY_MS);
+  // 1.0.2: every 10 seconds, and every 3 while one shows.
+  let last = 0;
+  timer = setInterval(() => {
+    if (Date.now() - last >= (waiting.length ? SHOWING_MS : EVERY_MS) - 500) {
+      last = Date.now();
+      tick();
+    }
+  }, 1_000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       checkedRoleAt = 0;

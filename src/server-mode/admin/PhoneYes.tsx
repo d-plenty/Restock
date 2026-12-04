@@ -19,6 +19,9 @@ const WHAT: Record<string, string> = {
   erase: 'Erasing this server',
   'phone-backup': "Downloading a phone's backup",
   'backup-key': 'Turning on phone backups',
+  // 1.0.2
+  'sign-in-yes': 'Changing when signing in needs a yes',
+  test: 'The test',
 };
 
 export const phonesWords = (phones: string[]) => (phones.length === 0 ? 'an admin phone' : phones.length === 1 ? phones[0] : `${phones.slice(0, -1).join(', ')} or ${phones[phones.length - 1]}`);
@@ -82,6 +85,8 @@ export function WaitForPhone({
         if (!on) return;
         if (s === 'yes') return onDone();
         if (s === 'no') return setProblem('An admin phone said no.');
+        // 1.0.2: "no" or the like, with who answered ("Sarah's iPhone said no.").
+        if (s.endsWith('.')) return setProblem(s);
         if (s === 'expired') return setProblem('No admin phone said yes in time. Try again.');
         await new Promise((r) => setTimeout(r, 2000));
       }

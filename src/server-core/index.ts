@@ -127,7 +127,7 @@ export { applyRows, settingChangeOk, checkListRow, settingTab, isListRow, decode
 export { cleanSummary } from '../lib/phoneSummary';
 
 // ---------- Home Assistant (haSync.ts, haMatch.ts) ----------
-export { syncRound, syncRound as haSyncRound, restApi, haLists, haProblem, tooOld, haLineId, onHaList, emptyState, summaryOf, HaError, MIN_HA_VERSION, EMPTY_HOLD_MS, EMPTY_GAP_MS, TOKEN_REFUSED } from '../lib/haSync';
+export { syncRound, syncRound as haSyncRound, restApi, haLists, haProblem, tooOld, haLineId, onHaList, inScope, haScopes, cleanMore, cleanTab, HA_MORE_MAX, emptyState, summaryOf, HaError, MIN_HA_VERSION, EMPTY_HOLD_MS, EMPTY_GAP_MS, TOKEN_REFUSED } from '../lib/haSync';
 export type { HaItem, HaApi, Transport, HaState, HaPair, Line, Store, RoundResult } from '../lib/haSync';
 export { matchKey, parseLine, lineSummary, candidates, matchOne } from '../lib/haMatch';
 export type { NamedItem } from '../lib/haMatch';

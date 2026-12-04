@@ -124,10 +124,23 @@ export function SignIn({ onDone }: { onDone: (s: Session) => void }) {
           <button className="sv-btn primary big" type="submit" disabled={!!busy || !user.trim() || !pass}>
             {busy ?? 'Next'}
           </button>
-          <p className="sv-small">Then an admin phone says yes. Your passphrase never leaves this browser.</p>
+          <p className="sv-small">Then, if your server asks for one, a yes on an admin phone. Your passphrase never leaves this browser.</p>
           <p className="sv-small">
             First time? Set the passphrase on the server's <a href="/setup/">setup page</a> first.
           </p>
+          {/* 1.0.2: Forgot your passphrase? How to reset it, where the server runs (it can't be done from here). */}
+          <details className="sv-small sv-forgot">
+            <summary>Forgot your passphrase?</summary>
+            <p>Reset it where the server runs. Your household, phones and files are kept; every browser is signed out.</p>
+            <p>
+              <b>Docker:</b> run <code>docker exec restock-server touch /data/reset-passphrase</code>, then <code>docker restart restock-server</code> (with <code>sudo</code> in front if your
+              machine needs it).
+            </p>
+            <p>
+              <b>Home Assistant app:</b> in the app's Configuration tab turn on <b>reset_passphrase</b>, Save, then Restart. Turn it off again afterwards.
+            </p>
+            <p>Then sign in here with your user name and the server's starting password (RESTOCK_PASSWORD, or the app's password option), and choose a new passphrase.</p>
+          </details>
         </form>
       </main>
     </div>

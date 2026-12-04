@@ -376,7 +376,7 @@ public class RestockNativePlugin extends Plugin {
      * (a code for a new phone), PATCH and DELETE /phones/<device>. Sealed both ways (ServerFolder.sealedCall).
      */
     /** 0.18.3: what an admin phone asks its server for (ios/sync.ts ADMIN_PATHS is the same). */
-    static final String ADMIN_PATHS = "/(me|phones(/[A-Za-z0-9_-]{1,64})?|approvals(/[A-Za-z0-9_-]{20,40})?|confirm/challenge|settings|activity(\\?limit=\\d{1,4})?|browsers(/[A-Za-z0-9_-]{22})?|homeassistant(/(test|sync))?|data/(summary|autodelete)|recovery|passphrase|backupkey|server/(log|updates|restart))";
+    static final String ADMIN_PATHS = "/(me|phones(/[A-Za-z0-9_-]{1,64})?|approvals(/[A-Za-z0-9_-]{20,40}|\\?recent=1)?|confirm/challenge|settings|activity(\\?limit=\\d{1,4})?|browsers(/[A-Za-z0-9_-]{22})?|homeassistant(/(test|sync))?|data/(summary|autodelete)|recovery|passphrase|backupkey|server/(log|updates|restart))";
 
     @PluginMethod
     public void serverAdmin(final PluginCall call) {

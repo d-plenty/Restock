@@ -2,9 +2,9 @@ import { Capacitor } from '@capacitor/core';
 import { allGroups, allListEntries, deleteListEntries, getKV, getSettings, insertEntryOp, nowIso, putKV, queryRows, runOps, uid, updateListEntry } from './db';
 import { activeSections } from '../shops';
 import { changed, onChange } from './live';
-import { emptyState, HaError, haLineId, haLists, onHaList, restApi, syncRound, type HaState, type Line, type Store, type Transport } from './haSync';
+import { cleanMore, cleanTab, emptyState, HaError, haLineId, haLists, haScopes, inScope, restApi, syncRound, type HaMore, type HaScope, type HaState, type Line, type Store, type Transport } from './haSync';
 import { RestockNative } from './sql/native';
-import { HA_CONFIG, HA_STATE, HA_STATUS, haPairingResets, LIST_ALIASES, onHaPairingReset, resetHaPairing } from './haKeys';
+import { HA_CONFIG, HA_STATE, HA_STATE_MORE, HA_STATUS, haPairingResets, LIST_ALIASES, onHaPairingReset, resetHaPairing } from './haKeys';
 import {
   claimHaPhone,
   FROM_HA,
@@ -80,12 +80,16 @@ const haNative = () => RestockNative as unknown as HaNative;
 
 export const DEFAULT_LIST = 'todo.shopping_list';
 
-interface HaConfig {
+export interface HaConfig {
   enabled: boolean;
   /** "http://homeassistant.local:8123", tidied (tidyAddress). */
   address: string;
   /** The to-do entity ("todo.shopping_list"). */
   entity: string;
+  /** 1.0.2: the tab the first list goes with; none: Restock sorts what's new on it (as before). */
+  tab?: string;
+  /** 1.0.2: other lists, each paired with a tab. */
+  more: HaMore[];
 }
 
 export interface HaStatus {
@@ -119,11 +123,23 @@ async function inHouse(): Promise<boolean> {
  */
 export async function getHaConfig(): Promise<HaConfig> {
   const c = (await getKV<Partial<HaConfig>>(HA_CONFIG)) ?? {};
+  const entity = typeof c.entity === 'string' && /^todo\.[a-z0-9_]+$/.test(c.entity) ? c.entity : DEFAULT_LIST;
+  const tab = cleanTab(c.tab);
   return {
     enabled: c.enabled === true && !(await inHouse()),
     address: typeof c.address === 'string' ? c.address : '',
-    entity: typeof c.entity === 'string' && /^todo\.[a-z0-9_]+$/.test(c.entity) ? c.entity : DEFAULT_LIST,
+    entity,
+    ...(tab ? { tab } : {}),
+    more: cleanMore(c.more, { entity, tab }),
   };
+}
+
+/** 1.0.2: the other lists' pairings, keeping only those of `keep`. */
+async function keptMoreState(keep: HaMore[]): Promise<Record<string, HaState>> {
+  const all = (await getKV<Record<string, HaState>>(HA_STATE_MORE)) ?? {};
+  const out: Record<string, HaState> = {};
+  for (const m of keep) if (all[m.entity] && Array.isArray(all[m.entity].pairs)) out[m.entity] = all[m.entity];
+  return out;
 }
 
 /**
@@ -133,16 +149,25 @@ export async function getHaConfig(): Promise<HaConfig> {
  */
 export async function saveHaConfig(patch: Partial<HaConfig>): Promise<HaConfig> {
   const was = await getHaConfig();
-  const next = { ...was, ...patch };
-  const fresh = next.address !== was.address || next.entity !== was.entity;
+  const merged = { ...was, ...patch };
+  const tab = cleanTab(merged.tab);
+  const next: HaConfig = { enabled: merged.enabled, address: merged.address, entity: merged.entity, ...(tab ? { tab } : {}), more: cleanMore(merged.more, { entity: merged.entity, tab }) };
+  // 1.0.2: the first list's tab counts as a new list too (other lines go with it).
+  const fresh = next.address !== was.address || next.entity !== was.entity || next.tab !== was.tab;
+  // 1.0.2: the other lists: one that's gone, or paired with another tab now, forgets its pairing.
+  const kept = (m: HaMore) => !fresh && was.more.some((w) => w.entity === m.entity && w.tab === m.tab);
+  const moreChanged = JSON.stringify(next.more) !== JSON.stringify(was.more);
+  const moreState = moreChanged || fresh ? await keptMoreState(next.more.filter(kept)) : undefined;
+  if (moreChanged && !fresh) resetHaPairing();
   // A round already under way (for the old list) doesn't save its pairing over the fresh one.
   if (fresh) resetHaPairing();
   // 0.9.4: both at once, so a round in Java (the background job's) never reads the new list with the old pairing.
   await runOps([
     { sql: 'INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', params: [HA_CONFIG, JSON.stringify(next)] },
     ...(fresh ? [{ sql: 'INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', params: [HA_STATE, JSON.stringify(emptyState())] }] : []),
+    ...(moreState ? [{ sql: 'INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', params: [HA_STATE_MORE, JSON.stringify(moreState)] }] : []),
   ]);
-  if (next.address !== was.address || next.entity !== was.entity || next.enabled !== was.enabled) await setStatus({});
+  if (fresh || moreChanged || next.enabled !== was.enabled) await setStatus({});
   // 0.9.3: turned off on the household's Home Assistant phone: it isn't the one any more.
   if (was.enabled && !next.enabled) await releaseHaPhone().catch(() => undefined);
   if (next.enabled) requestHaSync('soon');
@@ -253,16 +278,22 @@ export class PairingRestarted extends Error {
  * is started afresh after that, the round stops before changing anything, and doesn't save its
  * pairing (made for the old list or the old database) over the fresh one.
  */
-export function dbStore(resets?: number): Store {
+export function dbStore(resets?: number, scope?: HaScope): Store {
   let since = resets;
+  // 1.0.2: the first list's pairing is HA_STATE (as before); another list's is its entry in HA_STATE_MORE.
+  const more = !!scope?.more;
+  const readState = async (): Promise<HaState | undefined> =>
+    more ? (await getKV<Record<string, HaState>>(HA_STATE_MORE))?.[scope!.entity] : await getKV<HaState>(HA_STATE);
   const toLine = (e: ListEntry): Line => ({ id: e.id, text: e.text, qty: Math.max(1, e.qty ?? 1), checked: e.checked, groupId: e.groupId });
   return {
     async lines() {
       const groups = new Map((await allGroups()).map((g) => [g.id, g.section ?? 'pantry']));
-      return (await allListEntries()).filter((e) => onHaList(e.id, (e.groupId ? groups.get(e.groupId) : undefined) ?? e.section ?? 'pantry')).map(toLine);
+      return (await allListEntries()).filter((e) => inScope(e.id, (e.groupId ? groups.get(e.groupId) : undefined) ?? e.section ?? 'pantry', scope)).map(toLine);
     },
     async items() {
-      const on = activeSections(await getSettings());
+      const on: string[] = activeSections(await getSettings());
+      // 1.0.2: a list paired with a tab is matched to that tab's items, whatever tab it is.
+      if (scope?.tab) on.push(scope.tab);
       return (await allGroups()).filter((g) => on.includes(g.section ?? 'pantry')).map((g) => ({ id: g.id, name: g.name, section: g.section ?? 'pantry' }));
     },
     aliases: getAliases,
@@ -270,7 +301,7 @@ export function dbStore(resets?: number): Store {
       // Made from Home Assistant's list: the "ha-" says so on every phone and the web (listPicks.ts).
       // 0.9.4: made from an item, its id comes from the list and the item (haLineId), added only if
       // it isn't there yet (another runner made it), as HaSync.java's DbStore does.
-      const id = itemUid ? haLineId((await getHaConfig()).entity, itemUid) : FROM_HA + uid();
+      const id = itemUid ? haLineId(scope?.entity ?? (await getHaConfig()).entity, itemUid) : FROM_HA + uid();
       const op = insertEntryOp({ id, text: l.text, qty: l.qty, groupId: l.groupId, section: l.section ?? 'pantry', checked: l.checked, createdAt: nowIso() });
       // 0.9.5 (final review): a round's writes wait for (and are never part of) an action someone is doing.
       await background(() => runOps([{ ...op, sql: op.sql.replace('INSERT INTO', 'INSERT OR IGNORE INTO') }]));
@@ -284,7 +315,7 @@ export function dbStore(resets?: number): Store {
     },
     async loadState() {
       if (since === undefined) since = haPairingResets();
-      const s = await getKV<HaState>(HA_STATE);
+      const s = await readState();
       if (since !== haPairingResets()) throw new PairingRestarted();
       if (!s || !Array.isArray(s.pairs)) return emptyState();
       const out: HaState = { pairs: s.pairs, pick: Array.isArray(s.pick) ? s.pick : [] };
@@ -293,9 +324,12 @@ export function dbStore(resets?: number): Store {
       return out;
     },
     async saveState(s) {
-      const was = await getKV<HaState>(HA_STATE);
+      const was = await readState();
       if (since !== undefined && since !== haPairingResets()) return;
-      if (JSON.stringify(was) !== JSON.stringify(s)) await putKV(HA_STATE, s);
+      if (JSON.stringify(was) === JSON.stringify(s)) return;
+      if (!more) return void (await putKV(HA_STATE, s));
+      const all = (await getKV<Record<string, HaState>>(HA_STATE_MORE)) ?? {};
+      await putKV(HA_STATE_MORE, { ...all, [scope!.entity]: s });
     },
   };
 }
@@ -308,10 +342,15 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 /** What the grocery list looks like to Home Assistant, to tell whether a change needs sending. */
 async function listPrint(): Promise<string> {
-  const store = dbStore();
-  const [lines, items] = await Promise.all([store.lines(), store.items()]);
-  const names = new Map(items.map((g) => [g.id, g.name]));
-  return JSON.stringify(lines.map((l) => [l.id, l.text, l.qty, l.checked, l.groupId ? names.get(l.groupId) : '']));
+  // 1.0.2: every list's lines.
+  const out: unknown[] = [];
+  for (const scope of haScopes(await getHaConfig())) {
+    const store = dbStore(undefined, scope);
+    const [lines, items] = await Promise.all([store.lines(), store.items()]);
+    const names = new Map(items.map((g) => [g.id, g.name]));
+    out.push(scope.entity, lines.map((l) => [l.id, l.text, l.qty, l.checked, l.groupId ? names.get(l.groupId) : '']));
+  }
+  return JSON.stringify(out);
 }
 
 /**
@@ -363,6 +402,7 @@ export async function takeHomeAssistant(): Promise<HaConfig> {
     if (who.device || (last && last.device !== who.me)) {
       resetHaPairing();
       await putKV(HA_STATE, emptyState());
+      await putKV(HA_STATE_MORE, {});
     }
     await claimHaPhone();
   }
@@ -380,10 +420,22 @@ async function tsRound(opts: { manual?: boolean }): Promise<void> {
   if (st.auth && !opts.manual) return;
   try {
     await migrateAliases().catch(() => 0);
-    const r = await syncRound(restApi(phoneTransport(c.address), c.entity), dbStore(resets));
+    // 1.0.2: the first list, then each other list (one that fails doesn't stop the rest).
+    let held = false;
+    let failed: unknown;
+    for (const scope of haScopes(c)) {
+      try {
+        const r = await syncRound(restApi(phoneTransport(c.address), scope.entity), dbStore(resets, scope), Date.now(), scope);
+        held ||= !!r.held;
+      } catch (e) {
+        if (e instanceof PairingRestarted) throw e;
+        failed ??= e;
+      }
+    }
+    if (failed) throw failed;
     lastPrint = await listPrint();
     // Held (Home Assistant's list came back empty): not counted as synced, nothing went wrong either.
-    await setStatus(r.held ? { okAt: st.okAt, held: true } : { okAt: nowIso() });
+    await setStatus(held ? { okAt: st.okAt, held: true } : { okAt: nowIso() });
     await tidyKeeps().catch(() => 0);
   } catch (e) {
     // The list or the database changed under it: a fresh round with the new one in a moment.

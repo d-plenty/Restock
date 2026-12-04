@@ -32,6 +32,16 @@ import { useNav } from '../nav';
 import { saveFirst, stage, staged } from '../../lib/settingsDraft';
 import { SaveBar, useDraftState, useSettingsDraft } from '../SaveBar';
 import { webLink } from '../../lib/site';
+import { getSettings } from '../../lib/db';
+import { activeSections, SECTION_NAMES, type Section } from '../../shops';
+import { HA_MORE_MAX, type HaMore } from '../../lib/haSync';
+
+/** 1.0.2: the lists as they'll be once saved: the first one, its tab ('' = sorted for you), and the others. */
+interface Lists {
+  entity: string;
+  tab: string;
+  more: HaMore[];
+}
 
 /**
  * 0.9.4: which of the page's three states (design section 9): a phone household (or a phone on its
@@ -133,6 +143,7 @@ export function HomeAssistantScreen() {
   const config = useLive(getHaConfig, []);
   const saved = useLive(haTokenSaved, []);
   const who = useLive(haPhone, []);
+  const settings = useLive(getSettings, []);
   const [status, setStatus] = useState<HaStatus>();
   const [address, setAddress] = useState<string>();
   const [token, setToken] = useState('');
@@ -157,14 +168,18 @@ export function HomeAssistantScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config?.address, saved]);
 
-  if (!config || saved === undefined || !who) return <ScreenWaiting title="Home Assistant" />;
+  if (!config || saved === undefined || !who || !settings) return <ScreenWaiting title="Home Assistant" />;
   if (who.house && pageState(who) !== 'phone') return <InHouse house={who.house} saved={saved} />;
   // Another phone in the household syncs with Home Assistant (this one stopped, or never started).
   const elsewhere = who.inHousehold && !!who.device && !who.mine ? phoneLabel(who.name) : undefined;
   const savedOn = config.enabled && !elsewhere;
   // 0.9.5 (save): the switch as it'll be once saved.
   const on = staged<boolean>('ha-on') ?? savedOn;
-  const entityShown = staged<string>('ha-entity') ?? config.entity;
+  // 1.0.2: the lists (the first one, its tab and the others) as they'll be once saved.
+  const listsShown: Lists = staged<Lists>('ha-lists') ?? { entity: staged<string>('ha-entity') ?? config.entity, tab: config.tab ?? '', more: config.more };
+  const entityShown = listsShown.entity;
+  const tabs = activeSections(settings) as Section[];
+  const tabName = (id: string) => SECTION_NAMES[id as Section] ?? id;
 
   const typedToken = saved && !changing ? undefined : token.trim();
   const tidy = tidyAddress(address ?? '');
@@ -193,7 +208,11 @@ export function HomeAssistantScreen() {
       if (tooOld(got.version)) setProblem(`This is Home Assistant ${got.version}. The shopping list needs ${MIN_HA_VERSION} or newer: update Home Assistant first.`);
       else if (!got.lists.length)
         setProblem("Connected, but Home Assistant has no to-do lists. Add the Shopping list integration in Home Assistant (Settings → Devices & services), then test again.");
-      else nav.toast(`Connected to Home Assistant${got.version ? ` ${got.version}` : ''}`);
+      else {
+        nav.toast(`Connected to Home Assistant${got.version ? ` ${got.version}` : ''}`);
+        // 1.0.2: it works, so it goes on by itself (not when another phone does it: that asks first, with Move it here).
+        if (!savedOn && !elsewhere && !staged<boolean>('ha-on')) await toggle(true, true);
+      }
     } catch (e) {
       setProblem(e instanceof Error ? e.message : String(e));
     } finally {
@@ -262,9 +281,15 @@ export function HomeAssistantScreen() {
     nav.toast('Token removed');
   };
 
-  const pickList = async (entity: string) => {
-    await stage('ha-entity', entity, () => saveHaConfig({ entity }), config.entity);
+  const savedLists: Lists = { entity: config.entity, tab: config.tab ?? '', more: config.more };
+  /** 1.0.2: the first list, its tab and the others, saved together (so a list moved between them is never twice). */
+  const setLists = async (next: Lists) => {
+    await stage('ha-lists', next, () => saveHaConfig({ entity: next.entity, tab: next.tab || undefined, more: next.more }), savedLists);
   };
+  const pickList = (entity: string) => setLists({ ...listsShown, entity, more: listsShown.more.filter((m) => m.entity !== entity) });
+  const usedLists = new Set([listsShown.entity, ...listsShown.more.map((m) => m.entity)]);
+  const usedTabs = new Set([listsShown.tab, ...listsShown.more.map((m) => m.tab)].filter(Boolean));
+  const listName = (e: string) => tested?.lists.find((l) => l.id === e)?.name ?? e;
 
   const lists = tested?.lists.length ? tested.lists : [{ id: config.entity, name: config.entity }];
 
@@ -419,13 +444,100 @@ export function HomeAssistantScreen() {
             onChange={(e) => void pickList(e.target.value)}
           >
             {lists.map((l) => (
-              <option key={l.id} value={l.id}>
+              <option key={l.id} value={l.id} disabled={l.id !== entityShown && usedLists.has(l.id)}>
                 {l.name}
               </option>
             ))}
           </select>
         </label>
+        <label className="check">
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <span className="title" style={{ fontSize: 15 }}>
+              Goes with
+            </span>
+            <span className="small">
+              {listsShown.tab
+                ? `Only ${tabName(listsShown.tab)}'s list. Something new that matches nothing still goes on ${tabName(listsShown.tab)}, at the bottom.`
+                : 'Sorted for you: something new goes to the tab it matches, and General when nothing does.'}
+            </span>
+          </span>
+          <select
+            className="input"
+            style={{ width: 'auto', maxWidth: '55%' }}
+            value={listsShown.tab}
+            aria-label="Goes with"
+            disabled={!tested}
+            onChange={(e) => void setLists({ ...listsShown, tab: e.target.value, more: listsShown.more.filter((m) => m.tab !== e.target.value) })}
+          >
+            <option value="">Sorted for you</option>
+            {tabs.map((t) => (
+              <option key={t} value={t}>
+                {tabName(t)} only
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
+
+      {tested && (
+        <>
+          <div className="eyebrow">More lists</div>
+          <div className="card" style={{ gap: 10 }}>
+            <span className="small">
+              Most people only need the one list above. Use more if you keep separate lists in Home Assistant, like one for Bunnings: each goes with one of your tabs, and only that tab's list goes to it.
+            </span>
+            {listsShown.more.map((m, i) => (
+              <div key={i} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <select
+                  className="input"
+                  style={{ flex: '1 1 140px', width: 'auto' }}
+                  value={m.entity}
+                  aria-label={`List ${i + 2}`}
+                  onChange={(e) => void setLists({ ...listsShown, more: listsShown.more.map((x, k) => (k === i ? { ...x, entity: e.target.value } : x)) })}
+                >
+                  {[...tested.lists, ...(tested.lists.some((l) => l.id === m.entity) ? [] : [{ id: m.entity, name: m.entity }])].map((l) => (
+                    <option key={l.id} value={l.id} disabled={l.id !== m.entity && usedLists.has(l.id)}>
+                      {l.name}
+                    </option>
+                  ))}
+                </select>
+                <span className="small">goes with</span>
+                <select
+                  className="input"
+                  style={{ flex: '1 1 120px', width: 'auto' }}
+                  value={m.tab}
+                  aria-label={`${listName(m.entity)}'s tab`}
+                  onChange={(e) => void setLists({ ...listsShown, more: listsShown.more.map((x, k) => (k === i ? { ...x, tab: e.target.value } : x)) })}
+                >
+                  {tabs.map((t) => (
+                    <option key={t} value={t} disabled={t !== m.tab && usedTabs.has(t)}>
+                      {tabName(t)}
+                    </option>
+                  ))}
+                </select>
+                <button className="btn small" onClick={() => void setLists({ ...listsShown, more: listsShown.more.filter((_, k) => k !== i) })}>
+                  Remove
+                </button>
+              </div>
+            ))}
+            {listsShown.more.length < HA_MORE_MAX && tested.lists.some((l) => !usedLists.has(l.id)) && tabs.some((t) => !usedTabs.has(t)) && (
+              <button
+                className="btn small"
+                style={{ alignSelf: 'flex-start' }}
+                onClick={() =>
+                  void setLists({
+                    ...listsShown,
+                    // A made tab first (Pantry is usually the first list's).
+                    more: [...listsShown.more, { entity: tested.lists.find((l) => !usedLists.has(l.id))!.id, tab: tabs.find((t) => t !== 'pantry' && !usedTabs.has(t)) ?? tabs.find((t) => !usedTabs.has(t))! }],
+                  })
+                }
+              >
+                Add another list
+              </button>
+            )}
+          </div>
+        </>
+      )}
 
       {on && (
         <>
@@ -471,7 +583,8 @@ export function HomeAssistantScreen() {
             every 15 minutes in the background when it isn't (Android decides exactly when), so something you add by voice comes onto your Restock
             list, and your other phones, even with Restock closed.</p></More></span>
         )}
-        <span className="small">Only the groceries list goes across.{' '}<More title="Which list"><p><strong>Only the groceries list.</strong> Bottle shop and Chemist lists stay in Restock. Something new goes across
+        <span className="small">Only the lists you pick go across.{' '}<More title="Which list"><p><strong>Sorted for you</strong> (the usual): your groceries and General lists go to Home Assistant's list, and something
+          new on it goes to the tab it matches. <strong>A tab only</strong>, or <strong>more lists</strong>: each Home Assistant list is just that tab's list. Something new goes across
           while it's still to buy, and ticking off works both ways.</p></More></span>
         <span className="small">
           <strong>Needs Home Assistant {MIN_HA_VERSION} or newer</strong>, with a to-do list such as the Shopping list integration (it's{' '}

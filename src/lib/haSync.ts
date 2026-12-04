@@ -189,8 +189,71 @@ export const EMPTY_GAP_MS = 30 * 60_000;
 
 export const emptyState = (): HaState => ({ pairs: [], pick: [] });
 
-/** The lists a line can be on (shops.ts ListSection). */
-export type HaListSection = 'pantry' | 'keg' | 'pharmacy' | 'general';
+/** The lists a line can be on (shops.ts ListSection). 1.0.2: any tab, for a list paired with one. */
+export type HaListSection = 'pantry' | 'keg' | 'pharmacy' | 'baby' | 'pets' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5' | 'c6' | 'general';
+
+/**
+ * 1.0.2: which of Restock's lines go with one Home Assistant list. The first list (the one there's
+ * always been) is sorted by Restock: no `tab`, and what's new on it goes to the tab it matches
+ * (`skip`: tabs paired with other lists are left out), or General. A list paired with a tab (`tab`)
+ * is only that tab's list: its lines, and new things matched to its items or added to it unlinked.
+ */
+export interface HaScope {
+  entity: string;
+  tab?: string;
+  skip?: string[];
+  /** One of the other lists (its pairing is kept on its own), not the first. */
+  more?: boolean;
+}
+/** 1.0.2: another Home Assistant list, paired with a Restock tab. */
+export interface HaMore {
+  entity: string;
+  tab: string;
+}
+/** The tabs a Home Assistant list can be paired with (shops.ts Section). */
+export const HA_TABS = /^(pantry|keg|pharmacy|baby|pets|c[1-6])$/;
+const HA_ENTITY = /^todo\.[a-z0-9_]{1,100}$/;
+/** At most this many lists besides the first. */
+export const HA_MORE_MAX = 6;
+
+/**
+ * 1.0.2: the other lists as saved, checked: a to-do list and a tab each, none twice, not the first
+ * list or its tab. Anything else is left out.
+ */
+export function cleanMore(raw: unknown, first: { entity: string; tab?: string }): HaMore[] {
+  if (!Array.isArray(raw)) return [];
+  const out: HaMore[] = [];
+  for (const m of raw) {
+    if (!m || typeof m !== 'object') continue;
+    const { entity, tab } = m as Record<string, unknown>;
+    if (typeof entity !== 'string' || !HA_ENTITY.test(entity) || typeof tab !== 'string' || !HA_TABS.test(tab)) continue;
+    if (entity === first.entity || tab === first.tab) continue;
+    if (out.some((o) => o.entity === entity || o.tab === tab)) continue;
+    out.push({ entity, tab });
+    if (out.length >= HA_MORE_MAX) break;
+  }
+  return out;
+}
+
+/** 1.0.2: the first list's tab as saved: a tab, or undefined (sorted by Restock, as before). */
+export const cleanTab = (raw: unknown): string | undefined => (typeof raw === 'string' && HA_TABS.test(raw) ? raw : undefined);
+
+/** 1.0.2: every list to sync, the first one first. */
+export function haScopes(c: { entity: string; tab?: string; more?: HaMore[] }): HaScope[] {
+  const more = c.more ?? [];
+  const first: HaScope = c.tab ? { entity: c.entity, tab: c.tab } : { entity: c.entity, ...(more.length ? { skip: more.map((m) => m.tab) } : {}) };
+  return [first, ...more.map((m) => ({ entity: m.entity, tab: m.tab, more: true }))];
+}
+
+/**
+ * 1.0.2: whether a line (`list`: where it shows, its item's tab, else its own section) goes with
+ * this list. No scope: onHaList, as before.
+ */
+export function inScope(id: string, list: string | null | undefined, scope?: HaScope): boolean {
+  if (scope?.tab) return (list || 'pantry') === scope.tab;
+  if (scope?.skip?.length && list && scope.skip.includes(list)) return false;
+  return onHaList(id, list);
+}
 
 /** A line on Restock's grocery list (the Pantry tab's), or General's. */
 export interface Line {
@@ -225,8 +288,11 @@ export function onHaList(id: string, list: string | null | undefined): boolean {
  * matches are kept to the first tab with any (pantry, then Keg, then Health), so "milk" in the
  * pantry and in Keg is the pantry's. None: General.
  */
-export function haListFor(found: NamedItem[]): { found: NamedItem[]; section: HaListSection } {
+export function haListFor(found: NamedItem[], scope?: HaScope): { found: NamedItem[]; section: HaListSection } {
+  // 1.0.2: a list paired with a tab: only that tab's items, and that tab's list even when none matched.
+  if (scope?.tab) return { found: found.filter((i) => (i.section ?? 'pantry') === scope.tab), section: scope.tab as HaListSection };
   for (const t of MATCH_ORDER) {
+    if (scope?.skip?.includes(t)) continue;
     const here = found.filter((i) => tabOfItem(i) === t);
     if (here.length) return { found: here, section: t as HaListSection };
   }
@@ -284,7 +350,7 @@ const pairKey = (text: string) => {
  * was done until then is kept, and the next round carries on from there without doubling anything.
  * `now`: the clock, for the safety catch (ms).
  */
-export async function syncRound(api: HaApi, store: Store, now: number = Date.now()): Promise<RoundResult> {
+export async function syncRound(api: HaApi, store: Store, now: number = Date.now(), scope?: HaScope): Promise<RoundResult> {
   const items = await api.items();
   const [lines, pantry, aliases, before] = await Promise.all([store.lines(), store.items(), store.aliases(), store.loadState()]);
   // The safety catch: an empty list from Home Assistant while lines on Restock's list are paired with it.
@@ -445,7 +511,9 @@ export async function syncRound(api: HaApi, store: Store, now: number = Date.now
     for (const h of looseItems()) {
       if (done(h) || !h.summary.trim()) continue;
       const said = parseLine(h.summary);
-      const { found, section } = haListFor(candidates(h.summary, pantry, aliases));
+      // 1.0.2: a list paired with a tab is matched to that tab's items only.
+      const pool = scope?.tab ? pantry.filter((i) => (i.section ?? 'pantry') === scope.tab) : pantry;
+      const { found, section } = haListFor(candidates(h.summary, pool, aliases), scope);
       const one = found.length === 1 ? found[0] : undefined;
       // "2 Minute Noodles" is an item, not two of "Minute Noodles".
       const whole = one && matchKey(one.name) === matchKey(h.summary);

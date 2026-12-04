@@ -26,7 +26,7 @@ import { betaOn, extrasAllowed, putAway, usesExtras } from './extras';
 import { checkSettings } from './settingsCheck';
 import { siteImage } from './site';
 import { isPhotoPath } from './receiptPaths';
-import { HA_CONFIG, HA_STATE, LOCAL_ONLY_KV, resetHaPairing } from './haKeys';
+import { HA_CONFIG, HA_STATE, HA_STATE_MORE, LOCAL_ONLY_KV, resetHaPairing } from './haKeys';
 import { applyRows, changedRows, syncedTabs } from './sharedSettings';
 
 // All reads and writes to the on-device SQLite database go through this file.
@@ -1506,6 +1506,7 @@ export async function restoreParts(
     });
     // 0.9.3: Home Assistant pairs the list afresh by its words, so a restored list takes nothing off its list.
     ops.push({ sql: 'DELETE FROM kv WHERE key = ?', params: [HA_STATE] });
+    ops.push({ sql: 'DELETE FROM kv WHERE key = ?', params: [HA_STATE_MORE] });
     resetHaPairing();
   }
   if (parts.cards) {

@@ -70,6 +70,8 @@ final class HaSync {
 
     static final String HA_CONFIG = "homeAssistant";
     static final String HA_STATE = "homeAssistantState";
+    /** 1.0.2 (haKeys.ts HA_STATE_MORE): each other list's pairing, { entity: State }. */
+    static final String HA_STATE_MORE = "homeAssistantStateMore";
     static final String HA_STATUS = "homeAssistantStatus";
     static final String LIST_ALIASES = "listAliases";
     static final String DEFAULT_LIST = "todo.shopping_list";
@@ -130,9 +132,87 @@ final class HaSync {
         return list == null || list.isEmpty() || "pantry".equals(list) || "general".equals(list) || id.startsWith(FROM_HA);
     }
 
+    /** 1.0.2 (haSync.ts HaScope): which of Restock's lines go with one Home Assistant list. */
+    static final class Scope {
+        final String entity;
+        /** Paired with this tab, or null: the first list, sorted by Restock. */
+        final String tab;
+        /** Tabs paired with other lists (the first list, sorted, leaves them out). */
+        final List<String> skip;
+        /** One of the other lists: its pairing is kept in HA_STATE_MORE. */
+        final boolean more;
+
+        Scope(String entity, String tab, List<String> skip, boolean more) {
+            this.entity = entity;
+            this.tab = tab;
+            this.skip = skip == null ? new ArrayList<String>() : skip;
+            this.more = more;
+        }
+    }
+
+    /** 1.0.2 (haSync.ts HA_TABS, HA_MORE_MAX). */
+    static final Pattern HA_TABS = Pattern.compile("pantry|keg|pharmacy|baby|pets|c[1-6]");
+    private static final Pattern HA_ENTITY = Pattern.compile("todo\\.[a-z0-9_]{1,100}");
+    static final int HA_MORE_MAX = 6;
+
+    /** 1.0.2 (haSync.ts cleanTab). */
+    static String cleanTab(Object raw) {
+        return raw instanceof String && HA_TABS.matcher((String) raw).matches() ? (String) raw : null;
+    }
+
+    /** 1.0.2 (haSync.ts cleanMore): [entity, tab] each, checked as there. */
+    static List<String[]> cleanMore(Object raw, String firstEntity, String firstTab) {
+        List<String[]> out = new ArrayList<>();
+        if (!(raw instanceof JSONArray)) return out;
+        JSONArray a = (JSONArray) raw;
+        for (int i = 0; i < a.length(); i++) {
+            Object m = a.opt(i);
+            if (!(m instanceof JSONObject)) continue;
+            Object e = ((JSONObject) m).opt("entity");
+            Object t = ((JSONObject) m).opt("tab");
+            if (!(e instanceof String) || !HA_ENTITY.matcher((String) e).matches() || !(t instanceof String) || !HA_TABS.matcher((String) t).matches()) continue;
+            String entity = (String) e;
+            String tab = (String) t;
+            if (entity.equals(firstEntity) || tab.equals(firstTab)) continue;
+            boolean twice = false;
+            for (String[] o : out) if (o[0].equals(entity) || o[1].equals(tab)) twice = true;
+            if (twice) continue;
+            out.add(new String[] { entity, tab });
+            if (out.size() >= HA_MORE_MAX) break;
+        }
+        return out;
+    }
+
+    /** 1.0.2 (haSync.ts haScopes): every list to sync, the first one first. */
+    static List<Scope> scopes(Config c) {
+        List<Scope> out = new ArrayList<>();
+        List<String> skip = new ArrayList<>();
+        for (String[] m : c.more) skip.add(m[1]);
+        out.add(c.tab != null ? new Scope(c.entity, c.tab, null, false) : new Scope(c.entity, null, skip, false));
+        for (String[] m : c.more) out.add(new Scope(m[0], m[1], null, true));
+        return out;
+    }
+
+    /** 1.0.2 (haSync.ts inScope). */
+    static boolean inScope(String id, String list, Scope scope) {
+        if (scope != null && scope.tab != null) return scope.tab.equals(list == null || list.isEmpty() ? "pantry" : list);
+        if (scope != null && list != null && scope.skip.contains(list)) return false;
+        return onHaList(id, list);
+    }
+
     /** 0.9.5 (haSync.ts haListFor): the matches on the first tab with any, and the list it goes on (General for none). */
     static String haListFor(List<HaMatch.Named> found, List<HaMatch.Named> out) {
+        return haListFor(found, out, null);
+    }
+
+    /** 1.0.2: a list paired with a tab stays on that tab, matched or not; the first list leaves out tabs paired with others. */
+    static String haListFor(List<HaMatch.Named> found, List<HaMatch.Named> out, Scope scope) {
+        if (scope != null && scope.tab != null) {
+            for (HaMatch.Named i : found) if (scope.tab.equals(i.section == null ? "pantry" : i.section)) out.add(i);
+            return scope.tab;
+        }
         for (String t : MATCH_ORDER) {
+            if (scope != null && scope.skip.contains(t)) continue;
             for (HaMatch.Named i : found) if (tabOfItem(i).equals(t)) out.add(i);
             if (!out.isEmpty()) return t;
         }
@@ -458,6 +538,11 @@ final class HaSync {
 
     /** One round: haSync.ts syncRound, line by line. `now`: the clock for the safety catch (ms). */
     static RoundResult syncRound(final Api api, final Store store, final long now) throws Exception {
+        return syncRound(api, store, now, null);
+    }
+
+    /** 1.0.2: one list's round (`scope`: which lines go with it, haSync.ts HaScope). */
+    static RoundResult syncRound(final Api api, final Store store, final long now, final Scope scope) throws Exception {
         final List<Item> items = new ArrayList<>(api.items());
         final List<Line> lines = store.lines();
         final List<HaMatch.Named> pantry = store.items();
@@ -664,7 +749,13 @@ final class HaSync {
                 HaMatch.Parsed said = HaMatch.parseLine(h.summary);
                 // 0.9.5: or a Keg or Health item; on the list of the tab it matched, and General when nothing did.
                 List<HaMatch.Named> found = new ArrayList<>();
-                String section = haListFor(HaMatch.candidates(h.summary, pantry, aliases), found);
+                // 1.0.2: a list paired with a tab is matched to that tab's items only.
+                List<HaMatch.Named> pool = pantry;
+                if (scope != null && scope.tab != null) {
+                    pool = new ArrayList<>();
+                    for (HaMatch.Named i : pantry) if (scope.tab.equals(i.section == null ? "pantry" : i.section)) pool.add(i);
+                }
+                String section = haListFor(HaMatch.candidates(h.summary, pool, aliases), found, scope);
                 HaMatch.Named one = found.size() == 1 ? found.get(0) : null;
                 // "2 Minute Noodles" is an item, not two of "Minute Noodles".
                 boolean whole = one != null && HaMatch.matchKey(one.name).equals(HaMatch.matchKey(h.summary));
@@ -711,6 +802,11 @@ final class HaSync {
 
     static String asSection(Object v) {
         return "keg".equals(v) || "pharmacy".equals(v) ? (String) v : "pantry";
+    }
+
+    /** 1.0.2: a tab as stored, made tabs too (shops.ts asListSection); anything else is the grocery list. */
+    static String rawSection(Object v) {
+        return v instanceof String && (HA_TABS.matcher((String) v).matches() || "general".equals(v)) ? (String) v : "pantry";
     }
 
     /** 0.9.5: a list line's section as stored (General too; anything else is the grocery list). */
@@ -776,24 +872,56 @@ final class HaSync {
         private final SyncEngine.Db db;
         private final String entity;
         private final int resets;
+        /** 1.0.2: which lines go with this list (null: onHaList, as before). */
+        private final Scope scope;
 
         DbStore(SyncEngine.Db db, String entity, int resets) {
+            this(db, entity, resets, null);
+        }
+
+        DbStore(SyncEngine.Db db, String entity, int resets, Scope scope) {
             this.db = db;
             this.entity = entity;
             this.resets = resets;
+            this.scope = scope;
+        }
+
+        private boolean more() {
+            return scope != null && scope.more;
+        }
+
+        /** This list's pairing as saved (HA_STATE, or its entry in HA_STATE_MORE). */
+        private String readState() throws Exception {
+            if (!more()) return kv(db, HA_STATE);
+            JSONObject all = moreStates(db);
+            Object one = all.opt(entity);
+            return one instanceof JSONObject ? one.toString() : null;
         }
 
         @Override
         public List<Line> lines() throws Exception {
             Map<String, String> groups = new HashMap<>();
-            for (JSONObject g : db.query("SELECT id, section FROM items")) groups.put(g.getString("id"), asSection(g.opt("section")));
+            Map<String, String> rawGroups = new HashMap<>();
+            for (JSONObject g : db.query("SELECT id, section FROM items")) {
+                groups.put(g.getString("id"), asSection(g.opt("section")));
+                rawGroups.put(g.getString("id"), rawSection(g.opt("section")));
+            }
             List<Line> out = new ArrayList<>();
             for (JSONObject e : db.query("SELECT * FROM list_entries ORDER BY created_at")) {
                 String group = e.isNull("item_id") ? null : e.optString("item_id", null);
                 String section = group != null ? groups.get(group) : null;
                 if (section == null) section = e.isNull("section") ? "pantry" : asListSection(e.opt("section"));
-                // 0.9.5: the grocery list's and General's, and lines made from Home Assistant's list.
-                if (!onHaList(e.getString("id"), section)) continue;
+                // 1.0.2: the tab it's really on (Baby, Pets and made tabs too), for lists paired with a tab.
+                String raw = group != null ? rawGroups.get(group) : null;
+                if (raw == null) raw = e.isNull("section") ? "pantry" : rawSection(e.opt("section"));
+                if (scope != null && scope.tab != null) {
+                    if (!scope.tab.equals(raw)) continue;
+                } else if (scope != null && scope.skip.contains(raw)) {
+                    continue;
+                } else if (!onHaList(e.getString("id"), section)) {
+                    // 0.9.5: the grocery list's and General's, and lines made from Home Assistant's list.
+                    continue;
+                }
                 double q = e.isNull("qty") ? 1 : e.optDouble("qty", 1);
                 if (Double.isNaN(q) || q == 0) q = 1;
                 out.add(new Line(e.getString("id"), e.optString("text", ""), Math.max(1, q), e.optLong("checked", 0) == 1, group));
@@ -806,9 +934,14 @@ final class HaSync {
             List<HaMatch.Named> out = new ArrayList<>();
             // 0.9.5: the items of every tab that's on, with their tab.
             Set<String> on = tabsOn(db);
+            // 1.0.2: a list paired with a tab is matched to that tab's items, whatever tab it is.
+            if (scope != null && scope.tab != null) on.add(scope.tab);
             for (JSONObject g : db.query("SELECT * FROM items ORDER BY name COLLATE NOCASE")) {
                 String tab = asSection(g.opt("section"));
-                if (on.contains(tab)) out.add(new HaMatch.Named(g.getString("id"), g.optString("name", ""), tab));
+                // 1.0.2: the paired tab's items by their own tab (Baby, Pets and made tabs too).
+                String raw = rawSection(g.opt("section"));
+                if (scope != null && scope.tab != null && scope.tab.equals(raw)) out.add(new HaMatch.Named(g.getString("id"), g.optString("name", ""), raw));
+                else if (on.contains(tab)) out.add(new HaMatch.Named(g.getString("id"), g.optString("name", ""), tab));
             }
             return out;
         }
@@ -864,17 +997,24 @@ final class HaSync {
 
         @Override
         public State loadState() throws Exception {
-            String raw = kv(db, HA_STATE);
+            String raw = readState();
             if (resets != pairingResets()) throw new PairingRestarted();
             return State.parse(raw);
         }
 
         @Override
         public void saveState(State s) throws Exception {
-            String was = kv(db, HA_STATE);
+            String was = readState();
             if (resets != pairingResets()) return;
             String now = s.toJson();
-            if (!now.equals(was == null ? null : canonical(was))) putKv(db, HA_STATE, now);
+            if (now.equals(was == null ? null : canonical(was))) return;
+            if (!more()) {
+                putKv(db, HA_STATE, now);
+                return;
+            }
+            JSONObject all = moreStates(db);
+            all.put(entity, new JSONObject(now));
+            putKv(db, HA_STATE_MORE, all.toString());
         }
     }
 
@@ -1035,10 +1175,24 @@ final class HaSync {
 
     private static final Pattern ENTITY = Pattern.compile("todo\\.[a-z0-9_]+");
 
+    /** 1.0.2: every other list's pairing as saved ({} when there's none, or it's odd). */
+    static JSONObject moreStates(SyncEngine.Db db) throws Exception {
+        String raw = kv(db, HA_STATE_MORE);
+        try {
+            Object v = raw == null ? null : new JSONTokener(raw).nextValue();
+            return v instanceof JSONObject ? (JSONObject) v : new JSONObject();
+        } catch (Exception ignored) {
+            return new JSONObject();
+        }
+    }
+
     static final class Config {
         boolean enabled;
         String address = "";
         String entity = DEFAULT_LIST;
+        /** 1.0.2: the first list's tab (null: sorted by Restock), and the other lists, [entity, tab] each. */
+        String tab;
+        List<String[]> more = new ArrayList<>();
         /** What was saved, to save it back with only `enabled` changed. */
         JSONObject raw = new JSONObject();
     }
@@ -1055,6 +1209,8 @@ final class HaSync {
             c.enabled = Boolean.TRUE.equals(o.opt("enabled"));
             c.address = o.opt("address") instanceof String ? o.getString("address") : "";
             c.entity = o.opt("entity") instanceof String && ENTITY.matcher(o.getString("entity")).matches() ? o.getString("entity") : DEFAULT_LIST;
+            c.tab = cleanTab(o.opt("tab"));
+            c.more = cleanMore(o.opt("more"), c.entity, c.tab);
         } catch (Exception ignored) {
             // an odd entry: off
         }
@@ -1229,9 +1385,10 @@ final class HaSync {
     static void inHouse(SyncEngine.Db db, Phone who, Config c, Host host) throws Exception {
         if (!who.serverRuns) return;
         if (host.tokenSaved()) host.forgetToken();
-        if (c.enabled || kv(db, HA_STATE) != null) {
+        if (c.enabled || kv(db, HA_STATE) != null || kv(db, HA_STATE_MORE) != null) {
             turnOff(db, c);
             db.exec("DELETE FROM kv WHERE key = ?", HA_STATE);
+            db.exec("DELETE FROM kv WHERE key = ?", HA_STATE_MORE);
             resetPairing();
             statusChanged();
         }
@@ -1268,10 +1425,23 @@ final class HaSync {
         }
         out.ran = true;
         try {
-            RoundResult r = syncRound(restApi(host.transport(c.address), c.entity), new DbStore(db, c.entity, resets), now);
-            out.came = r.came;
-            out.went = r.went;
-            out.held = r.held;
+            // 1.0.2: the first list, then each other list; one that fails doesn't stop the rest.
+            Exception failed = null;
+            for (Scope sc : scopes(c)) {
+                try {
+                    RoundResult one = syncRound(restApi(host.transport(c.address), sc.entity), new DbStore(db, sc.entity, resets, sc), now, sc);
+                    out.came += one.came;
+                    out.went += one.went;
+                    out.held = out.held || one.held;
+                } catch (PairingRestarted e) {
+                    throw e;
+                } catch (Exception e) {
+                    if (failed == null) failed = e;
+                }
+            }
+            if (failed != null) throw failed;
+            RoundResult r = new RoundResult();
+            r.held = out.held;
             Status s = new Status();
             // Held (Home Assistant's list came back empty): not counted as synced, nothing went wrong either.
             if (r.held) {
@@ -1337,6 +1507,13 @@ final class HaSync {
         o.put("address", c.address);
         o.put("entity", c.entity);
         o.put("enabled", true);
+        // 1.0.2: the first list's tab and the other lists go to the server too (their pairing starts afresh there).
+        if (c.tab != null) o.put("tab", c.tab);
+        if (!c.more.isEmpty()) {
+            JSONArray more = new JSONArray();
+            for (String[] m : c.more) more.put(new JSONObject().put("entity", m[0]).put("tab", m[1]));
+            o.put("more", more);
+        }
         String raw = kv(db, HA_STATE);
         Object state = null;
         try {

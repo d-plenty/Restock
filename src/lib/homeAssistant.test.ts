@@ -111,7 +111,7 @@ describe('the token and settings stay on this phone', () => {
     // A backup someone made by hand with Home Assistant settings in it doesn't bring them in either.
     backup.snapshot.kv.push({ key: ha.HA_CONFIG, value: { enabled: true, address: 'https://evil.example', entity: 'todo.x' } });
     await restoreSnapshot(backup.snapshot);
-    expect(await ha.getHaConfig()).toEqual({ enabled: true, address: 'http://192.168.1.50:8123', entity: 'todo.groceries' });
+    expect(await ha.getHaConfig()).toEqual({ enabled: true, address: 'http://192.168.1.50:8123', entity: 'todo.groceries', more: [] });
     expect(await getKV(ha.HA_STATE)).toBeUndefined();
 
     await putKV(ha.HA_STATE, { pairs: [{ id: 'x', uid: 'y', r: { s: 'a', c: false }, h: { s: 'a', c: false } }], pick: [] });
