@@ -106,13 +106,13 @@
         <p class="sub">
           The same APKs as Restock's GitHub releases, signed with the same key, so it updates over a copy installed from GitHub or Obtainium.
         </p>
-        <a class="btn" href="{{APP_URL}}">Add to F-Droid</a>
+        <a class="btn" href="#qr" data-fdroid="{{APP_URL}}">Add to F-Droid</a>
         <p class="sub">On your phone, with F-Droid (or Droid-ify, Neo Store) installed. Then search for Restock in F-Droid.</p>
       </div>
 
       <div class="card">
         <strong>Or scan this in F-Droid</strong>
-        <img class="qr" src="repo-qr.svg" alt="QR code of the repository address" />
+        <img class="qr" id="qr" src="repo-qr.svg" alt="QR code of the repository address" />
         <ol class="sub">
           <li>In F-Droid, open Settings → Repositories, and tap +.</li>
           <li>Scan the code, or paste the address below.</li>
@@ -131,5 +131,9 @@
         </p>
       </div>
     </main>
+    <script>
+      // Android phones get the link that opens F-Droid; anywhere else the button goes to the QR code to scan with a phone.
+      if (/Android/i.test(navigator.userAgent)) for (const a of document.querySelectorAll('a[data-fdroid]')) a.href = a.dataset.fdroid;
+    </script>
   </body>
 </html>
