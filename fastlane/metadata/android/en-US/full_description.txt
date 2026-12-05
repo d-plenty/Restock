@@ -28,7 +28,7 @@
 <li>A Shopping list that suggests shopping around, or the one shop with everything when shopping around saves less than your minimum</li>
 <li>Background price checks and alerts, and a weekly deals summary</li>
 <li>Shared prices: new items judged from day one, and your phone shares the shelf prices it reads in return</li>
-<li>Your data: what you spent, where, and what specials saved</li>
+<li>Shop data: what you spent, where, and what specials saved</li>
 <li>Recall alerts from the official Australian recall lists (FSANZ, Product Safety Australia, TGA)</li>
 <li>Optional receipt scanning, read on the phone by a built-in open-source reader that works offline</li>
 <li>Shopping mode, widgets, shortcuts, backups, themes and accessibility settings</li>

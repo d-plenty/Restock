@@ -525,9 +525,9 @@ export async function dismissNotice(): Promise<void> {
   saved();
 }
 
-/** RestockNativePlugin.serverData: the server's figures for Your data. */
+/** RestockNativePlugin.serverData: the server's figures for Shop data. */
 export async function serverData(path: string): Promise<Record<string, unknown>> {
-  if (!/^\/data\/(summary|stats|top|series)(\?[A-Za-z0-9=&%._~-]{0,300})?$/.test(path)) throw new Error('Not something Your data reads.');
+  if (!/^\/data\/(summary|stats|top|series)(\?[A-Za-z0-9=&%._~-]{0,300})?$/.test(path)) throw new Error('Not something Shop data reads.');
   return (await hub()).house.sealed('GET', path);
 }
 

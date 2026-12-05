@@ -247,7 +247,7 @@ export function LeaveServerSheet({ info, onClose, onDone }: { info: SyncInfo; on
       {onlyAdmin && (
         <div className="banner amber" role="alert">
           <strong>This is the server&rsquo;s only admin phone.</strong> Once it leaves, phones can only be added, removed or made admins on the server&rsquo;s web page, with
-          the passphrase. To keep an admin phone, make another one an admin first (Phones and tablets).
+          the passphrase. To keep an admin phone, make another one an admin first (Phones and admins).
         </div>
       )}
       <div className="card" style={{ gap: 8 }}>

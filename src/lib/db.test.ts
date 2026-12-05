@@ -423,7 +423,7 @@ describe('restoring settings', () => {
       stores: {
         woolworths: { primary: 'Woolworths Kirwan' },
         bws: { primary: 'BWS Upper Ross Drive' },
-        chemistwarehouse: { primary: 'CW Townsville' },
+        chemistwarehouse: { primary: 'CW Southport' },
       },
     });
     const cur = await getSettings();
@@ -437,7 +437,7 @@ describe('restoring settings', () => {
     expect(s.sections).toEqual({ keg: true, pharmacy: true });
     expect([...s.enabledChains].sort()).toEqual(['aldi', 'bws', 'chemistwarehouse', 'woolworths']);
     expect(s.stores.bws?.primary).toBe('BWS Upper Ross Drive');
-    expect(s.stores.chemistwarehouse?.primary).toBe('CW Townsville');
+    expect(s.stores.chemistwarehouse?.primary).toBe('CW Southport');
     expect(s.stores.woolworths?.primary).toBe('Woolworths Kirwan');
     expect(s.stores.aldi?.primary).toBe('Aldi Kirwan');
     expect(s.stores.coles).toBeUndefined();

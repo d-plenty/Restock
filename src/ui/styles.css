@@ -5862,6 +5862,8 @@ svg.icon-info {
   height: 56px;
   position: relative;
   pointer-events: none;
+  /* 1.1.0: never squeezed by a wide − 1 + on the right, so every name in the list starts at the same place */
+  flex: none;
 }
 .irow > .pick {
   position: relative;

@@ -348,7 +348,7 @@ export function WifiSyncScreen({ apple }: { apple?: boolean }) {
               other phone.
             </span>
             <span className="small">
-              <strong>Keep a backup too</strong> (Settings → Backups). Sync keeps your phones the same, mistakes included.
+              <strong>Keep a backup too</strong> (Settings → Your data → Backups). Sync keeps your phones the same, mistakes included.
             </span>
           </div>
         </>

@@ -299,7 +299,7 @@ describe('names and passphrases', () => {
     expect(checkPassphrase('aaaaaaaaaaaaaaaaaaaaaaaa', 'admin').ok).toBe(false);
     expect(checkPassphrase('short one', 'admin').ok).toBe(false);
     expect(checkPassphrase('kettle under the mango tree', 'admin').ok).toBe(true);
-    expect(checkPassphrase('Tr0ub4dor&3-Bohle-Plains!', 'admin').ok).toBe(true);
+    expect(checkPassphrase('Tr0ub4dor&3-Gold-Coast!', 'admin').ok).toBe(true);
     expect(checkPassphrase('kettle under the mango tree', 'admin').score).toBeGreaterThanOrEqual(2);
   });
 });

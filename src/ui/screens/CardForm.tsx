@@ -34,7 +34,7 @@ export const PROGRAMS: Record<CardProgram, { name: string; use: string }> = {
 export function keptText(store: CardStore, kind: 'loyalty' | 'gift'): string {
   if (store.where === 'browser') return 'Cards in the web page are kept only in this browser; they are not sent to the server.';
   return kind === 'gift'
-    ? 'Gift cards stay on this phone unless you turn on sharing them with your household (Settings → Household sync → Resync). A Restock server never keeps their numbers or PINs.'
+    ? 'Gift cards stay on this phone unless you turn on sharing them with your household (Settings → Your data → Household sync → Resync). A Restock server never keeps their numbers or PINs.'
     : 'Stored on this phone, and on your household’s phones only if you chose to share loyalty cards.';
 }
 

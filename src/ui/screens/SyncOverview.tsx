@@ -13,7 +13,7 @@ import { serverSummary } from './Sync';
 import { AddPhoneSheet } from './SyncServer';
 
 /**
- * The top of Settings → Household sync (0.9.3; 0.9.4: the "Restock sync redesign" canvas). Not set
+ * The top of Settings → Your data → Household sync (0.9.3; 0.9.4: the "Restock sync redesign" canvas). Not set
  * up: everything is only on this phone, and the three ways to sync, your server first, then phones
  * on your Wi-Fi, then a cloud drive folder. Set up: a strip with only what's in use (and the last
  * backup's day and time), the house, then how the household syncs. Backups follow in Settings.
@@ -141,7 +141,7 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
               const first = i === 0;
               const [title, sub, icon, tone, go] =
                 kind === 'server'
-                  ? (['Your Restock server', 'If you run one: at home and away, and Restock on your computer', 'server', 'slate', () => nav.push({ name: 'restockServer' })] as const)
+                  ? (['Your Restock server', 'If you run one: around the clock, at home and away', 'server', 'slate', () => nav.push({ name: 'restockServer' })] as const)
                   : kind === 'wifi'
                     ? ([ios ? 'Sync with an Android phone' : 'Phone sharing', ios ? 'With an Android phone, on your Wi-Fi' : 'Phones swap changes on your Wi-Fi. No account', 'wifi', 'green', () => nav.push(ios ? { name: 'wifiSync' } : { name: 'sync' })] as const)
                     : ([ios ? 'iCloud sync' : 'A cloud drive folder', ios ? 'iPhones and iPads, at home or away' : 'Google Drive, Dropbox and the like, away from home', 'folder', 'blue', () => nav.push({ name: 'sync' })] as const);
@@ -194,8 +194,8 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
             </details>
           )}
           <p className="small" style={{ margin: 0 }}>Whichever you choose, keep a backup too.{' '}<More title="Sync and backups"><p>{ios
-              ? `Whichever you choose, also keep a backup on this ${device} (Settings → Backups). And on an iPhone or iPad, Restock syncs when it's open, not while it's closed.`
-              : 'Whichever you choose, also keep a backup on this phone (Settings → Backups). On Android, Restock syncs in the background too.'}</p></More></p>
+              ? `Whichever you choose, also keep a backup on this ${device} (Settings → Your data → Backups). And on an iPhone or iPad, Restock syncs when it's open, not while it's closed.`
+              : 'Whichever you choose, also keep a backup on this phone (Settings → Your data → Backups). On Android, Restock syncs in the background too.'}</p></More></p>
           {/* 0.9.11: Home Assistant sits with the other ways of sharing. */}
           {haSummary !== undefined && (
             <button className="sync-choice" onClick={() => nav.push({ name: 'homeAssistant' })}>

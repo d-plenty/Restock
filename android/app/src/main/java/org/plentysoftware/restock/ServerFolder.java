@@ -284,7 +284,7 @@ final class ServerFolder implements SyncFolder.Folder, ServerOffload.Remote {
     }
 
     /**
-     * 0.9.14: a signed GET of the server's statistics (Settings → Your data), trying each address
+     * 0.9.14: a signed GET of the server's statistics (Settings → Shop data), trying each address
      * (home, then away) as names() does. Returns the answer's JSON; throws with the server's words.
      */
     JSONObject readJson(String pathAndQuery) throws Exception {

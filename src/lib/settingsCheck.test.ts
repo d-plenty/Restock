@@ -32,7 +32,7 @@ describe('checking settings', () => {
       a11y: { text: 1.3, contrast: true, motion: false, big: true },
       receipts: { enabled: true, installed: true, keepMonths: 0 },
       autoBackup: { enabled: true, folder: 'content://x/tree/y', everyDays: 14, keep: 10, password: '  spaces kept  ' },
-      area: { label: 'Bohle Plains QLD 4817', lat: -19.31, lon: 146.69 },
+      area: { label: 'Southport QLD 4215', lat: -19.31, lon: 146.69 },
       tour: { seen: true, step: 3 },
       widgets: { background: 'colour', colour: '#123456', transparency: 40, text: '#ffffff' },
     };

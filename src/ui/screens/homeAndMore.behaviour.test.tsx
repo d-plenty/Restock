@@ -135,7 +135,7 @@ describe("Home's search", () => {
     const [g] = await allGroups();
     await addListEntry({ id: 'l1', text: g.name, groupId: g.id, qty: 2, checked: false, createdAt: new Date().toISOString() });
     const seen = await show(<HomeScreen />, 'home');
-    await type('Search your pantry, or add something', g.name.split(' ')[0]);
+    await type('Search or add something', g.name.split(' ')[0]);
     expect(await screen.findByRole('list', { name: 'In your pantry' })).toBeTruthy();
     expect(await screen.findByRole('list', { name: 'On your shopping lists' })).toBeTruthy();
     await tap(/to your pantry$/);
@@ -144,7 +144,7 @@ describe("Home's search", () => {
   test('nothing of yours: one big box to add it', async () => {
     const { type } = await import('../../test/screen');
     const seen = await show(<HomeScreen />, 'home');
-    await type('Search your pantry, or add something', 'zzqx');
+    await type('Search or add something', 'zzqx');
     expect(await screen.findByText(/isn’t in your pantry yet/)).toBeTruthy();
     await tap(/Add it to your pantry/);
     expect(seen.pushed.at(-1)).toMatchObject({ name: 'add', query: 'zzqx' });

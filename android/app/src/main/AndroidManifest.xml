@@ -301,7 +301,7 @@
         </receiver>
 
         <!-- 0.8.0: phone-to-phone sync. "Ready to sync" keeps Restock listening for the household's
-             other phones on the same Wi-Fi (a quiet notification; off in Settings → Household sync). -->
+             other phones on the same Wi-Fi (a quiet notification; off in Settings → Your data → Household sync). -->
         <service
             android:name=".SyncService"
             android:exported="false"

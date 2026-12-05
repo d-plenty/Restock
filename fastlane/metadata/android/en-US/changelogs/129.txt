@@ -1,0 +1,1 @@
+Settings: Your data now holds Household sync and Backups, each saying how it stands, and what Restock learned from the shops is called Shop data (as on your server's page). Searching Settings finds whole pages too. Server admin uses the same names as the server's page. Small fixes, up-to-date parts and a full security check.

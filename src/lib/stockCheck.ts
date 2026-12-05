@@ -1,7 +1,7 @@
 // 0.10.7: stock, only when you ask. Most people don't mind about stock, so the background price
 // checks stopped asking for it, and the badges came off the pantry and the search results. On the
 // shopping list, "Check stock" asks each shop about your branch for what's on the list, right then,
-// and says what's out where: "Coles Aitkenvale: 3 not in stock". Your second store is only suggested
+// and says what's out where: "Coles Southport: 3 not in stock". Your second store is only suggested
 // when it has everything on your list for that shop; one that's missing other things isn't.
 import { adapterFor } from '../stores';
 import { colesAtStore } from '../stores/coles';
@@ -64,7 +64,7 @@ export async function checkStock(items: StockItem[], s: Pick<Settings, 'stores' 
   return out;
 }
 
-/** "Coles Townsville City has everything on your list": only when the second store has every one in stock. */
+/** "Coles Australia Fair has everything on your list": only when the second store has every one in stock. */
 export function secondHasAll(shop: ShopStock): boolean {
   if (!shop.where2 || !shop.rows.length) return false;
   const outAtMain = shop.rows.some((r) => r.main === 'out');

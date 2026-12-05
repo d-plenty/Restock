@@ -81,7 +81,7 @@ describe('the notice after updating', () => {
   test('someone using a custom tab or another shop is told it was turned on for them', async () => {
     const close = vi.fn();
     await show(<ReadyNotice said={{ v: 'on', why: 'using' }} onClose={close} />);
-    expect(screen.getByRole('heading', { name: 'Getting ready for 1.0' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Restock 1.0' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Extra shops and tabs are on for you' })).toBeTruthy();
     expect(document.body.textContent).toMatch(/Restock turned them on for you because you’re using custom tabs or shops besides Coles, Woolworths and Aldi/);
     expect(screen.getByRole('heading', { name: 'Restock no longer updates itself' })).toBeTruthy();

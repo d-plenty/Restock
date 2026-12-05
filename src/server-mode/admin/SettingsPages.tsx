@@ -100,7 +100,7 @@ export function HouseholdPage() {
                 )}
               </div>
               <span className="sv-small">
-                For Activity times, the Data tab's months and weeks, and the nightly tidy-up.{' '}
+                For Activity times, Shop data's months and weeks, and the nightly tidy-up.{' '}
                 {d.timeZoneSet ? (
                   <button className="sv-btn sm" type="button" onClick={() => void s.save({ timeZone: null }, "Back to the server's own")}>
                     Use the server's own (TZ)
@@ -314,7 +314,7 @@ export function SecurityPage() {
   const [testing, setTesting] = useState(false);
   const signInYes = async (v: 'off' | 'away' | 'everywhere') => {
     if (!d || v === d.signInYes) return;
-    if (v !== 'off' && !d.approvers?.length) return toast('No admin phone can say yes yet. Make a phone an admin on Phones and admins (Restock 0.18.3 or newer), then try again.');
+    if (v !== 'off' && !d.approvers?.length) return toast('No admin phone can say yes yet. Make a phone an admin on Phones and admins (Restock 1.0.3 or newer), then try again.');
     const pass = await ask({
       title: 'Your passphrase',
       detail: v === 'off' ? 'Turning this off needs the passphrase and a yes on an admin phone.' : 'Then an admin phone says yes, which also tests that it works.',
@@ -359,7 +359,7 @@ export function SecurityPage() {
               label="A yes on an admin phone when signing in"
               sub={
                 !d.approvers?.length
-                  ? 'No admin phone can say yes yet (an admin phone on Restock 0.18.3 or newer), so the passphrase alone signs in.'
+                  ? 'No admin phone can say yes yet (an admin phone on Restock 1.0.3 or newer), so the passphrase alone signs in.'
                   : d.signInYes === 'off'
                     ? 'Off: the passphrase alone signs in.'
                     : d.signInYes === 'away'

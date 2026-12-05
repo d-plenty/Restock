@@ -13,18 +13,19 @@ export interface VersionNotes {
 
 export const WHATS_NEW: VersionNotes[] = [
   {
-    version: '1.0.3',
-    about: 'Price checks say what they’re doing, and “Is this you?” asks for the number on the screen.',
+    version: '1.1.0',
+    about: 'Settings regrouped: Your data holds Household sync and Backups, and Shop data is what Restock learned from the shops.',
     changes: [
-      'Switching between Home and the other tabs no longer makes a price check look as if it started again: its bar carries on where it was.',
-      'A price check shows its count from the start, and says so when it’s waiting for another check to finish or syncing with your household first.',
-      'Settings → Advanced → Diagnostics → The last price check, step by step: where each check spent its time, with Copy, so one that hangs shows where.',
-      'Restock server: “Is this you?” asks you to type the two numbers the browser shows, then Yes. A wrong number three times blocks it.',
-      'Server admin → Look for “Is this you?” every 5, 10 or 15 seconds while Restock is open (10 to start with).',
+      'Settings → Your data is how your data moves: Household sync and Backups are inside it now, each saying how it stands (who you sync with and when, and your last backup). The same name as in the Plenty apps.',
+      'What Restock has learned from the shops (your spending, prices over time and what’s stored) is now called Shop data, here and on your Restock server’s page.',
+      'Searching Settings finds whole pages too, by their name or what they cover: “spending” finds Shop data.',
+      'Server admin on an admin phone uses the server page’s names: Phones and admins, and Server settings.',
+      'Home’s search box says “Search or add something”, so it fits on a phone. The tour ends on Settings, on More, where it really is.',
+      'Up-to-date parts, and a full security and privacy check of the app and the server.',
     ],
     inStores: [
-      'Switching tabs no longer makes a price check look as if it started again, and it says when it’s waiting or syncing first.',
-      'Diagnostics shows the last price check step by step.',
+      'Settings → Your data holds Household sync and Backups, each saying how it stands. What Restock learned from the shops is now called Shop data.',
+      'Searching Settings finds whole pages too, by their name or what they cover.',
     ],
   },
 ];

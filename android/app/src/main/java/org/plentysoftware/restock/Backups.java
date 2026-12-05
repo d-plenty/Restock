@@ -12,7 +12,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Automatic backups, written into a folder the person picked (Settings → Backups). The app makes
+ * Automatic backups, written into a folder the person picked (Settings → Your data → Backups). The app makes
  * the backup file itself; this only saves it there and removes the oldest automatic ones so at
  * most "keep" are left. Files it didn't make (anything not named restock-auto-…) are never touched.
  */
@@ -48,7 +48,7 @@ final class Backups {
     }
 
     static int writeDocuments(Context context, String name, String json, int keep) throws Exception {
-        if (!documentsAvailable()) throw new Exception("Pick a folder for backups in Settings → Backups.");
+        if (!documentsAvailable()) throw new Exception("Pick a folder for backups in Settings → Your data → Backups.");
         ContentResolver cr = context.getContentResolver();
         Uri files = android.provider.MediaStore.Files.getContentUri("external");
         android.content.ContentValues v = new android.content.ContentValues();
@@ -56,7 +56,7 @@ final class Backups {
         v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json");
         v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, DOCUMENTS_PATH);
         Uri file = cr.insert(files, v);
-        if (file == null) throw new Exception("Android didn't let Restock save in Documents. Pick a folder in Settings → Backups.");
+        if (file == null) throw new Exception("Android didn't let Restock save in Documents. Pick a folder in Settings → Your data → Backups.");
         try (OutputStream out = cr.openOutputStream(file, "wt")) {
             if (out == null) throw new Exception("Couldn't open the backup file");
             out.write(json.getBytes(StandardCharsets.UTF_8));
@@ -87,7 +87,7 @@ final class Backups {
         ContentResolver cr = context.getContentResolver();
         Uri dir = folder(tree);
         Uri file = DocumentsContract.createDocument(cr, dir, "application/json", name);
-        if (file == null) throw new Exception("The folder didn't let Restock save there. Pick the folder again in Settings → Backups.");
+        if (file == null) throw new Exception("The folder didn't let Restock save there. Pick the folder again in Settings → Your data → Backups.");
         try (OutputStream out = cr.openOutputStream(file, "wt")) {
             if (out == null) throw new Exception("Couldn't open the backup file");
             out.write(json.getBytes(StandardCharsets.UTF_8));

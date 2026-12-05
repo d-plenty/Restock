@@ -51,10 +51,11 @@ const STEPS: Step[] = [
     text: 'Just this trip. Each line shows the cheapest version and where, and the bottom shows what one shop would cost.',
   },
   {
-    tab: 'home',
-    find: '[aria-label="Settings"]',
+    // 1.1.0: Settings is on More (Home's cog went in 0.12.5, so this step pointed at nothing)
+    tab: 'more',
+    find: { text: 'Settings' },
     title: 'Make it yours',
-    text: 'Settings has your shops, colours, alerts, backups and the setup tiles. You can take this tour again from there.',
+    text: 'Settings, on More, has your shops, colours, alerts, your data and backups, and the setup checklist. You can take this tour again from Help there.',
   },
 ];
 
@@ -78,7 +79,10 @@ async function endTour() {
 
 function findTarget(f: Step['find']): Element | null {
   if (typeof f === 'string') return document.querySelector(f);
-  return [...document.querySelectorAll('button')].find((b) => (b.textContent ?? '').includes(f.text)) ?? null;
+  // The screen on top only (a tab's screens stay in the page while another is shown), not the tab bar.
+  const screens = [...document.querySelectorAll<HTMLElement>('.screen')].filter((e) => e.offsetParent !== null);
+  const root = screens[screens.length - 1] ?? document;
+  return [...root.querySelectorAll('button')].find((b) => (b.textContent ?? '').trim().startsWith(f.text)) ?? null;
 }
 
 export function TourHost() {

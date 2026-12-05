@@ -117,7 +117,7 @@ export function RestoreSheet({
           if (!leave) return stop();
           const r = await RestockNative.syncLeave();
           if (!r.left) {
-            setError('This is the owner phone. Make another phone the owner first (Settings → Household sync → Phones and sharing), or choose Restore for the household.');
+            setError('This is the owner phone. Make another phone the owner first (Settings → Your data → Household sync → Phones and sharing), or choose Restore for the household.');
             return stop();
           }
         }

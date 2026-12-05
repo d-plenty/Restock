@@ -136,7 +136,7 @@ export async function recordTrolley(chain: 'coles' | 'woolworths'): Promise<Reco
 
 // ---------- picking your Coles store (0.7.2) ----------
 
-/** "…/find-stores/coles/qld/bohle-plains-0844" → { storeNo: '0844', name: 'Coles Bohle Plains' }. */
+/** "…/find-stores/coles/qld/southport-0844" → { storeNo: '0844', name: 'Coles Southport' }. */
 export function colesStoreFromPage(url: string): { storeNo: string; name: string } | undefined {
   const m = /\/find-stores\/(?:[^/?#]+\/)*([a-z0-9-]+?)-(\d{3,5})\/?(?:[?#].*)?$/i.exec(url.trim());
   if (!m) return undefined;

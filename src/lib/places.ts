@@ -94,21 +94,21 @@ const STATE_ABBR: Record<string, string> = {
 
 const FAKE_NEAR: Record<Section, [StoreChain, string, number][]> = {
   pantry: [
-    ['woolworths', 'Woolworths Bohle Plains', 1.2],
+    ['woolworths', 'Woolworths Southport', 1.2],
     ['coles', 'Coles Kirwan', 3.4],
     ['aldi', 'Aldi Kirwan', 3.6],
     ['coles', 'Coles Willows', 5.8],
   ],
   keg: [
-    ['bws', 'BWS Bohle Plains', 1.3],
+    ['bws', 'BWS Southport', 1.3],
     ['liquorlandwarehouse', 'Liquorland Warehouse Kirwan', 3.5],
     ['danmurphys', "Dan Murphy's Thuringowa", 4.1],
     ['bws', 'BWS Kirwan', 4.4],
     ['bottleo', 'The Bottle-O Condon', 5.2],
     ['thirstycamel', 'Thirsty Camel Kelso', 6.0],
     ['liquorland', 'Liquorland Cranbrook', 6.8],
-    ['liquorland', 'Liquorland Aitkenvale', 6.9],
-    ['danmurphys', "Dan Murphy's Aitkenvale", 8.0],
+    ['liquorland', 'Liquorland Southport', 6.9],
+    ['danmurphys', "Dan Murphy's Southport", 8.0],
     ['danmurphys', "Dan Murphy's Garbutt", 7.8],
     ['bws', 'BWS Rasmussen', 8.1],
     ['bws', 'BWS Kelso', 10],
@@ -117,15 +117,15 @@ const FAKE_NEAR: Record<Section, [StoreChain, string, number][]> = {
     ['chemistwarehouse', 'Chemist Warehouse Kirwan', 3.3],
     ['terrywhite', 'TerryWhite Chemmart Willows', 5.7],
     ['priceline', 'Priceline Pharmacy Stockland', 9.4],
-    ['amcal', 'Amcal Aitkenvale', 11.2],
+    ['amcal', 'Amcal Southport', 11.2],
   ],
   baby: [
-    ['babybunting', 'Baby Bunting Townsville', 6.2],
+    ['babybunting', 'Baby Bunting Gold Coast', 6.2],
     ['bigw', 'Big W Willows', 5.6],
     ['kmart', 'Kmart Willows', 5.7],
   ],
   pets: [
-    ['petbarn', 'Petbarn Townsville', 6.4],
+    ['petbarn', 'Petbarn Gold Coast', 6.4],
     ['petstock', 'Petstock Kirwan', 3.9],
     ['bunnings', 'Bunnings Thuringowa', 4.6],
   ],
@@ -139,7 +139,7 @@ function fakeNearby(section: Section, lat: number, lon: number, chains?: readonl
 
 /** Suburb or postcode → places in Australia. */
 export async function searchArea(text: string): Promise<Area[]> {
-  if (import.meta.env.VITE_FAKE_STORES === '1') return [{ label: 'Bohle Plains QLD 4817', lat: -19.31, lon: 146.69 }];
+  if (import.meta.env.VITE_FAKE_STORES === '1') return [{ label: 'Southport QLD 4215', lat: -19.31, lon: 146.69 }];
   const q = text.trim();
   if (!q) return [];
   const params = new URLSearchParams({ format: 'jsonv2', addressdetails: '1', countrycodes: 'au', limit: '6' });
@@ -150,7 +150,7 @@ export async function searchArea(text: string): Promise<Area[]> {
   return parseAreas(JSON.parse(res.text));
 }
 
-/** A readable name for a position, e.g. "Bohle Plains QLD 4817". */
+/** A readable name for a position, e.g. "Southport QLD 4215". */
 export async function describePosition(lat: number, lon: number): Promise<string> {
   const params = new URLSearchParams({ format: 'jsonv2', addressdetails: '1', lat: String(roundCoord(lat)), lon: String(roundCoord(lon)), zoom: '14' });
   try {

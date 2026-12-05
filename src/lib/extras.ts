@@ -25,7 +25,7 @@ export const isCoreShop = (c: string | null | undefined): boolean => !c || c ===
 
 /** What "Extra shops and tabs" covers, wherever it's said. */
 export const BETA_COVERS = 'custom tabs and every shop besides Coles, Woolworths and Aldi';
-export const BETA_WHY = 'They aren’t ready for the official version yet, so they’re kept behind this switch while Restock gets ready for 1.0.';
+export const BETA_WHY = 'They aren’t ready for the official version yet, so they’re kept behind this switch.';
 
 /**
  * 0.20.3: the copies of Restock from Google Play and the App Store have the Pantry and the three

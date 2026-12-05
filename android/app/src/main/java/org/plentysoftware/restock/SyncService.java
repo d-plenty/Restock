@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
  * "Ready to sync" (0.8.0): keeps Restock listening for the household's other phones while it's
  * closed, so they can sync with this one any time both are on the same Wi-Fi, and syncs every
  * 10 minutes itself. Android requires a notification for this; it's a quiet one, and can be
- * hidden in Android's notification settings. Turned off in Settings → Household sync.
+ * hidden in Android's notification settings. Turned off in Settings → Your data → Household sync.
  */
 public class SyncService extends Service {
     static final String CHANNEL_ID = "restock-sync";

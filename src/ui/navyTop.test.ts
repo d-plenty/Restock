@@ -47,7 +47,7 @@ describe('0.12.4: the starter screen and the map', () => {
   });
   it('the map library is the patched one, its worker is bundled, and its credit box stays off', () => {
     const pkg = JSON.parse(read('../../package.json')) as { dependencies: Record<string, string> };
-    expect(pkg.dependencies['maplibre-gl']).toBe('6.18.0');
+    expect(pkg.dependencies['maplibre-gl']).toBe('6.21.0');
     const map = read('./StoreMap.tsx');
     expect(map).toContain("maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url");
     expect(map).toContain('setWorkerUrl');

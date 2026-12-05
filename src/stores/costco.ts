@@ -576,7 +576,7 @@ const looksBlocked = (html: string): string | undefined =>
     ? 'a robot check came up'
     : undefined;
 
-/** The person's state from their area ("Bohle Plains QLD 4817"), when they've set one. */
+/** The person's state from their area ("Southport QLD 4215"), when they've set one. */
 export function stateFromArea(label: string | undefined): string | undefined {
   const m = label?.match(/\b(ACT|NSW|NT|QLD|SA|TAS|VIC|WA)\b(?=\s*\d{4}\s*$|\s*$|,)/i);
   return m ? m[1].toUpperCase() : undefined;

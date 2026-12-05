@@ -528,7 +528,7 @@ function BackupsTile({ settings }: { settings: Settings }) {
           <Icon name="server" size={18} />
           <span className="grow">
             <span className="title">{p.server ? 'Your Restock server is on' : 'Your Restock server'}</span>
-            <span className="small">Keeps a copy on your own server, syncs at home and away, and gives you Restock on your computer.</span>
+            <span className="small">Keeps a copy on your own server, syncs at home and away, and keeps each phone's backup.</span>
           </span>
           <Icon name="chevron" size={18} />
         </button>
@@ -589,7 +589,7 @@ function SyncTile() {
           <span className="grow">
             <span className="title">{info?.server ? 'Your Restock server' : 'Join your Restock server'}</span>
             <span className="small">
-              {info?.server ? syncSummary(info) : 'If you run one: phones join it, it syncs around the clock at home and away, and gives you Restock on your computer.'}
+              {info?.server ? syncSummary(info) : 'If you run one: phones join it, it syncs around the clock at home and away, and keeps each phone\'s backup.'}
             </span>
           </span>
           <Icon name="chevron" size={18} />
@@ -598,7 +598,7 @@ function SyncTile() {
       {ios && (
         <div className="row">
           <span className="grow">
-            <span className="small">An iPhone or iPad syncs while Restock is open. Every way of sharing, and what isn't here yet, is in Settings → Household sync.</span>
+            <span className="small">An iPhone or iPad syncs while Restock is open. Every way of sharing, and what isn't here yet, is in Settings → Your data → Household sync.</span>
           </span>
         </div>
       )}
@@ -1222,7 +1222,7 @@ export function Onboarding() {
               <span className="small">
                 {serverJoin === 'ask'
                   ? 'The backup has your Restock server, without a code to join it. Ask an admin for one (Server admin → Add a phone or tablet), then scan it here.'
-                  : "Backups don't include the household. To sync this phone, join with a new code from your server, or the owner phone (Settings → Household sync → Add a phone there)."}
+                  : "Backups don't include the household. To sync this phone, join with a new code from your server, or the owner phone (Settings → Your data → Household sync → Add a phone there)."}
               </span>
               <button
                 className="btn small"

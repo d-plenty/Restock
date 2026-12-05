@@ -12,7 +12,7 @@ export type PageId = 'phones' | 'data' | 'household' | 'addresses' | 'security' 
 
 const TOP: { id: PageId; title: string; icon: IconName }[] = [
   { id: 'phones', title: 'Phones and admins', icon: 'phone' },
-  { id: 'data', title: 'Data', icon: 'data' },
+  { id: 'data', title: 'Shop data', icon: 'data' }, // 1.1.0: named as on the phones (Settings → Shop data)
 ];
 const SETTINGS: { id: PageId; title: string; icon: IconName }[] = [
   { id: 'household', title: 'Household', icon: 'home' },

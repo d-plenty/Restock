@@ -1,4 +1,4 @@
-// 0.20.0: Resync (Settings → Household sync → Resync). What this phone shares with the household, changed in
+// 0.20.0: Resync (Settings → Your data → Household sync → Resync). What this phone shares with the household, changed in
 // one place, then everything compared again (lib/resync.ts). Starting to share something is never a
 // merge: the household's copy (the default) or this phone's. Stopping asks whether this phone's copy
 // goes (the default) or stays. The same screen on a Restock server and between phones.

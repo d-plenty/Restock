@@ -186,7 +186,7 @@ export function HomeScreen() {
 
       {/* 0.12.0: adding starts here: search, or the barcode button (Add was a tab in the middle of the bar) */}
       {/* On a Restock server's web page there's no shop search (shops turn web pages away), so no search box here: Pantry says where adding is done. */}
-      <AddBar placeholder="Search your pantry, or add something" value={typed} onValue={setTyped} onSearch={(q) => {
+      <AddBar placeholder="Search or add something" value={typed} onValue={setTyped} onSearch={(q) => {
           const f = q ? ownSearch(q, recs, allEntries) : undefined;
           return !!f && f.pantry.length + f.lists.length > 0;
         }} />

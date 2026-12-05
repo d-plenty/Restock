@@ -54,12 +54,12 @@ describe('shops and tabs', () => {
 
 describe('finding bottle shops and pharmacies on the map', () => {
   it('tells the shops apart by brand, most specific first', () => {
-    expect(chainOf({ brand: "Dan Murphy's", name: "Dan Murphy's Townsville" }, 'keg')).toBe('danmurphys');
-    expect(chainOf({ name: 'Liquorland Warehouse Bohle' }, 'keg')).toBe('liquorlandwarehouse');
+    expect(chainOf({ brand: "Dan Murphy's", name: "Dan Murphy's Southport" }, 'keg')).toBe('danmurphys');
+    expect(chainOf({ name: 'Liquorland Warehouse Southport' }, 'keg')).toBe('liquorlandwarehouse');
     expect(chainOf({ name: 'Liquorland' }, 'keg')).toBe('liquorland');
     expect(chainOf({ brand: 'The Bottle-O' }, 'keg')).toBe('bottleo');
     expect(chainOf({ brand: 'Chemist Warehouse' }, 'pharmacy')).toBe('chemistwarehouse');
-    expect(chainOf({ name: 'My Chemist Aitkenvale' }, 'pharmacy')).toBe('mychemist');
+    expect(chainOf({ name: 'My Chemist Southport' }, 'pharmacy')).toBe('mychemist');
     expect(chainOf({ brand: 'TerryWhite Chemmart' }, 'pharmacy')).toBe('terrywhite');
     expect(chainOf({ name: 'Coles' }, 'keg')).toBeUndefined();
   });

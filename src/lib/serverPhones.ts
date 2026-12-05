@@ -1,4 +1,4 @@
-// 0.18.0: the phones on the household's Restock server, from an admin phone (Settings → Household sync →
+// 0.18.0: the phones on the household's Restock server, from an admin phone (Settings → Your data → Household sync →
 // Restock server → Phones and tablets). The server says which phones are admins: an admin adds
 // phones and tablets (a code to scan, for a user or an admin), renames them, makes them admins or
 // users, and removes them, as the web page does. Every request and answer goes sealed with the

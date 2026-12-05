@@ -1,4 +1,4 @@
-// 0.18.3: Server admin, on an admin phone (Settings → Household sync → Restock server → Server admin).
+// 0.18.3: Server admin, on an admin phone (Settings → Your data → Household sync → Restock server → Server admin).
 // 0.18.4: just what's wanted on the go, a page each: the phones and tablets, Sign in a computer, the
 // passphrase, and the basics (the household's name, the addresses, Home Assistant on or off), with
 // browsers waiting for a yes at the top. Everything else (data, activity, the recovery key, sign-in
@@ -101,7 +101,7 @@ function MenuPage() {
       <EveryCard />
 
       <div className="card flush">
-        <Opens icon="phone" title="Phones and tablets" sub="Add, remove, make admin" onClick={() => nav.push({ name: 'serverAdmin', page: 'phones' })} />
+        <Opens icon="phone" title="Phones and admins" sub="Add, remove, make admin" onClick={() => nav.push({ name: 'serverAdmin', page: 'phones' })} />
         <Opens
           icon="scan"
           title="Sign in a computer"
@@ -114,7 +114,7 @@ function MenuPage() {
           }
         />
         <Opens icon="lock" title="Passphrase" sub="Change the server's passphrase" onClick={() => nav.push({ name: 'serverAdmin', page: 'passphrase' })} />
-        <Opens icon="settings" title="Basic settings" sub="Name, addresses, Home Assistant" onClick={() => nav.push({ name: 'serverAdmin', page: 'settings' })} />
+        <Opens icon="settings" title="Server settings" sub="Name, addresses, Home Assistant" onClick={() => nav.push({ name: 'serverAdmin', page: 'settings' })} />
         <Opens icon="download" title="Phone backups" sub="Each phone's backup, for putting a lost one back" onClick={() => nav.push({ name: 'serverAdmin', page: 'backups' })} />
       </div>
 
@@ -189,7 +189,7 @@ function PhonesPage() {
   const settings = useLoad(admin.settings);
   return (
     <div className="screen">
-      <TopBar title="Phones and tablets" />
+      <TopBar title="Phones and admins" />
       <ServerPhones label={settings.data?.name ?? 'your server'} />
     </div>
   );
@@ -293,7 +293,7 @@ function BasicsPage() {
   };
   return (
     <div className="screen">
-      <TopBar title="Basic settings" />
+      <TopBar title="Server settings" />
       {!s && !settings.error && <LoadingBar seconds={3} />}
       {(error || settings.error) && (
         <div className="banner amber" role="alert">
@@ -407,7 +407,7 @@ function BackupsPage() {
       <div className="eyebrow">This phone</div>
       <PhoneBackupCard key={tick} />
       <p className="small" style={{ padding: '0 4px' }}>
-        <Brief title="This phone">To put a lost phone back: Phones and tablets → Add a phone or tablet → Replaces a lost or broken phone. The server's web page can download any phone's backup too.</Brief>
+        <Brief title="This phone">To put a lost phone back: Phones and admins → Add a phone or tablet → Replaces a lost or broken phone. The server's web page can download any phone's backup too.</Brief>
       </p>
     </div>
   );

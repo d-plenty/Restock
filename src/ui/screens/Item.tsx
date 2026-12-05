@@ -500,7 +500,7 @@ export function ItemScreen({ groupId }: { groupId: string }) {
                 <strong>{everyWords(plan?.every ?? 1)}</strong> is for what you buy every shop. It goes back on your list the evening after your big shop, unless it&rsquo;s already there. Change the day, or how often, in Settings, Shopping
                 list and receipts.
               </p>
-              <p>What&rsquo;s set is listed at the bottom of your shopping list. In a household it&rsquo;s shared; Household sync, Resync has a switch for that, on unless you turn it off.</p>
+              <p>What&rsquo;s set is listed at the bottom of your shopping list. In a household it&rsquo;s shared; Settings → Your data → Household sync → Resync has a switch for that, on unless you turn it off.</p>
             </More>
           </span>
         </div>

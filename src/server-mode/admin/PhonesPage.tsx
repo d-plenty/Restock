@@ -96,7 +96,7 @@ export function PhonesPage() {
         </div>
         <div className="sv-card sv-stat">
           <b>{phones.data ? admins.length : '…'}</b>
-          <span>{admins.length === 1 ? 'admin' : 'admins'} (there's always at least one)</span>
+          <span>{admins.length === 1 ? 'admin' : 'admins'}{admins.length ? " (there's always at least one)" : ' yet: make one on its row below'}</span>
         </div>
         <div className="sv-card sv-stat">
           <b>{last ? ago(last.lastSeen) : '…'}</b>
@@ -153,7 +153,7 @@ export function PhonesPage() {
           </Card>
           <Card title="Adding a phone">
             <p className="sv-small">
-              Add a phone or tablet shows a QR code it scans in Restock (Settings → Household sync → Join a home server). It works once, for 10 minutes, and has both of the server's addresses in it.
+              Add a phone or tablet shows a QR code it scans in Restock (Settings → Your data → Household sync → Join a home server). It works once, for 10 minutes, and has both of the server's addresses in it.
             </p>
             <div className="sv-note">The last admin phone can't be removed or made a user, so there's always one to say yes and look after the phones.</div>
           </Card>
@@ -342,7 +342,7 @@ function AddPhone({ onClose, phones }: { onClose: () => void; phones: Phone[] })
             <Qr text={code.code} label={`Code for ${label.trim()} to scan`} />
             <ol className="sv-small sv-grow" style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14 }}>
               <li>On {label.trim()}: open Restock.</li>
-              <li>A new phone: Join a home server on the first screen. One already set up: Settings → Household sync → Join your server.</li>
+              <li>A new phone: Join a home server on the first screen. One already set up: Settings → Your data → Household sync → Join your server.</li>
               <li>Scan this code. It works once.</li>
             </ol>
           </div>

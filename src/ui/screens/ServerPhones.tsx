@@ -1,4 +1,4 @@
-// 0.18.0: Settings → Household sync → Restock server, on an admin phone: Phones and tablets. The phones on
+// 0.18.0: Settings → Your data → Household sync → Restock server, on an admin phone: Phones and tablets. The phones on
 // the server with Admin on the admins; tap one for Rename, Make admin / Make user and Remove; Add a
 // phone or tablet shows the code it scans (once, for 10 minutes), for a user or (Make admin) an
 // admin. The same as the server's web page does (server-mode/admin/PhonesPage.tsx), from the phone.
@@ -125,7 +125,7 @@ function AddSheet({ onClose, onJoined, known }: { onClose: () => void; onJoined:
           </span>
           <PairingQr code={code.code} label={`Code for ${code.label} to scan`} />
           <span className="small">
-            On the new phone or tablet: Restock → Settings → Household sync → Join your server → Scan. Works once, for{' '}
+            On the new phone or tablet: Restock → Settings → Your data → Household sync → Join your server → Scan. Works once, for{' '}
             {left >= 60 ? `${Math.ceil(left / 60)} more min` : `${left} more seconds`}.
           </span>
           <CodeText code={code.code} />

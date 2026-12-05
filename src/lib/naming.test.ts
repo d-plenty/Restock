@@ -65,9 +65,9 @@ describe('Open Food Facts sizes (0.7.2)', () => {
 import { colesStoreFromPage } from './accounts';
 describe('Coles store pages (0.7.2)', () => {
   it('reads the store number and suburb from the address', () => {
-    expect(colesStoreFromPage('https://www.coles.com.au/find-stores/coles/qld/bohle-plains-0844')).toEqual({
+    expect(colesStoreFromPage('https://www.coles.com.au/find-stores/coles/qld/southport-0844')).toEqual({
       storeNo: '0844',
-      name: 'Coles Bohle Plains',
+      name: 'Coles Southport',
     });
     expect(colesStoreFromPage('https://www.coles.com.au/find-stores/coles/vic/werribee-7712/?utm=x')).toEqual({
       storeNo: '7712',

@@ -358,7 +358,7 @@ export const DEMO_GROUPS: DemoGroup[] = [
  },
  {
   "key": "coca-cola",
-  "name": "Coca-cola",
+  "name": "Coca-Cola",
   "category": "Pantry",
   "usual": {
    "key": "coca-cola-wo",

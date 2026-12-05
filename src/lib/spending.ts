@@ -3,7 +3,7 @@ import type { SqlValue } from './sql/driver';
 import { getKV, onBeforeListDelete, putKV, queryRows, runSql, marketQuery } from './db';
 import { RestockNative } from './sql/native';
 
-// 0.9.14: Settings → Your data on a phone without a Restock server: spending from what you tick off,
+// 0.9.14: Settings → Shop data on a phone without a Restock server: spending from what you tick off,
 // worked out on this phone the same way the server's Data tab does it (server/src/v3/data.mjs,
 // ported): every tick is one purchase at the line's shop on the day it was ticked, priced from the
 // line's own price, else the newest price of the item at that shop. Kept in spend_log (schema.ts
@@ -405,7 +405,7 @@ export function noteTicksSoon(): void {
 // Before ticked lines are cleared off the list, their purchases are noted (phones only).
 onBeforeListDelete(noteTicks);
 
-/** 0.10.0: whether Your data shows the Restock server's figures (and this phone shares its spending there). */
+/** 0.10.0: whether Shop data shows the Restock server's figures (and this phone shares its spending there). */
 export const spendingOnServer = (s: { yourData?: { server: boolean } }) => s.yourData?.server !== false;
 
 /**

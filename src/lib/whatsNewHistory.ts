@@ -6,6 +6,21 @@ import type { VersionNotes } from './whatsNew';
 
 export const EARLIER: VersionNotes[] = [
   {
+    version: '1.0.3',
+    about: 'Price checks say what they’re doing, and “Is this you?” asks for the number on the screen.',
+    changes: [
+      'Switching between Home and the other tabs no longer makes a price check look as if it started again: its bar carries on where it was.',
+      'A price check shows its count from the start, and says so when it’s waiting for another check to finish or syncing with your household first.',
+      'Settings → Advanced → Diagnostics → The last price check, step by step: where each check spent its time, with Copy, so one that hangs shows where.',
+      'Restock server: “Is this you?” asks you to type the two numbers the browser shows, then Yes. A wrong number three times blocks it.',
+      'Server admin → Look for “Is this you?” every 5, 10 or 15 seconds while Restock is open (10 to start with).',
+    ],
+    inStores: [
+      'Switching tabs no longer makes a price check look as if it started again, and it says when it’s waiting or syncing first.',
+      'Diagnostics shows the last price check step by step.',
+    ],
+  },
+  {
     version: '1.0.2',
     about: 'Home Assistant in order, with more than one list if you like; and a choice about the yes when signing in to your server.',
     changes: [
@@ -38,7 +53,7 @@ export const EARLIER: VersionNotes[] = [
     version: '1.0.0',
     about: 'Restock 1.0: searching starts with your own things, deals stay the deal you picked, and two repeats for your regular shop.',
     changes: [
-      'Restock 1.0.0 is a new app (org.plentysoftware.restock), installed beside the test versions. To bring your things across: in the old Restock, Settings → Backups → Back up now; then here, Import from backup on the first screen. To share with your household again, join it from Settings → Household sync. Then delete the old one.',
+      'Restock 1.0.0 is a new app (org.plentysoftware.restock), installed beside the test versions. To bring your things across: in the old Restock, Settings → Your data → Backups → Back up now; then here, Import from backup on the first screen. To share with your household again, join it from Settings → Your data → Household sync. Then delete the old one.',
       'Search on Home looks at your pantry and your shopping lists first, as you type. Nothing of yours? One tap searches your shops. The shopping list’s add box shows what’s on your lists too.',
       'A deal you tap on a shop’s page (or a shop’s row on an item) stays that deal on your list, at that shop. A 2 for $23 goes on as 2, so the deal counts.',
       'If another shop is cheaper for the same amount, Restock asks first, and you pick. Turn this off in Settings → Shopping list.',
@@ -129,7 +144,7 @@ export const EARLIER: VersionNotes[] = [
       'Woolworths online-only specials: some still showed as ordinary specials. Woolworths marks them with a badge Restock wasn’t reading; now it does, so they show the shelf price unless you turn on Show online-only specials for that shop. The next price check corrects the ones you have.',
       'Android: a newly added phone (or any check that isn’t a Check now you pressed) no longer reads every product again when another phone in the household has already checked today.',
       'Cards: a card that runs out within a month says Expires soon, and one that has says Expired, on the list and on the card. It still opens and scans. The expiry date shows an Add a date button when there’s none.',
-      'Move your cards has moved from the Cards screen to Settings → Backups.',
+      'Move your cards has moved from the Cards screen to Settings → Your data → Backups.',
       'Gift cards can be shared with your household if you want: a switch of their own in Settings → Sync → Resync, off unless you turn it on. Everyone then sees each card’s number, PIN and balance. Every phone needs 0.20.2.',
       'Settings search understands more words: “internet” finds online-only specials, “theme” finds colours, “upgrade” finds updates. Settings kept on other screens (a shop’s own switches, the list’s View options, Resync) come up too, and a tap opens them.',
     ],

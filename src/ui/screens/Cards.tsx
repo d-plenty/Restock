@@ -1,6 +1,6 @@
 // The Cards screen (0.9.6: was "Loyalty cards"): loyalty cards and gift cards, with each card's
 // barcode drawn big for the till. `store` says where the cards live (lib/cardStore.ts: the phone's
-// database). 0.20.2: Move your cards is in Settings → Backups (CardsFile.tsx).
+// database). 0.20.2: Move your cards is in Settings → Your data → Backups (CardsFile.tsx).
 import { useResetOn } from '../useResetOn';
 import JsBarcode from 'jsbarcode';
 import { useEffect, useRef, useState, type ReactNode } from 'react';

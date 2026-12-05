@@ -22,7 +22,7 @@ export interface StockItem {
 
 export interface ShopStock {
   chain: Chain;
-  /** "Coles Aitkenvale", or the shop's name. */
+  /** "Coles Southport", or the shop's name. */
   where: string;
   /** Your second store, when it was checked too. */
   where2?: string;

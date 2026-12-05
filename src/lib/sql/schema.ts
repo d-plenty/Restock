@@ -262,7 +262,7 @@ export const GIFT_CARDS_TABLE = `CREATE TABLE IF NOT EXISTS gift_cards (
 )`;
 
 /**
- * 0.9.14: Settings → Your data without a Restock server: each tick of a list line, priced, as the
+ * 0.9.14: Settings → Shop data without a Restock server: each tick of a list line, priced, as the
  * server's srv_spend (spending.ts). This phone's own record: not in SYNCED, not in backups, not a
  * MIGRATIONS entry (a Restock server keeps its own, srv_spend). Erase everything empties it.
  */

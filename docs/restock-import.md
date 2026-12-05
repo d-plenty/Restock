@@ -1,14 +1,14 @@
-# Importing products and prices (Restock server 0.9.6)
+# Importing products and prices (Restock server 0.9.6 and newer)
 
-The Data tab on your Restock server's web page has **Import data**, below **Download your data**. It adds
+The **Shop data** page on your Restock server's web page (called Data before 1.1.0) has **Import a file** at the top. It adds
 products and their prices from a file to what is already on the server. It never replaces or deletes anything,
 and it never adds to your shopping list or pantry. Prices you import are marked **imported**, so they stay apart
 from the prices your phones checked.
 
 It takes:
 
-- the **Full export file (.json)** the Data tab downloads (from this server or another one), or
-- the **CSV files (.zip)** the Data tab downloads (it reads `Products.csv` and `Prices.csv` from it), or
+- the file **Export everything (.json)** on the Shop data page downloads (from this server or another one), or
+- the **CSV files (.zip)** a phone makes (Settings → Your data → Backups → Export as spreadsheets (CSV); it reads `Products.csv` and `Prices.csv` from it), or
 - a file you make yourself in the same shape (below).
 
 Spreadsheets (.xlsx) can't be imported: save the CSV files or the JSON file instead.
@@ -118,12 +118,11 @@ settings) is left as it is: an import takes products and prices only, and says w
 
 ## Where imported prices show
 
-- The Data tab: **Prices recorded** says how many are imported, and **Price over time** has an *imported* tag
-  when the chart shows imported prices. Imported prices count like any other in the charts, usual prices and
-  great deals.
+- The Shop data page: **Price history** counts them with the rest, and Activity notes each import. Imported
+  prices count like any other in the charts on the phones (Settings → Shop data), usual prices and great deals.
 - Your phones: every product goes to the phones that share its shop's tab, with its newest imported price when
   that is from the last 60 days and newer than any the server had. The older history stays on the server (the
-  Data tab, the export, the encrypted backup), so the phones don't have to carry it.
+  Shop data page, the export, the encrypted backup), so the phones don't have to carry it.
 - The export: imported prices have `"source": "imported"`.
 
 ## Deleting imported prices

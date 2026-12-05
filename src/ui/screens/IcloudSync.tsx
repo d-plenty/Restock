@@ -364,7 +364,7 @@ export function IcloudSyncScreen() {
               a Restock server.
             </span>
             <span className="small">
-              <strong>Keep a backup too</strong> (Settings → Backups). Sync keeps your devices the same, mistakes included.
+              <strong>Keep a backup too</strong> (Settings → Your data → Backups). Sync keeps your devices the same, mistakes included.
             </span>
           </div>
         </>

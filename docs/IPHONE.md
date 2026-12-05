@@ -10,7 +10,7 @@ from the Android app.
 > - **It stops opening after 7 days.** A free Apple Account can only sign an app for a week. Plug
 >   the phone in and install it again to keep going. Your data stays, as long as you install over
 >   the top and don't delete the app first.
-> - **Back up first, and often** (Settings → Household sync → Backups). If the app is deleted, or
+> - **Back up first, and often** (Settings → Your data → Backups). If the app is deleted, or
 >   signing goes wrong, the backup file is the only copy of your pantry.
 > - **This is unofficial.** Apple doesn't support installing apps this way, and the tools that do it
 >   are made by other people, not by Restock or Apple. You sign in to them with your Apple Account;
@@ -98,7 +98,7 @@ open at the same time.
    Restock), press and hold it, tap **Share**, then **Collaborate**, and invite the others by their
    Apple Account. Leave them able to make changes.
 2. On each of their devices, accept the invitation.
-3. On the first device, in Restock: **Settings → Household sync → iCloud sync**, **Pick the
+3. On the first device, in Restock: **Settings → Your data → Household sync → iCloud sync**, **Pick the
    folder**, then **Start a household here**.
 4. On each other device: the same screen, **Pick the folder** (the same one), then **Join with a
    code**. On the first device tap **Add an iPhone or iPad** and scan the code it shows. Keep Restock

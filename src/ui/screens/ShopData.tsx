@@ -14,7 +14,7 @@ import { chainName } from '../../shops';
 import { useNav } from '../nav';
 import { SearchField } from '../components';
 
-// 0.9.14: Settings → Your data, the phone's version of the server's Data tab: what you spent (from
+// 0.9.14: Settings → Shop data, the phone's version of the server's Data tab: what you spent (from
 // what you tick off), where, what specials saved, any item's price over time, and what's stored.
 // Without a server it's worked out on this phone (spending.ts). With a Restock server it can show
 // the server's own figures, read as this phone (RestockNative.serverData). Nothing is sent anywhere.
@@ -50,7 +50,7 @@ function Tile({ label, big, sub }: { label: string; big: string; sub?: string })
   );
 }
 
-export function YourData() {
+export function ShopData() {
   const nav = useNav();
   const info = useLive(syncInfo, []);
   const settings = useSettings();

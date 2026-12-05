@@ -354,7 +354,7 @@ public class RestockNativePlugin extends Plugin {
     public void serverData(final PluginCall call) {
         final String path = call.getString("path", "");
         if (!path.matches("/data/(summary|stats|top|series)(\\?[A-Za-z0-9=&%._~-]{0,300})?")) {
-            call.reject("Not something Your data reads.");
+            call.reject("Not something Shop data reads.");
             return;
         }
         syncThread.execute(() -> {

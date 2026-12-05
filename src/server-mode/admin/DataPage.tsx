@@ -80,7 +80,7 @@ export function DataPage() {
 
   return (
     <>
-      <PageHead title="Data" sub="What the household's phones have shared with this server. It stays here, on your own computer.">
+      <PageHead title="Shop data" sub="What the household's phones have shared with this server. It stays here, on your own computer.">
         <div className="sv-row wrap">
           <ImportButton onDone={sum.reload} />
           <button className="sv-btn primary" type="button" onClick={() => setBackup(true)} disabled={!!session()?.viaPhone} title={session()?.viaPhone ? 'Sign in with the passphrase to download a backup' : undefined}>

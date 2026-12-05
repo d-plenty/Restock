@@ -221,7 +221,7 @@ export function PriceCheckSettings({ settings }: { settings: Settings }) {
         {blocked && !ios && (
           <div className="check" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }} role="note">
             <span className="small">
-              <strong>Background activity is off</strong> (Settings → Household sync), so these checks can't run by themselves.
+              <strong>Background activity is off</strong> (Settings → Your data → Household sync), so these checks can't run by themselves.
             </span>
             <button className="btn small" style={{ alignSelf: 'flex-start' }} onClick={() => void save({ on: true })}>
               Turn it on

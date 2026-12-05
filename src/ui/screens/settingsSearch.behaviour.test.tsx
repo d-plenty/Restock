@@ -92,13 +92,35 @@ describe('every Settings page opens the same way', () => {
     for (const h of document.querySelectorAll<HTMLElement>('.page-hero')) expect(h.dataset.hide).toBe('1');
   });
 
+  test('1.1.0: Your data holds Household sync and Backups, each saying how it stands', async () => {
+    await show(<SettingsScreen page="yourdata" />, 'more');
+    expect(document.querySelector('.page-hero')?.textContent).toContain('Your data');
+    const rows = [...document.querySelectorAll<HTMLElement>('button.row')].map((r) => r.querySelector('.title')?.textContent);
+    expect(rows).toEqual(['Household sync', 'Backups']);
+    expect(document.body.textContent).toMatch(/No backup yet|Last backup/);
+  });
+  test('1.1.0: Shop data is the page that was called Your data', async () => {
+    await show(<SettingsScreen page="data" />, 'more');
+    expect(document.querySelector('.page-hero')?.textContent).toContain('Shop data');
+  });
+  test('1.1.0: a search finds a page by its name or what it covers', async () => {
+    await show(<SettingsScreen />, 'more');
+    await search('spending');
+    const shown = [...document.querySelectorAll<HTMLElement>('button.row')].filter((r) => !r.closest('[data-hide]')).map((r) => r.querySelector('.title')?.textContent);
+    expect(shown).toContain('Shop data');
+    await search('your data');
+    const shown2 = [...document.querySelectorAll<HTMLElement>('button.row')].filter((r) => !r.closest('[data-hide]')).map((r) => r.querySelector('.title')?.textContent);
+    expect(shown2).toContain('Your data');
+  });
+
   test('0.21.0: the main list is names and icons: one name per page, and no descriptions (Cards says how many)', async () => {
     await show(<SettingsScreen />, 'more');
     const rows = [...document.querySelectorAll<HTMLElement>('button.row')].filter((r) => r.querySelector('.row-tile'));
     const names = rows.map((r) => r.querySelector('.title')?.textContent);
-    for (const n of ['Accessibility', 'Shopping list', 'Receipts', 'Prices and deals', 'Notifications', 'Cards', 'Your data', 'Household sync', 'Backups', 'Privacy and sharing', 'Permissions', 'Make it yours', 'Help', 'Send feedback', 'About', 'Advanced'])
+    for (const n of ['Accessibility', 'Shopping list', 'Receipts', 'Prices and deals', 'Notifications', 'Cards', 'Your data', 'Shop data', 'Privacy and sharing', 'Permissions', 'Make it yours', 'Help', 'Send feedback', 'About', 'Advanced'])
       expect(names, n).toContain(n);
-    for (const old of ['Shopping list and receipts', 'Sync', 'Look and colours']) expect(names).not.toContain(old);
+    // 1.1.0: Household sync and Backups are inside Your data
+    for (const old of ['Shopping list and receipts', 'Sync', 'Look and colours', 'Household sync', 'Backups']) expect(names).not.toContain(old);
     const described = rows.filter((r) => r.querySelector('.small')).map((r) => r.querySelector('.title')?.textContent);
     expect(described.filter((n) => n !== 'Cards' && n !== 'Setup checklist')).toEqual([]);
   });

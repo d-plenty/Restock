@@ -92,7 +92,7 @@ export function CardsFile({ store = phoneCards }: { store?: CardStore }) {
         Move your cards
       </h2>
       <p className="small" style={{ margin: 0 }}>
-        <Brief title="Move your cards">Save your loyalty and gift cards to a private file, then open it in Restock on another phone (Settings → Backups → Open a cards file). The file has your card numbers and PINs, so it&rsquo;s locked with a passphrase you choose. A full backup has your cards too; this is for moving just the cards.</Brief>
+        <Brief title="Move your cards">Save your loyalty and gift cards to a private file, then open it in Restock on another phone (Settings → Your data → Backups → Open a cards file). The file has your card numbers and PINs, so it&rsquo;s locked with a passphrase you choose. A full backup has your cards too; this is for moving just the cards.</Brief>
       </p>
       <div className="stack-btns">
         <button className="btn" onClick={() => void saveFile()}>

@@ -36,7 +36,7 @@ import { signInComputer } from './signInComputer';
 import { myRole, type Role } from '../../lib/serverPhones';
 
 /**
- * Settings → Household sync → Restock server (0.9.3), and 0.9.4's server-first households: the
+ * Settings → Your data → Household sync → Restock server (0.9.3), and 0.9.4's server-first households: the
  * server is the house, and phones join it (docs/server-v3-design.md). Here a phone joins its server
  * (scan the code from the server's Add a phone page), picks what it shares, and can leave. An owner
  * phone on a 0.9.3-style server hands its household to the server from here.
@@ -67,7 +67,7 @@ const ROWS: { kind: Kind; title: string; sub: string }[] = [
   { kind: 'keg', get title() { return SECTION_NAMES.keg; }, sub: 'Off unless you want the house to see it' },
   { kind: 'pharmacy', get title() { return SECTION_NAMES.pharmacy; }, sub: 'Off unless you want the house to see it' },
   { kind: 'receipts', title: 'Receipts', sub: 'What you spent, and the photos. Off unless you want the house to see them' },
-  { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone in the house can scan them. Gift cards stay on this phone unless you turn on sharing them too (Settings → Household sync → Resync).' },
+  { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone in the house can scan them. Gift cards stay on this phone unless you turn on sharing them too (Settings → Your data → Household sync → Resync).' },
 ];
 
 const THINGS: Record<Kind, string> = { pantry: 'groceries', keg: 'Bottle shop', pharmacy: 'Chemist', receipts: 'receipts', cards: 'loyalty cards' };
@@ -413,7 +413,7 @@ function HouseCard({ info, onInfo }: { info: SyncInfo; onInfo: (i: SyncInfo) => 
                 <span className="title" style={{ fontSize: 15 }}>
                   Server admin
                 </span>
-                <span className="small">Phones and tablets, the passphrase, backups and the basics</span>
+                <span className="small">Phones and admins, the passphrase, backups and server settings</span>
               </span>
               <Icon name="chevron" size={18} />
             </button>
@@ -599,10 +599,10 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
         const next = fromSetup
           ? () => {
               // 0.18.3: joined from the first screen: Home, with the first price check on its way (it had
-              // stayed on this screen). What the phone shares is here, in Settings → Household sync, when wanted.
+              // stayed on this screen). What the phone shares is here, in Settings → Your data → Household sync, when wanted.
               nav.pop();
               nav.setTab('home');
-              nav.toast(`Joined ${r.houseName ?? 'your server'}. What this phone shares: Settings → Household sync → Restock server.`);
+              nav.toast(`Joined ${r.houseName ?? 'your server'}. What this phone shares: Settings → Your data → Household sync → Restock server.`);
             }
           : () => setJoined({ label: r.label, houseName: r.houseName });
         const o = await restoreOffer();
@@ -742,7 +742,7 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
             </span>
             <strong style={{ fontSize: 17 }}>Your Restock server</strong>
             <span className="small">Your server is the house: phones join it. It syncs around the clock, at home and away.{' '}<More title="A Restock server"><p>Your server is the house: phones join it. It syncs around the clock, at home and away, keeps a year of prices and receipts (you choose how
-              long on its page), and gives you Restock on your computer. It runs on a NAS, mini PC, Raspberry Pi or Home Assistant. Still no account, and the makers of Restock never see any of it.</p></More></span>
+              long on its page), and can keep each phone's backup. It runs on a NAS, mini PC, Raspberry Pi or Home Assistant. Still no account, and the makers of Restock never see any of it.</p></More></span>
             <button className="btn primary" disabled={!syncAvailable() || !!working} onClick={() => void scan()}>
               <Icon name="scan" size={18} /> Scan the code from your server's Add a phone page
             </button>

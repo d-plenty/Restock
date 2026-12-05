@@ -20,7 +20,7 @@ vi.mock('./homeAssistant', () => ({
   saveHaConfig: async (p: unknown) => void calls.saveHa.push(p),
 }));
 vi.mock('./sync', () => ({
-  syncInfo: async () => (onServer ? { server: true, serverApi: 3, serverLabel: 'Declan and Sarah', serverHome: 'http://192.168.1.20:8787', serverAway: 'https://restock-server.plenty.family' } : { paired: false }),
+  syncInfo: async () => (onServer ? { server: true, serverApi: 3, serverLabel: 'Declan and Sarah', serverHome: 'http://192.168.1.20:8787', serverAway: 'https://restock.example.com' } : { paired: false }),
 }));
 
 const C = await import('./connections');
@@ -37,7 +37,7 @@ describe('0.18.3: Connections', () => {
   it('from an admin phone: Home Assistant with its token, and the server with a day-long code (10 minutes sent straight across)', async () => {
     const c = await C.collectConnections(false);
     expect(c?.homeAssistant).toEqual({ address: 'http://homeassistant.local:8123', entity: 'todo.shopping_list', enabled: true, token: 'tok-123' });
-    expect(c?.server).toMatchObject({ name: 'Declan and Sarah', home: 'http://192.168.1.20:8787', away: 'https://restock-server.plenty.family' });
+    expect(c?.server).toMatchObject({ name: 'Declan and Sarah', home: 'http://192.168.1.20:8787', away: 'https://restock.example.com' });
     expect(c?.server?.code).toMatch(/^restock-server:3\?/);
     expect(calls.serverAdmin).toContainEqual({ method: 'POST', path: '/phones', body: { label: 'New phone', forExport: true } });
     await C.collectConnections(true);
@@ -49,7 +49,7 @@ describe('0.18.3: Connections', () => {
     role = 'user';
     const c = await C.collectConnections(false);
     expect(c?.server?.code).toBeUndefined();
-    expect(c?.server?.away).toBe('https://restock-server.plenty.family');
+    expect(c?.server?.away).toBe('https://restock.example.com');
   });
 
   it('restoring: Home Assistant set up with its token; the code kept once for joining; no code: ask an admin', async () => {

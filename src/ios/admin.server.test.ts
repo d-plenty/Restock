@@ -65,9 +65,9 @@ describe.skipIf(!SERVER)('0.18.3: an admin iPhone on the real server', () => {
     expect(web.gift.keys).toBeTruthy();
 
     // Server settings from the phone.
-    const s = await house.sealed('PUT', '/settings', { away: 'restock-server.plenty.family', sessionHours: 24 });
-    expect(s).toMatchObject({ away: 'https://restock-server.plenty.family', sessionHours: 24 });
-    await expect(house.sealed('PUT', '/settings', { away: 'http://restock-server.plenty.family' })).rejects.toThrow(/https/);
+    const s = await house.sealed('PUT', '/settings', { away: 'restock.example.com', sessionHours: 24 });
+    expect(s).toMatchObject({ away: 'https://restock.example.com', sessionHours: 24 });
+    await expect(house.sealed('PUT', '/settings', { away: 'http://restock.example.com' })).rejects.toThrow(/https/);
 
     // The recovery key: the passphrase, proved over this phone's id (as lib/serverAdmin.ts proveFor does).
     const ch = (await house.sealed('GET', '/confirm/challenge')) as { salt: string; c: string; user: string };

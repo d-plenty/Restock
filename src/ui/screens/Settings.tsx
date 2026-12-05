@@ -1,7 +1,7 @@
 import { takePendingJoin } from '../../lib/connections';
 import { lastRestoreServer } from '../../lib/backup';
 import { useResetOn } from '../useResetOn';
-import { SettingsSideContext, useSettingsSplit } from '../settingsSide';
+import { SettingsSideContext, useOpenSettingsPage, useSettingsSplit } from '../settingsSide';
 import { isIos } from '../../lib/platform';
 import { cleanSearch } from '../../lib/searchText';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -11,7 +11,7 @@ import { askLeave, confirmAction } from '../../lib/confirm';
 import type { BackupSummary } from '../../lib/backup';
 import { shareCsv } from '../../lib/csvExport';
 import { RestockNative } from '../../lib/sql/native';
-import { syncInfo, type SyncInfo } from '../../lib/sync';
+import { agoText, syncInfo, type SyncInfo } from '../../lib/sync';
 import { isNative } from '../../stores/http';
 import { allCards, allGiftCards, eraseEverything, priceHistorySpan } from '../../lib/db';
 import { sharedOn } from '../../lib/priceShare';
@@ -21,7 +21,7 @@ import { sendSpendingToServer, spendingOnServer } from '../../lib/spending';
 import { afterSave, canLeave, updateSettings } from '../../lib/settingsDraft';
 import { PriceHelperSettings } from './PriceHelperSettings';
 import { PriceHistorySettings } from './DayOne';
-import { YourData } from './YourData';
+import { ShopData } from './ShopData';
 import { Credits } from './Credits';
 import { SaveBar, useSettingsDraft } from '../SaveBar';
 import { loadDemo, removeDemo } from '../../lib/demo';
@@ -133,7 +133,7 @@ async function eraseAll() {
     if (info?.paired && info.isOwner && (info.members ?? []).some((m) => !m.me)) {
       await confirmAction('Make another phone the owner first', {
         detail:
-          'This is the household\'s owner phone. In Settings → Household sync → Phones and sharing, tap another phone and choose "Make this the owner phone", sync once, then erase this one. Or remove the other phones first.',
+          'This is the household\'s owner phone. In Settings → Your data → Household sync → Phones and sharing, tap another phone and choose "Make this the owner phone", sync once, then erase this one. Or remove the other phones first.',
         action: 'OK',
         danger: false,
       });
@@ -176,7 +176,7 @@ async function eraseAll() {
  * Settings' own pages, each opened from a row on the main list (0.9.13). 0.9.14: grouped for
  * someone who just wants it to work: Your shops, Everyday, Your phone, Help, then Advanced.
  */
-export type SettingsPage = 'a11y' | 'list' | 'receipts' | 'prices' | 'alerts' | 'data' | 'sync' | 'backups' | 'look' | 'animations' | 'privacy' | 'help' | 'about' | 'advanced';
+export type SettingsPage = 'a11y' | 'list' | 'receipts' | 'prices' | 'alerts' | 'yourdata' | 'data' | 'sync' | 'backups' | 'look' | 'animations' | 'privacy' | 'help' | 'about' | 'advanced';
 const SETTINGS_PAGES: Record<SettingsPage, { title: string }> = {
   // 0.10.7: Accessibility, its own page (it was inside Look and accessibility)
   a11y: { title: 'Accessibility' },
@@ -186,7 +186,10 @@ const SETTINGS_PAGES: Record<SettingsPage, { title: string }> = {
   receipts: { title: 'Receipts' },
   prices: { title: 'Prices and deals' },
   alerts: { title: 'Notifications' },
-  data: { title: 'Your data' },
+  // 1.1.0: Your data is how your data moves (Household sync and Backups, two pages inside it), named as in
+  // the Plenty apps; what Restock has learned from the shops (it was called Your data) is Shop data.
+  yourdata: { title: 'Your data' },
+  data: { title: 'Shop data' },
   // 0.17.0: Sync and Backups are two pages (they were one)
   sync: { title: 'Household sync' },
   backups: { title: 'Backups' },
@@ -208,12 +211,13 @@ const PAGE_ABOUT: Record<Exclude<SettingsPage, 'about'>, string> = {
   receipts: 'Scanning and keeping receipts, how long they’re kept, and the photo reader.',
   prices: 'When Restock checks prices, how far back it looks, and how a special is judged.',
   alerts: 'What Restock tells you about: deals, catalogue day, recalls and reminders.',
-  data: 'What Restock has learned: your spending, prices over time, and what’s stored on this phone.',
+  yourdata: 'How your data moves: keeping your household’s phones the same, and backups to go back to or move to a new phone.',
+  data: 'What Restock has learned from the shops: your spending, prices over time, and what’s stored on this phone.',
   sync: 'Share with your household: phones on your Wi-Fi, a shared folder, your own Restock server, and Home Assistant.',
   backups: 'A copy to go back to, or to move to a new phone: export, import and automatic backups.',
   a11y: 'Make Restock easier to use: text size, contrast, spacing, bigger buttons and less motion.',
   look: 'Style, colours, dark mode, animations, the app icon and widgets.',
-  animations: 'How Restock moves: the opening animation and the holiday themes.',
+  animations: 'The opening animation and the holiday themes.',
   privacy: 'What stays on this phone, what you choose to share, and the privacy policy.',
   help: 'The tour, sample items, checking your shops, and getting in touch.',
   advanced: 'Extra shops and tabs, the testing tools, and erasing everything.',
@@ -227,6 +231,7 @@ const TILES_OF: Record<SettingsPage | 'cards' | 'feedback' | 'permissions', Tile
   prices: ['tag', 'amber'],
   alerts: ['bell', 'orange'],
   cards: ['card', 'blue'],
+  yourdata: ['folder', 'green'],
   data: ['chart', 'teal'],
   sync: ['refresh', 'green'],
   backups: ['download', 'blue'],
@@ -239,12 +244,25 @@ const TILES_OF: Record<SettingsPage | 'cards' | 'feedback' | 'permissions', Tile
   about: ['book', 'slate'],
   advanced: ['pack:tools', 'slate'],
 };
+/** 1.1.0: Your data's Household sync row: how the household stands, in a few words. */
+export function syncStanding(info: SyncInfo | undefined): string {
+  if (!info) return '';
+  if (!info.paired && !info.server) return 'Not set up';
+  const who = info.server ? (info.serverLabel || 'Your Restock server') : info.household || 'Your household';
+  return info.lastSyncAt ? `${who} · synced ${agoText(info.lastSyncAt)}` : who;
+}
+/** 1.1.0: Your data's Backups row: when this phone last made one, and whether it does by itself. */
+export function backupStanding(s: { lastBackupAt?: string; autoBackup?: { enabled?: boolean } }): string {
+  const last = s.lastBackupAt ? `Last backup ${agoText(s.lastBackupAt)}` : 'No backup yet';
+  return s.autoBackup?.enabled ? `${last} · automatic` : last;
+}
 /** The main list's groups of rows, in order (Feedback sits in Help; Advanced is last). */
 // 0.11.1: Permissions is a row of its own under Your phone (it was inside Privacy and sharing).
 const GROUPS: { title: string; pages: (SettingsPage | 'cards' | 'feedback' | 'permissions')[] }[] = [
   { title: 'Accessibility', pages: ['a11y'] },
   { title: 'Everyday', pages: ['list', 'receipts', 'prices', 'alerts', 'cards'] },
-  { title: 'Your phone', pages: ['data', 'sync', 'backups', 'privacy', 'permissions', 'look'] },
+  // 1.1.0: Household sync and Backups are inside Your data.
+  { title: 'Your phone', pages: ['yourdata', 'data', 'privacy', 'permissions', 'look'] },
   { title: 'Help', pages: ['help', 'feedback', 'about'] },
 ];
 
@@ -277,6 +295,7 @@ export function SettingsScreen({ page }: { page?: SettingsPage } = {}) {
 function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /** 0.18.1: the page on the right, side by side */ side?: boolean; onOpen?: (p: SettingsPage) => void; current?: SettingsPage }) {
   useSettingsDraft(); // 0.9.5 (save)
   const nav = useNav();
+  const openPage = useOpenSettingsPage(); // 1.1.0: Your data's two pages, on the right while side by side
   const settings = useDraftSettings();
   const cardCount = useLive(async () => (await allCards()).length + (await allGiftCards()).length, []); // 0.9.6 (cards): loyalty and gift
   const sync = useLive(syncInfo, []);
@@ -326,8 +345,8 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
   const titleOf = (p: SettingsPage | 'cards' | 'feedback' | 'permissions') =>
     p === 'cards' ? 'Cards' : p === 'feedback' ? 'Send feedback' : p === 'permissions' ? 'Permissions' : SETTINGS_PAGES[p].title;
 
-  const row = (title: string, sub: string, onClick: () => void, tile?: Tile, here?: boolean) => (
-    <button className="row" onClick={onClick} aria-current={here ? 'page' : undefined}>
+  const row = (title: string, sub: string, onClick: () => void, tile?: Tile, here?: boolean, search?: string) => (
+    <button className="row" onClick={onClick} aria-current={here ? 'page' : undefined} data-search={search}>
       {tile && (
         <span className="row-tile" data-tone={tile[1]} aria-hidden="true">
           <Icon name={tile[0]} size={20} />
@@ -400,6 +419,26 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
           </div>
         </>
       )}
+      {/* 1.1.0: searching finds the pages too, by their name or what their card says they cover (Shop data, About…). */}
+      {all && (
+        <>
+          <div className="eyebrow">Pages</div>
+          <div className="card flush">
+            {[...GROUPS.flatMap((g) => g.pages), 'sync' as const, 'backups' as const, 'animations' as const, 'advanced' as const].map((p) => (
+              <Fragment key={p}>
+                {row(
+                  titleOf(p),
+                  p === 'sync' || p === 'backups' ? 'In Your data' : p === 'animations' ? 'In Make it yours' : '',
+                  () => open(p),
+                  TILES_OF[p],
+                  false,
+                  p === 'cards' ? 'loyalty gift' : p === 'feedback' ? 'bug report contact' : p === 'permissions' ? 'camera location notifications allow' : p === 'about' ? 'version licence credits' : PAGE_ABOUT[p],
+                )}
+              </Fragment>
+            ))}
+          </div>
+        </>
+      )}
       {/* 0.20.2: settings that live somewhere else (a shop's own sheet, the list's View options, Resync): found by the search, and a tap opens the place */}
       {all &&
         ((found) =>
@@ -429,7 +468,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
               </div>
               <div className="card flush" data-search-hide="1">
                 {g.pages.map((p) => (
-                  <Fragment key={p}>{row(titleOf(p), pageSub(p), () => open(p), TILES_OF[p], p === current)}</Fragment>
+                  <Fragment key={p}>{row(titleOf(p), pageSub(p), () => open(p), TILES_OF[p], p === current || (p === 'yourdata' && (current === 'sync' || current === 'backups')))}</Fragment>
                 ))}
               </div>
             </Fragment>
@@ -572,17 +611,27 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
           <div className="card flush">{row('Recall alerts', recallSummary(settings), () => nav.push({ name: 'recalls' }))}</div>
         </>
       )}
-      {/* 0.9.14: spending, prices over time and what's stored (YourData.tsx), as on the server's Data tab. */}
-      {page === 'data' && <YourData />}
+      {/* 1.1.0: Your data, how your data moves: Household sync and Backups, each its own page, with how each stands. */}
+      {page === 'yourdata' && (
+        <>
+          <div className="card flush">
+            {row(SETTINGS_PAGES.sync.title, syncStanding(syncShown), () => openPage('sync'), TILES_OF.sync)}
+            {row(SETTINGS_PAGES.backups.title, backupStanding(settings), () => openPage('backups'), TILES_OF.backups)}
+          </div>
+          <p className="small group-note">Sync keeps your phones the same, mistakes included. Keep a backup too.</p>
+        </>
+      )}
+      {/* 0.9.14: spending, prices over time and what's stored (ShopData.tsx), as on the server's Shop data page. */}
+      {page === 'data' && <ShopData />}
       {on('sync') && (
         <>
           {/* 0.9.1: sync and backups in one place. 0.17.0: two pages: Sync keeps phones the same; Backups are how you go back. */}
-          <div className={all ? 'eyebrow' : 'sr-only'} id="s-sync">
-            Sync
+          <div className={all ? 'eyebrow' : 'sr-only'} id="s-sync" data-search="your data">
+            Household sync
           </div>
           {/* 0.9.3: the household on top, how the phones sync, then backups. Any of the three counts as kept elsewhere. */}
           <SyncOverview settings={settings} info={syncShown} onInfo={setSyncShown} haSummary={haSummary} />
-          {/* 0.10.0: with a Restock server, Your data can show the household's figures from it. */}
+          {/* 0.10.0: with a Restock server, Shop data can show the household's figures from it. */}
           {syncShown?.server && syncShown.serverApi === 3 && (
             <div className="card flush">
               <label className="check">
@@ -596,7 +645,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
                     if (!server) {
                       const ok = await confirmAction('Stop sharing your spending?', {
                         detail:
-                          "Your data then shows only what this phone worked out, and keeps it here. What it sent before stays on the server, in the household's figures. Turn it back on any time.",
+                          "Shop data then shows only what this phone worked out, and keeps it here. What it sent before stays on the server, in the household's figures. Turn it back on any time.",
                         action: 'Stop sharing',
                         danger: false,
                       });
@@ -618,20 +667,20 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
                   <span className="small">
                     {spendingOnServer(settings) ? "On · the household's spending, on every phone." : 'Off · only this phone’s, kept here.'}{' '}
                     <More title="Share my spending with the server">
-                      <p>On: Your data shows your household&rsquo;s spending from your Restock server, the same on every phone. This phone&rsquo;s earlier spending goes to it once.</p>
-                      <p>Off: Your data shows only what this phone worked out, and keeps it here. What it sent before stays on the server.</p>
+                      <p>On: Shop data shows your household&rsquo;s spending from your Restock server, the same on every phone. This phone&rsquo;s earlier spending goes to it once.</p>
+                      <p>Off: Shop data shows only what this phone worked out, and keeps it here. What it sent before stays on the server.</p>
                     </More>
                   </span>
                 </span>
               </label>
             </div>
           )}
-          <p className="small group-note">Sync keeps your phones the same, mistakes included. Keep a backup too (Settings → Backups).</p>
+          <p className="small group-note">Sync keeps your phones the same, mistakes included. Keep a backup too (Settings → Your data → Backups).</p>
         </>
       )}
       {on('backups') && (
         <>
-          <div className={all ? 'eyebrow' : 'sr-only'} id="s-backups">
+          <div className={all ? 'eyebrow' : 'sr-only'} id="s-backups" data-search="your data">
             Backups
           </div>
           <div className="card flush">
@@ -999,7 +1048,7 @@ function BetaGate({ settings, searching, children }: { settings: Settings; searc
               {on ? 'On' : 'Off'}. Custom tabs and every shop besides Coles, Woolworths and Aldi, with the testing and repair tools.{' '}
               <More title="Extra shops and tabs">
                 <p>
-                  Restock is getting ready for 1.0, the official version. That version has the Pantry and three shops: Coles, Woolworths and Aldi. Everything else is still being tested, so it&rsquo;s behind this switch:
+                  Restock 1.0 is the official version, with the Pantry and three shops: Coles, Woolworths and Aldi. Everything else is still being tested, so it&rsquo;s behind this switch:
                 </p>
                 <p>
                   <strong>Custom tabs</strong> (More, Create a custom tab): bottle shop, chemist, baby, pets, automotive, tools, office or your own.

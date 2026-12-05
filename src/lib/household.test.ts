@@ -5,7 +5,7 @@ import type { Settings } from '../types';
 
 const owner: Partial<Settings> = {
   enabledChains: ['coles', 'woolworths', 'bws', 'chemistwarehouse'] as Settings['enabledChains'],
-  stores: { coles: { primary: 'Coles Townsville', storeId: '1' }, bws: { primary: 'BWS Bohle' } } as Settings['stores'],
+  stores: { coles: { primary: 'Coles Gold Coast', storeId: '1' }, bws: { primary: 'BWS Southport' } } as Settings['stores'],
   sections: { keg: true, pharmacy: true },
   historyWeeks: 26,
   checkIntervalHours: 24,
@@ -31,7 +31,7 @@ describe('joining a household (0.8.5)', () => {
     expect(out.sections.keg).toBe(false);
     expect(out.enabledChains).toContain('chemistwarehouse');
     expect(out.enabledChains).not.toContain('bws');
-    expect(out.stores.coles?.primary).toBe('Coles Townsville');
+    expect(out.stores.coles?.primary).toBe('Coles Gold Coast');
   });
 
   it('Keg comes on (and counts as 18+) when shared', () => {
@@ -43,12 +43,12 @@ describe('joining a household (0.8.5)', () => {
   it("combine keeps this phone's shops and branches and adds the household's", () => {
     const mine = mergeSettings({
       enabledChains: ['coles', 'aldi'] as Settings['enabledChains'],
-      stores: { coles: { primary: 'Coles Aitkenvale' } } as Settings['stores'],
+      stores: { coles: { primary: 'Coles Southport' } } as Settings['stores'],
     });
     const out = householdSettingsFor(mine, owner, { tabs: ['pantry', 'keg'], replace: false });
     expect(out.enabledChains).toEqual(expect.arrayContaining(['coles', 'aldi', 'woolworths', 'bws']));
-    expect(out.stores.coles?.primary).toBe('Coles Aitkenvale');
-    expect(out.stores.bws?.primary).toBe('BWS Bohle');
+    expect(out.stores.coles?.primary).toBe('Coles Southport');
+    expect(out.stores.bws?.primary).toBe('BWS Southport');
     expect(out.sections.keg).toBe(true);
   });
 

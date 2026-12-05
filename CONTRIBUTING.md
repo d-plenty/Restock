@@ -98,7 +98,7 @@ The Restock server is its own repo ([plentysoftware/restock-server](https://gith
 - **Plain words.** Interface text should be short, friendly and free of jargon. Australian spelling. Say **shop** (not store), **phone** (not device), **usual price**, **on special**, **Shopping list**, **Add to list**, and **Health** for the tab (chemists for the shops). No em dashes in the interface.
 - **Every platform the same.** Android, iPhone and iPad, the web page and the server do the same things the same way. Where an iPhone works differently, the screen just says how it works there; only something Apple doesn't allow at all says so ("not possible on iPhone due to Apple's restrictions").
 - **Colours.** A main button is green on a light background, and gold only on navy.
-- **Keep older phones working.** Internal ids stay as they are (the Health tab is still `pharmacy` inside), and new kinds of record must be held, not dropped, by phones and servers that don't know them yet. The oldest app a server still syncs with is set in `src/lib/minVersion.ts`.
+- **Keep older phones working.** Internal ids stay as they are (the Chemist tab is still `pharmacy` inside, and Bottle shop is `keg`), and new kinds of record must be held, not dropped, by phones and servers that don't know them yet. The oldest app a server still syncs with is set in `src/lib/minVersion.ts`.
 
 ### Privacy policy and fine print
 

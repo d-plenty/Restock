@@ -76,11 +76,11 @@ describe('the household default branch (branch:<chain>, written by the web)', ()
   });
   it("fills in a phone's branch only where it hasn't picked its own, and never overwrites its pick", () => {
     const rows = [{ k: 'branch:coles', v: '{"name":"Coles Kirwan","storeNo":"0844"}' }, { k: 'branch:woolworths', v: '{"name":"Woolworths Willows"}' }];
-    const s: Record<string, unknown> = { stores: { coles: {}, woolworths: { primary: 'Woolworths Aitkenvale' } } };
+    const s: Record<string, unknown> = { stores: { coles: {}, woolworths: { primary: 'Woolworths Southport' } } };
     expect(applyRows(s, rows, new Set(['pantry']))).toBe(true);
     const st = s.stores as Record<string, Record<string, string>>;
     expect(st.coles).toMatchObject({ primary: 'Coles Kirwan', branchStoreNo: '0844', householdBranch: 'Coles Kirwan' });
-    expect(st.woolworths.primary).toBe('Woolworths Aitkenvale');
+    expect(st.woolworths.primary).toBe('Woolworths Southport');
     // A new default follows while the phone still has the old one; a phone's own pick stays.
     applyRows(s, [{ k: 'branch:coles', v: '{"name":"Coles Thuringowa","storeNo":"0900"}' }], new Set(['pantry']));
     expect(st.coles.primary ?? (s.stores as Record<string, Record<string, string>>).coles.primary).toBeDefined();
